@@ -218,6 +218,36 @@
             <text class="text-fg font-medium text-sm">地图</text>
           </view>
         </view>
+        <view @tap="goToEmptyClassroom" class="bg-surface rounded-xl p-3 shadow-sm">
+          <view class="flex flex-col items-center text-center">
+            <view
+              class="w-8 h-8 bg-gradient-to-br from-teal-200 to-teal-400 rounded-full flex items-center justify-center mb-2"
+            >
+              <text class="i-lucide-door-open text-white w-4 h-4"></text>
+            </view>
+            <text class="text-fg font-medium text-sm">空教室</text>
+          </view>
+        </view>
+        <view @tap="goToAuditCourse" class="bg-surface rounded-xl p-3 shadow-sm">
+          <view class="flex flex-col items-center text-center">
+            <view
+              class="w-8 h-8 bg-gradient-to-br from-orange-200 to-orange-400 rounded-full flex items-center justify-center mb-2"
+            >
+              <text class="i-lucide-school text-white w-4 h-4"></text>
+            </view>
+            <text class="text-fg font-medium text-sm">旁听</text>
+          </view>
+        </view>
+        <view @tap="goToFindTeacher" class="bg-surface rounded-xl p-3 shadow-sm">
+          <view class="flex flex-col items-center text-center">
+            <view
+              class="w-8 h-8 bg-gradient-to-br from-indigo-200 to-indigo-400 rounded-full flex items-center justify-center mb-2"
+            >
+              <text class="i-lucide-user-search text-white w-4 h-4"></text>
+            </view>
+            <text class="text-fg font-medium text-sm">寻师</text>
+          </view>
+        </view>
         <!-- <view @tap="goToNoticeToZLK" class="bg-surface rounded-xl p-3 shadow-sm">
           <view class="flex flex-col items-center text-center">
             <view
@@ -705,6 +735,21 @@ const goToAddress = () => {
 const goToMap = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/map/index" });
+};
+
+const goToEmptyClassroom = () => {
+  if (!authStore.requireAuth()) return;
+  Taro.navigateTo({ url: "/pages/empty-classroom/index" });
+};
+
+const goToAuditCourse = () => {
+  if (!authStore.requireAuth()) return;
+  Taro.navigateTo({ url: "/pages/audit-course/index" });
+};
+
+const goToFindTeacher = () => {
+  if (!authStore.requireAuth()) return;
+  Taro.navigateTo({ url: "/pages/find-teacher/index" });
 };
 
 const goToGroupChat = () => {
