@@ -1,5 +1,35 @@
-import { ossAPI } from '../api/index.js'
+import { ossAPI, imageSignAPI } from '../api/index.js'
 import Taro from '@tarojs/taro'
+
+const LOCAL_IMAGE_FILE_RE = /^[a-fA-F0-9]{64}\.(jpg|png|webp|gif)$/i
+
+export function isLocalImageUri(uri) {
+  if (!uri || typeof uri !== 'string') return false
+  const raw = uri.trim()
+  if (LOCAL_IMAGE_FILE_RE.test(raw)) return true
+  if (raw.startsWith('/images/')) return true
+  if (/^https?:\/\/[^/]+\/images\//i.test(raw)) return true
+  return false
+}
+
+export function normalizeLocalImageUri(uri) {
+  const raw = uri.trim()
+  if (LOCAL_IMAGE_FILE_RE.test(raw)) {
+    return `/images/${raw}`
+  }
+  if (raw.startsWith('/images/')) {
+    return raw.split('?')[0]
+  }
+  try {
+    const u = new URL(raw)
+    if (u.pathname.startsWith('/images/')) {
+      return u.pathname
+    }
+  } catch (e) {
+    // ignore
+  }
+  return raw
+}
 
 /**
  * 图片 URL 缓存
@@ -249,6 +279,34 @@ loadLocalCacheInfo()
  * @param {boolean} useLocalCache - 是否使用本地文件缓存，默认true
  * @returns {Promise<string>} 本地文件路径或签名后的完整图片URL
  */
+const MARKDOWN_IMAGE_RE = /!\[[^\]]*]\(\s*<?([^)\s>]+)>?/g
+
+export function extractLocalImageUris(markdown) {
+  if (!markdown) return []
+  const uris = []
+  const re = new RegExp(MARKDOWN_IMAGE_RE.source, 'g')
+  let match
+  while ((match = re.exec(markdown))) {
+    const raw = match[1]
+    if (isLocalImageUri(raw)) {
+      uris.push(normalizeLocalImageUri(raw))
+    }
+  }
+  return [...new Set(uris)]
+}
+
+export function rewriteLocalImageUris(markdown, urlMap) {
+  if (!markdown || !urlMap) return markdown || ''
+  let out = markdown
+  const keys = Object.keys(urlMap).sort((a, b) => b.length - a.length)
+  for (const uri of keys) {
+    const url = urlMap[uri]
+    if (!url) continue
+    out = out.split(uri).join(url)
+  }
+  return out
+}
+
 export async function getSignedImageUrl(uri, expireSeconds = 600, useCache = true, useLocalCache = true) {
   if (!uri) {
     throw new Error('图片路径不能为空')
@@ -302,8 +360,12 @@ export async function getSignedImageUrl(uri, expireSeconds = 600, useCache = tru
   }
 
   try {
-    // 3. 请求新的签名URL
-    const response = await ossAPI.getToken(uri, expireSeconds)
+    // 3. 请求新的签名URL：本地图走 _ims，又拍云仍走 _upt
+    const local = isLocalImageUri(uri)
+    const signUri = local ? normalizeLocalImageUri(uri) : uri
+    const response = local
+      ? await imageSignAPI.sign(signUri, expireSeconds)
+      : await ossAPI.getToken(uri, expireSeconds)
     const { signed_url, expire_at } = response
 
     // 4. 缓存URL结果

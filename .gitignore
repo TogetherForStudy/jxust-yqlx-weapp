@@ -32,3 +32,7 @@ package-lock.json
 .VSCodeCounter
 temp/
 CLAUDE.md
+
+# 微信开发者工具本地配置（含 AppID、urlCheck 等）
+project.private.config.json
+.playwright-cli/

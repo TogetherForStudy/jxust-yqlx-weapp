@@ -10,7 +10,6 @@ export default {
     'pages/login/index',
     'pages/calendar/index',
     'pages/achieveprint/index',
-    'pages/gotojw/index',
     'pages/graduation/index',
     'pages/map/index',
     'pages/empty-classroom/index',

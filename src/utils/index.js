@@ -10,7 +10,11 @@ export {
   isImageExpiring,
   preloadImageUrls,
   getLocalCacheStats,
-  cleanExpiredLocalCache
+  cleanExpiredLocalCache,
+  extractLocalImageUris,
+  rewriteLocalImageUris,
+  isLocalImageUri,
+  normalizeLocalImageUri
 } from './image'
 
 /**

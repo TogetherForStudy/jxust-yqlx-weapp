@@ -167,7 +167,6 @@ src/
 │   ├── groupchat/          # 群聊推荐
 │   ├── achieveprint/       # 成绩证明
 │   ├── graduation/         # 毕业相关
-│   ├── gotojw/             # 教务跳转
 │   ├── hero/               # 英雄榜
 │   ├── login/              # 登录页面
 │   ├── webview/            # 网页浏览

@@ -397,7 +397,6 @@ const goToNotificationDetail = (notification) => {
   const preloadData = {
     id: notification.id,
     title: notification.title,
-    content: notification.content || "",
     categories: notification.categories || [],
     view_count: notification.view_count || 0,
     created_at: notification.created_at,

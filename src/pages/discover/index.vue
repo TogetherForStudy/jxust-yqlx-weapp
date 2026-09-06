@@ -75,7 +75,7 @@
             >
               <text class="i-lucide-list-check text-white w-4 h-4"></text>
             </view>
-            <text class="text-fg font-medium text-sm">考试复习</text>
+            <text class="text-fg font-medium text-sm">期末刷题</text>
           </view>
         </view>
         <!-- 教师评价 -->
@@ -117,6 +117,20 @@
         </view>
 
         <view
+          @tap="goToCoding"
+          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
+        >
+          <view class="flex flex-col items-center text-center">
+            <view
+              class="w-8 h-8 bg-gradient-to-br from-violet-200 to-violet-300 rounded-full flex items-center justify-center mb-2"
+            >
+              <text class="i-lucide-book text-white w-4 h-4"></text>
+            </view>
+            <text class="text-fg font-medium text-sm">复习攻略</text>
+          </view>
+        </view>
+
+        <view
           @tap="goToJw"
           class="bg-surface rounded-xl p-3 shadow-sm"
         >
@@ -124,22 +138,9 @@
             <view
               class="w-8 h-8 bg-gradient-to-br from-blue-300 to-blue-500 rounded-full flex items-center justify-center mb-2"
             >
-              <text class="i-lucide-bar-chart-2 text-white w-4 h-4"></text>
+              <text class="i-lucide-book-marked text-white w-4 h-4"></text>
             </view>
-            <text class="text-fg font-medium text-sm">成绩查询</text>
-          </view>
-        </view>
-        <view
-          @tap="goToJw"
-          class="bg-surface rounded-xl p-3 shadow-sm"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-purple-300 to-purple-500 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-calendar-days text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">考试安排</text>
+            <text class="text-fg font-medium text-sm">教务指南</text>
           </view>
         </view>
         <view
@@ -356,7 +357,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-blue-200 to-blue-400 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-blue-200 to-blue-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-rocket text-white w-4 h-4"></text>
             </view>
@@ -383,7 +384,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-cyan-100 to-cyan-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-cyan-200 to-cyan-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-scroll text-white w-4 h-4"></text>
             </view>
@@ -396,7 +397,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-green-100 to-green-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-emerald-200 to-emerald-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-flask-conical text-white w-4 h-4"></text>
             </view>
@@ -463,7 +464,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-green-100 to-green-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-green-200 to-green-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-book text-white w-4 h-4"></text>
             </view>
@@ -476,7 +477,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-orange-100 to-orange-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-orange-200 to-orange-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-clipboard-list text-white w-4 h-4"></text>
             </view>
@@ -489,7 +490,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-yellow-100 to-yellow-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-amber-200 to-amber-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-briefcase text-white w-4 h-4"></text>
             </view>
@@ -502,7 +503,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-purple-100 to-purple-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-purple-200 to-purple-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-banknote text-white w-4 h-4"></text>
             </view>
@@ -515,7 +516,7 @@
         >
           <view class="flex flex-col items-center text-center">
             <view
-              class="w-8 h-8 bg-gradient-to-br from-pink-100 to-pink-300 rounded-full flex items-center justify-center mb-2"
+              class="w-8 h-8 bg-gradient-to-br from-pink-200 to-pink-300 rounded-full flex items-center justify-center mb-2"
             >
               <text class="i-lucide-globe-2 text-white w-4 h-4"></text>
             </view>
@@ -593,7 +594,7 @@ import { useThemePage } from '../../composables/useThemePage'
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useAuthStore } from "../../stores/auth";
 import Taro from "@tarojs/taro";
-import { statAPI } from "../../api";
+import { configAPI, statAPI } from "../../api";
 
 const themeStore = useThemePage()
 
@@ -757,9 +758,32 @@ const goToGroupChat = () => {
   Taro.navigateTo({ url: "/pages/groupchat/index" });
 };
 
-const goToJw = () => {
+const JWXT_NOTICE_CONFIG_KEY = "JWXT_NOTICE_ID";
+let jwNavigating = false;
+
+const goToJw = async () => {
   if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/gotojw/index" });
+  if (jwNavigating) return;
+  jwNavigating = true;
+  try {
+    Taro.showLoading({ title: "加载中", mask: true });
+    const response = await configAPI.getConfig(JWXT_NOTICE_CONFIG_KEY);
+    const id = Number.parseInt(String(response?.value ?? "").trim(), 10);
+    Taro.hideLoading();
+    if (!Number.isFinite(id) || id <= 0) {
+      Taro.showToast({ title: "教务指南暂未配置", icon: "none" });
+      return;
+    }
+    await Taro.navigateTo({
+      url: `/pages/notifications/detail/index?id=${id}`,
+    });
+  } catch (error) {
+    Taro.hideLoading();
+    console.error("goToJw error", error);
+    Taro.showToast({ title: "加载失败，请稍后重试", icon: "none" });
+  } finally {
+    jwNavigating = false;
+  }
 };
 
 const goToGpaCalculator = () => {

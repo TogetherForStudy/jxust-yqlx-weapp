@@ -91,7 +91,7 @@
         class="fixed bottom-0 left-0 right-0 z-40 flex justify-center pb-8"
       >
         <view class="bg-surface-muted text-fg px-4 py-2 rounded-full text-xs">
-          当前学期：{{ scheduleStore.semester }}
+          课表学期：{{ scheduleStore.semester }}
         </view>
       </view>
 
@@ -322,7 +322,7 @@
 
 <script setup>
 import { useThemePage } from '../../composables/useThemePage'
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { useScheduleStore } from '../../stores/schedule'
 import { useAuthStore } from '../../stores/auth'
@@ -341,8 +341,32 @@ defineOptions({
 const scheduleStore = useScheduleStore()
 const authStore = useAuthStore()
 
-const showWeekend = ref(false)
-const showNotCurrentWeek = ref(false)
+const WEEKEND_PREF_KEY = 'scheduleShowWeekend'
+const NOT_CURRENT_WEEK_PREF_KEY = 'scheduleShowNotCurrentWeek'
+
+const readWeekendUserPref = () => {
+  try {
+    const saved = Taro.getStorageSync(WEEKEND_PREF_KEY)
+    return typeof saved === 'boolean' ? saved : null
+  } catch (error) {
+    console.error('读取周末显示偏好失败', error)
+    return null
+  }
+}
+
+const readNotCurrentWeekUserPref = () => {
+  try {
+    const saved = Taro.getStorageSync(NOT_CURRENT_WEEK_PREF_KEY)
+    return typeof saved === 'boolean' ? saved : false
+  } catch (error) {
+    console.error('读取非本周课程显示偏好失败', error)
+    return false
+  }
+}
+
+const weekendUserPref = ref(readWeekendUserPref())
+const showWeekend = ref(weekendUserPref.value === true)
+const showNotCurrentWeek = ref(readNotCurrentWeekUserPref())
 const selectedCourse = ref(null)
 const showWeekSelector = ref(false)
 const showHelpModal = ref(false)
@@ -385,14 +409,57 @@ const nextWeek = () => {
   }
 }
 
-// 切换周末显示
+const hasWeekendCoursesThisWeek = () => {
+  const data = scheduleStore.courseData
+  if (!data || typeof data !== 'object') return false
+
+  for (let dayIndex = 5; dayIndex <= 6; dayIndex++) {
+    for (let period = 1; period <= 5; period++) {
+      const raw = data[String(dayIndex * 5 + period)]
+      const list = Array.isArray(raw) ? raw : raw ? [raw] : []
+      if (list.some((course) => scheduleStore.isCourseInCurrentWeek(course?.week))) {
+        return true
+      }
+    }
+  }
+  return false
+}
+
+const applyWeekendVisibility = () => {
+  if (weekendUserPref.value === true) {
+    showWeekend.value = true
+    return
+  }
+  if (weekendUserPref.value === false) {
+    showWeekend.value = false
+    return
+  }
+  showWeekend.value = hasWeekendCoursesThisWeek()
+}
+
 const toggleWeekend = () => {
   showWeekend.value = !showWeekend.value
+  weekendUserPref.value = showWeekend.value
+  try {
+    Taro.setStorageSync(WEEKEND_PREF_KEY, showWeekend.value)
+  } catch (error) {
+    console.error('保存周末显示偏好失败', error)
+  }
 }
+
+watch(
+  () => [scheduleStore.currentWeek, scheduleStore.courseData],
+  applyWeekendVisibility
+)
 
 // 切换非本周课程显示
 const toggleNotCurrentWeek = () => {
   showNotCurrentWeek.value = !showNotCurrentWeek.value
+  try {
+    Taro.setStorageSync(NOT_CURRENT_WEEK_PREF_KEY, showNotCurrentWeek.value)
+  } catch (error) {
+    console.error('保存非本周课程显示偏好失败', error)
+  }
 }
 
 // 处理课程点击
@@ -612,6 +679,8 @@ const loadCourseData = async () => {
         newSemesterName.value = scheduleStore.newSemester
         showSemesterChangeModal.value = true
       }
+
+      applyWeekendVisibility()
 
       // 如果是首次加载，显示功能指示弹窗
       if (Object.keys(scheduleStore.courseData).length > 0) {

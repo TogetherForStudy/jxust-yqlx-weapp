@@ -1,42 +1,38 @@
 <template>
-  <view class="min-h-screen bg-page">
-    <view class="p-4">
-      <view class="bg-surface rounded-xl p-4 shadow-sm">
-        <!-- 标题骨架 -->
-        <view class="mb-4">
-          <view class="skeleton-box h-6 w-3/4 mb-3 rounded"></view>
+  <view class="p-4">
+    <!-- 标题骨架 -->
+    <view class="mb-4">
+      <view class="skeleton-box h-6 w-3/4 mb-3 rounded"></view>
 
-          <!-- 元信息骨架 -->
-          <view class="flex flex-wrap items-center gap-3 mb-3">
-            <view class="skeleton-box h-4 w-20 rounded"></view>
-            <view class="skeleton-box h-4 w-32 rounded"></view>
-            <view class="skeleton-box h-4 w-16 rounded"></view>
-          </view>
+      <!-- 元信息骨架 -->
+      <view class="flex flex-wrap items-center gap-3 mb-3">
+        <view class="skeleton-box h-4 w-20 rounded"></view>
+        <view class="skeleton-box h-4 w-32 rounded"></view>
+        <view class="skeleton-box h-4 w-16 rounded"></view>
+      </view>
 
-          <!-- 分类标签骨架 -->
-          <view class="flex gap-2">
-            <view class="skeleton-box h-6 w-16 rounded-full"></view>
-            <view class="skeleton-box h-6 w-20 rounded-full"></view>
-          </view>
-        </view>
-
-        <!-- 分割线 -->
-        <view class="border-t border-line my-4"></view>
-
-        <!-- 内容骨架 -->
-        <view class="mb-6 space-y-2">
-          <view class="skeleton-box h-4 w-full rounded"></view>
-          <view class="skeleton-box h-4 w-full rounded"></view>
-          <view class="skeleton-box h-4 w-5/6 rounded"></view>
-          <view class="skeleton-box h-4 w-4/5 rounded"></view>
-          <view class="skeleton-box h-4 w-full rounded"></view>
-          <view class="skeleton-box h-4 w-3/4 rounded"></view>
-        </view>
-
-        <!-- 额外信息骨架（可选） -->
-        <view v-if="showExtra" class="skeleton-box h-24 w-full rounded-lg"></view>
+      <!-- 分类标签骨架 -->
+      <view class="flex gap-2">
+        <view class="skeleton-box h-6 w-16 rounded-full"></view>
+        <view class="skeleton-box h-6 w-20 rounded-full"></view>
       </view>
     </view>
+
+    <!-- 分割线 -->
+    <view class="border-t border-line my-4"></view>
+
+    <!-- 内容骨架 -->
+    <view class="mb-6 space-y-2">
+      <view class="skeleton-box h-4 w-full rounded"></view>
+      <view class="skeleton-box h-4 w-full rounded"></view>
+      <view class="skeleton-box h-4 w-5/6 rounded"></view>
+      <view class="skeleton-box h-4 w-4/5 rounded"></view>
+      <view class="skeleton-box h-4 w-full rounded"></view>
+      <view class="skeleton-box h-4 w-3/4 rounded"></view>
+    </view>
+
+    <!-- 额外信息骨架（可选） -->
+    <view v-if="showExtra" class="skeleton-box h-24 w-full rounded-lg"></view>
   </view>
 </template>
 

@@ -2,6 +2,9 @@ import { computed, ref } from 'vue'
 import Taro from '@tarojs/taro'
 import { scheduleIndexAPI } from '../api/scheduleIndex'
 import { TIME_SLOTS, WEEK_DAYS } from '../utils/constants'
+import { checkCurrentSemesterOpen } from '../utils/semester'
+
+export { checkCurrentSemesterOpen } from '../utils/semester'
 
 export const ALL_OPTION = '全部'
 
@@ -25,10 +28,10 @@ export const inferCurrentPeriod = (date = new Date()) => {
 }
 
 export const formatClassroomLine = (item) => {
-  const place = [item?.campus, item?.building].filter(Boolean).join(' · ')
-  const room = item?.classroom_name || item?.name || ''
-  if (place && room) return `${place} ${room}`
-  return room || place || '未知教室'
+  const campus = String(item?.campus || '').trim()
+  const room = String(item?.classroom_name || item?.name || '').trim()
+  if (campus && room) return `${campus} · ${room}`
+  return room || campus || '未知教室'
 }
 
 export const isOfferingInWeek = (weekText, week) => {
@@ -108,6 +111,86 @@ export const parseRoomGroup = (name) => {
   }
 }
 
+export const formatRoomShortName = (roomName, buildingName = '') => {
+  const name = String(roomName || '').trim()
+  if (!name) return ''
+  const bName = String(buildingName || '').trim()
+
+  let short = name
+  if (bName && short.startsWith(bName)) {
+    short = short.slice(bName.length).replace(/^[-－_·\s]+/, '').trim()
+  }
+
+  if (!short || short === name) {
+    const match = name.match(/([A-Za-z]?\d{3,4}(?:[A-Za-z]|阶梯|教室|机房)?)$/)
+    if (match && match[1]) {
+      short = match[1]
+    }
+  }
+
+  return short || name
+}
+
+export const mergeMultiPeriodRooms = (periodResults = []) => {
+  if (!periodResults.length) return { list: [], emptyCount: 0, occupiedCount: 0 }
+  if (periodResults.length === 1) {
+    const res = periodResults[0]
+    const list = Array.isArray(res?.list) ? res.list : []
+    const emptyCount = Number(res?.total) || list.filter((r) => r.is_empty !== false).length
+    const occupiedCount = Number(res?.occupied_count) || list.length - emptyCount
+    return { list, emptyCount, occupiedCount }
+  }
+
+  const roomMap = new Map()
+
+  periodResults.forEach((result) => {
+    const p = Number(result?.period) || 0
+    const list = Array.isArray(result?.list) ? result.list : []
+
+    list.forEach((item) => {
+      const key = item.id || `${item.campus}|${item.building}|${item.name}`
+      let entry = roomMap.get(key)
+      if (!entry) {
+        entry = {
+          ...item,
+          is_empty: true,
+          offerings: [],
+          periodStatus: {},
+        }
+        roomMap.set(key, entry)
+      }
+
+      const itemEmpty = item.is_empty !== false
+      if (!itemEmpty) {
+        entry.is_empty = false
+      }
+
+      const roomOfferings = Array.isArray(item.offerings) ? item.offerings : []
+      if (roomOfferings.length > 0) {
+        entry.offerings.push(...roomOfferings.map((o) => ({ ...o, period: o.period || p })))
+      }
+
+      if (p > 0) {
+        entry.periodStatus[p] = {
+          period: p,
+          isEmpty: itemEmpty,
+          offerings: roomOfferings,
+        }
+      }
+    })
+  })
+
+  const mergedList = Array.from(roomMap.values())
+  const emptyCount = mergedList.filter((r) => r.is_empty).length
+  const occupiedCount = mergedList.length - emptyCount
+
+  return {
+    list: mergedList,
+    emptyCount,
+    occupiedCount,
+  }
+}
+
 export const roomIsEmpty = (room) => {
   if (typeof room?.is_empty === 'boolean') return room.is_empty
   return true
@@ -172,6 +255,30 @@ export const groupBuildingFloors = (list = []) => {
   return buildings
 }
 
+export async function fetchAllOfferings(request, params, { pageSize = 500, maxPages = 20, isStale } = {}) {
+  const collected = []
+  let page = 1
+  let total = Infinity
+
+  while (collected.length < total) {
+    if (isStale?.()) return null
+    const result = await request({
+      ...params,
+      page,
+      size: pageSize,
+    })
+    if (isStale?.()) return null
+
+    const items = Array.isArray(result?.list) ? result.list : []
+    total = Number(result?.total) || collected.length + items.length
+    collected.push(...items)
+    if (!items.length || page >= maxPages) break
+    page += 1
+  }
+
+  return collected
+}
+
 export const copyText = (text, label = '') => {
   const value = String(text || '').trim()
   if (!value) {
@@ -199,9 +306,23 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   const metaLoading = ref(false)
   const metaError = ref('')
 
+  const isSemesterOpen = ref(true)
+  const semesterOpenChecked = ref(false)
+  const currentSemesterInfo = ref(null)
+
+  const checkSemesterStatus = async (date = new Date()) => {
+    const result = await checkCurrentSemesterOpen({ date })
+    isSemesterOpen.value = Boolean(result?.isOpen)
+    currentSemesterInfo.value = result?.currentSemester || null
+    semesterOpenChecked.value = true
+    return result
+  }
+
   const week = ref(0)
   const weekday = ref(0)
   const period = ref(0)
+  const startPeriod = ref(0)
+  const endPeriod = ref(0)
   const campus = ref('')
   const building = ref('')
 
@@ -212,18 +333,41 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   const campuses = computed(() => meta.value?.campuses || [])
   const slot = computed(() => toSlot(weekday.value, period.value))
 
+  const periods = computed(() => {
+    const s = Math.min(Math.max(1, startPeriod.value || period.value || 1), 5)
+    const e = Math.min(Math.max(s, endPeriod.value || s), 5)
+    const list = []
+    for (let i = s; i <= e; i += 1) {
+      list.push(i)
+    }
+    return list
+  })
+
+  const setPeriodRange = (start, end = start) => {
+    const s = Math.min(Math.max(1, Number(start) || 1), 5)
+    const e = Math.min(Math.max(s, Number(end) || s), 5)
+    startPeriod.value = s
+    endPeriod.value = e
+    period.value = s
+  }
+
   const todayWeekday = () => jsDayToWeekday(new Date().getDay())
 
   const applyNow = () => {
     week.value = currentWeek.value > 0 ? currentWeek.value : 1
     weekday.value = todayWeekday()
-    period.value = inferCurrentPeriod()
+    const currentP = inferCurrentPeriod()
+    period.value = currentP
+    startPeriod.value = currentP
+    endPeriod.value = currentP
   }
 
   const applySearchDefaults = () => {
     week.value = currentWeek.value > 0 ? currentWeek.value : 0
     weekday.value = 0
     period.value = 0
+    startPeriod.value = 0
+    endPeriod.value = 0
     campus.value = ''
     building.value = ''
   }
@@ -303,8 +447,11 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   })
 
   const periodDisplay = computed(() => {
-    if (!period.value) return ALL_OPTION
-    return `第${period.value}节`
+    const s = startPeriod.value || period.value
+    const e = endPeriod.value || s
+    if (!s) return ALL_OPTION
+    if (s === e) return `第${s}节`
+    return `第${s}–${e}节`
   })
 
   const campusDisplay = computed(() => campus.value || ALL_OPTION)
@@ -339,18 +486,33 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     const parts = []
     if (week.value) parts.push(`第${week.value}周`)
     if (weekday.value) parts.push(WEEK_DAYS[weekday.value - 1])
-    if (period.value) {
-      parts.push(`第${period.value}节`)
-      if (TIME_SLOTS[period.value]) parts.push(TIME_SLOTS[period.value])
+    const s = startPeriod.value || period.value
+    const e = endPeriod.value || s
+    if (s) {
+      if (s === e) {
+        parts.push(`第${s}节`)
+        if (TIME_SLOTS[s]) parts.push(TIME_SLOTS[s])
+      } else {
+        parts.push(`第${s}–${e}节`)
+        const startTime = TIME_SLOTS[s]?.split('-')[0]
+        const endTime = TIME_SLOTS[e]?.split('-')[1]
+        if (startTime && endTime) {
+          parts.push(`${startTime}–${endTime}`)
+        }
+      }
     }
     return parts.join(' ')
   })
 
   const isAtNow = computed(() => {
     const expectedWeek = currentWeek.value > 0 ? currentWeek.value : 1
+    const currentP = inferCurrentPeriod()
+    const s = startPeriod.value || period.value
+    const e = endPeriod.value || s
     return week.value === expectedWeek
       && weekday.value === todayWeekday()
-      && period.value === inferCurrentPeriod()
+      && s === currentP
+      && e === currentP
   })
 
   const onWeekChange = (event) => {
@@ -369,11 +531,16 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     if (!requireSlot && index === 0) {
       weekday.value = 0
       period.value = 0
+      startPeriod.value = 0
+      endPeriod.value = 0
       return
     }
     weekday.value = requireSlot ? index + 1 : index
     if (!requireSlot && !period.value) {
-      period.value = inferCurrentPeriod()
+      const currentP = inferCurrentPeriod()
+      period.value = currentP
+      startPeriod.value = currentP
+      endPeriod.value = currentP
     }
   }
 
@@ -382,10 +549,15 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     if (!Number.isFinite(index) || index < 0) return
     if (!requireSlot && index === 0) {
       period.value = 0
+      startPeriod.value = 0
+      endPeriod.value = 0
       weekday.value = 0
       return
     }
-    period.value = requireSlot ? index + 1 : index
+    const val = requireSlot ? index + 1 : index
+    period.value = val
+    startPeriod.value = val
+    endPeriod.value = val
     if (!requireSlot && !weekday.value) {
       weekday.value = todayWeekday()
     }
@@ -415,6 +587,10 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     meta,
     metaLoading,
     metaError,
+    isSemesterOpen,
+    semesterOpenChecked,
+    currentSemesterInfo,
+    checkSemesterStatus,
     semester,
     weekCount,
     currentWeek,
@@ -423,6 +599,10 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     week,
     weekday,
     period,
+    startPeriod,
+    endPeriod,
+    periods,
+    setPeriodRange,
     campus,
     building,
     slot,

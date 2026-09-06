@@ -49,7 +49,13 @@ export default defineConfig(async (merge, { command, mode }) => {
     },
     sourceRoot: 'src',
     outputRoot: 'dist',
-    plugins: [],
+    plugins: [
+      resolve(process.cwd(), 'config/preserve-weapp-devtools.js')
+    ],
+    output: {
+      chunkFileNames: '[name].js',
+      clean: false
+    },
     defineConstants: {
       API_BASE_URL: JSON.stringify(API_BASE_URL)
     },
