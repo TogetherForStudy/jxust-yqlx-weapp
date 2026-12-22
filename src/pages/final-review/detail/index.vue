@@ -451,7 +451,7 @@ const WRONG_BOOK_KEY = `finalReviewWrongBook:${projectId}`;
 const progressUpdateTrigger = ref(0); // 用于触发 computed 更新
 const projectInfo = ref({
   id: projectId,
-  name: decodeParam(router.params?.name) || "期末复习项目",
+  name: decodeParam(router.params?.name) || "期末刷题项目",
   description: decodeParam(router.params?.desc || ""),
   version: router.params?.version || null, // 从路由参数获取版本号
 });
@@ -516,7 +516,12 @@ const displayQuestionIndex = computed(() => {
   return currentIndex.value + 1;
 });
 
-const questionTypeText = computed(() => getQuestionTypeText(currentQuestion.value?.type));
+const questionTypeText = computed(() => {
+  const question = currentQuestion.value;
+  if (!question) return "题目";
+  if (isMultiChoice(question)) return "多选题";
+  return getQuestionTypeText(question.type);
+});
 const modeLabel = computed(() => {
   if (mode.value === "study") return "学习模式";
   if (mode.value === "practice") return "考试模式";
@@ -934,28 +939,74 @@ const getQuestionTypeText = (type) => {
       return "填空/简答题";
     case 3:
       return "判断题";
+    case 4:
+      return "多选题";
     default:
       return "题目";
   }
 };
 
-const getCorrectKey = (question) => {
-  if (!question) return "";
+const getJudgeKey = (question) => {
+  const answer = String(question?.answer || "").trim().toUpperCase();
+  if (["正确", "对", "TRUE", "T", "A"].includes(answer)) return "A";
+  if (["错误", "错", "FALSE", "F", "B"].includes(answer)) return "B";
+  return "";
+};
+
+const getCorrectKeys = (question) => {
+  if (!question) return [];
   if (Number(question.type) === 3) {
-    const answer = (question.answer || "").trim();
-    if (!answer) return "";
-    if (["正确", "True", "true"].includes(answer)) return "A";
-    if (["错误", "False", "false"].includes(answer)) return "B";
+    const key = getJudgeKey(question);
+    return key ? [key] : [];
   }
-  return (question.answer || "").toString().trim().toUpperCase();
+
+  const options = getOptions(question);
+  const raw = String(question.answer ?? "").trim();
+  if (!options.length || !raw) return [];
+
+  // 管理端允许答案填选项原文、单个字母或多个字母（如 A / AC / A,C）
+  const textMatches = options
+    .filter((option) => option.label === raw)
+    .map((option) => option.key);
+  if (textMatches.length) return textMatches;
+
+  const compact = raw.toUpperCase().replace(/[\s,，、;；/]+/g, "");
+  if (!/^[A-Z]+$/.test(compact)) return [];
+
+  const optionKeys = new Set(options.map((option) => option.key));
+  return [...new Set([...compact].filter((key) => optionKeys.has(key)))];
+};
+
+const getCorrectKey = (question) => getCorrectKeys(question)[0] || "";
+
+const getSelectedKeys = (value) =>
+  [...new Set(String(value || "").split("").filter(Boolean))];
+
+const isMultiChoice = (question) => {
+  if (!question) return false;
+  const type = Number(question.type);
+  return type === 4 || (type === 1 && getCorrectKeys(question).length > 1);
+};
+
+const isAnswerExact = (question, value) => {
+  const correctKeys = getCorrectKeys(question).sort();
+  const selectedKeys = getSelectedKeys(value).sort();
+  return (
+    correctKeys.length > 0 &&
+    correctKeys.length === selectedKeys.length &&
+    correctKeys.every((key, index) => key === selectedKeys[index])
+  );
 };
 
 const getCorrectText = (question) => {
   if (!question) return "";
   if (question.type === 2) return question.answer || "";
-  const key = getCorrectKey(question);
-  const option = getOptions(question).find((item) => item.key === key);
-  return option ? `${option.label}` : question.answer || "";
+  const keys = getCorrectKeys(question);
+  const matched = getOptions(question).filter((item) => keys.includes(item.key));
+  if (matched.length > 1) {
+    return matched.map((item) => `${item.key}. ${item.label}`).join("；");
+  }
+  return matched[0]?.label || question.answer || "";
 };
 
 const handleOptionTap = (optionKey, question, subId = null) => {
@@ -984,6 +1035,29 @@ const handleOptionTap = (optionKey, question, subId = null) => {
   const previousSelection = subId
     ? answerState.subAnswers[subId]
     : answerState.optionKey;
+
+  if (isMultiChoice(question)) {
+    const selectedKeys = new Set(getSelectedKeys(previousSelection));
+    if (selectedKeys.has(optionKey)) {
+      selectedKeys.delete(optionKey);
+    } else {
+      selectedKeys.add(optionKey);
+    }
+    const nextSelection = [...selectedKeys].sort().join("");
+
+    if (subId) {
+      answerState.subAnswers = {
+        ...answerState.subAnswers,
+        [subId]: nextSelection,
+      };
+      if (isPractice) {
+        subJudgeState[subId] = { submitted: false, result: null };
+      }
+    } else {
+      answerState.optionKey = nextSelection;
+    }
+    return;
+  }
 
   if (subId) {
     answerState.subAnswers = {
@@ -1057,17 +1131,19 @@ const getOptionClass = (question, optionKey, subId = null) => {
 
 const getOptionStatus = (question, optionKey, subId = null) => {
   if (!question) return "base";
-  const correctKey = getCorrectKey(question);
-  const selectedKey = subId ? answerState.subAnswers[subId] : answerState.optionKey;
+  const correctKeys = getCorrectKeys(question);
+  const selectedKeys = getSelectedKeys(
+    subId ? answerState.subAnswers[subId] : answerState.optionKey
+  );
 
   if (subId) {
     const judge = subJudgeState[subId];
     if (judge?.submitted) {
-      if (optionKey === correctKey) {
+      if (correctKeys.includes(optionKey)) {
         return "correct";
       }
-      if (optionKey === selectedKey) {
-        return judge.result === "incorrect" ? "wrong" : "base";
+      if (selectedKeys.includes(optionKey)) {
+        return judge.result === "correct" ? "base" : "wrong";
       }
       return "base";
     }
@@ -1075,20 +1151,20 @@ const getOptionStatus = (question, optionKey, subId = null) => {
 
   if (mode.value === "study") {
     if (!showAnswer.value) {
-      return optionKey === selectedKey ? "selected" : "base";
+      return selectedKeys.includes(optionKey) ? "selected" : "base";
     }
-    return optionKey === correctKey ? "correct" : "base";
+    return correctKeys.includes(optionKey) ? "correct" : "base";
   }
 
   if (!hasSubmitted.value) {
-    return optionKey === selectedKey ? "selected" : "base";
+    return selectedKeys.includes(optionKey) ? "selected" : "base";
   }
 
-  if (optionKey === correctKey) {
+  if (correctKeys.includes(optionKey)) {
     return "correct";
   }
 
-  if (optionKey === selectedKey) {
+  if (selectedKeys.includes(optionKey)) {
     return "wrong";
   }
 
@@ -1114,8 +1190,7 @@ const handleSubmit = async ({ skipScroll = false } = {}) => {
     const total = question.sub_questions.length;
     let correctCount = 0;
     question.sub_questions.forEach((sub) => {
-      const key = getCorrectKey(sub);
-      if (answerState.subAnswers[sub.id] === key) {
+      if (isAnswerExact(sub, answerState.subAnswers[sub.id])) {
         correctCount += 1;
       }
     });
@@ -1129,9 +1204,18 @@ const handleSubmit = async ({ skipScroll = false } = {}) => {
   } else if (question.type === 2) {
     resultStatus.value = "text";
   } else {
-    const correctKey = getCorrectKey(question);
-    resultStatus.value =
-      answerState.optionKey === correctKey ? "correct" : "incorrect";
+    const selectedKeys = getSelectedKeys(answerState.optionKey);
+    const correctKeys = getCorrectKeys(question);
+    const hitCount = selectedKeys.filter((key) =>
+      correctKeys.includes(key)
+    ).length;
+    if (isAnswerExact(question, answerState.optionKey)) {
+      resultStatus.value = "correct";
+    } else if (hitCount > 0) {
+      resultStatus.value = "partial";
+    } else {
+      resultStatus.value = "incorrect";
+    }
   }
 
   hasSubmitted.value = true;
@@ -1622,7 +1706,7 @@ Taro.useShareAppMessage((res) => {
     if (res.from === 'button') {
     }
     return {
-      title: "江理一起来学期末复习",
+      title: "江理一起来学期末刷题",
       path: '/pages/final-review/index',
     }
   })
@@ -1631,7 +1715,7 @@ Taro.useShareTimeline((res) => {
     if (res.from === 'button') {
     }
     return {
-      title: "江理一起来学期末复习",
+      title: "江理一起来学期末刷题",
       path: '/pages/final-review/index',
     }
   })

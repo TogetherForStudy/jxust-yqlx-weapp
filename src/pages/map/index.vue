@@ -99,8 +99,8 @@
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, onMounted, onBeforeUnmount } from 'vue'
 import Taro from '@tarojs/taro'
-import { configAPI } from '../../api/index.js'
 import { getSignedImageUrl } from '../../utils/index.js'
+import { loadPageImages, PAGE_IMAGE_FIELD, pickImageUri } from '../../utils/pageImages.js'
 
 const themeStore = useThemePage()
 
@@ -112,7 +112,7 @@ defineOptions({
 // 校区列表配置 - 每个校区都有自己的状态
 const campusList = ref([
   {
-    key: 'IMAGE_SJDY',
+    key: PAGE_IMAGE_FIELD.mapSjdy,
     name: '三江东园',
     expanded: false,
     loading: false,
@@ -120,7 +120,7 @@ const campusList = ref([
     imageUrl: ''
   },
   {
-    key: 'IMAGE_SJXY',
+    key: PAGE_IMAGE_FIELD.mapSjxy,
     name: '三江西园',
     expanded: false,
     loading: false,
@@ -128,7 +128,7 @@ const campusList = ref([
     imageUrl: ''
   },
   {
-    key: 'IMAGE_HQXQ',
+    key: PAGE_IMAGE_FIELD.mapHqxq,
     name: '红旗校区',
     expanded: false,
     loading: false,
@@ -136,7 +136,7 @@ const campusList = ref([
     imageUrl: ''
   },
   {
-    key: 'IMAGE_NCXQ',
+    key: PAGE_IMAGE_FIELD.mapNcxq,
     name: '南昌校区',
     expanded: false,
     loading: false,
@@ -172,27 +172,34 @@ const toggleCampus = (campus) => {
 let isMounted = true
 onBeforeUnmount(() => { isMounted = false })
 
+onMounted(() => {
+  loadPageImages().catch((err) => {
+    console.warn('预加载页面图片配置失败:', err)
+  })
+})
+
 // 加载校区地图
 const loadCampusMap = async (campus) => {
   try {
     campus.loading = true
     campus.error = ''
 
-    const response = await configAPI.getConfig(campus.key)
+    const images = await loadPageImages()
     if (!isMounted) return
 
-    if (!response || !response.value) {
+    const uri = pickImageUri(images, campus.key)
+    if (!uri) {
       campus.error = `未获取到${campus.name}地图数据`
       return
     }
 
-    const signedUrl = await getSignedImageUrl(response.value)
+    const signedUrl = await getSignedImageUrl(uri)
     if (!isMounted) return
     campus.imageUrl = signedUrl
   } catch (err) {
     if (!isMounted) return
     console.error(`获取${campus.name}地图失败:`, err)
-    if (err.message?.includes('图片路径不能为空')) {
+    if (err.message?.includes('图片路径不能为空') || err.message?.includes('图片配置无效')) {
       campus.error = '地图配置无效'
     } else if (err.message?.includes('获取图片签名失败')) {
       campus.error = '地图访问授权失败，请稍后重试'

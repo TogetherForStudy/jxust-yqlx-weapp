@@ -7,7 +7,8 @@ const STORAGE_KEYS = {
   token: 'token',
   refreshToken: 'refreshToken',
   accessTokenExpiresAt: 'accessTokenExpiresAt',
-  userInfo: 'userInfo'
+  userInfo: 'userInfo',
+  features: 'userFeatures'
 }
 
 const normalizeTimestampToMs = (timestamp) => {
@@ -42,7 +43,10 @@ export const useAuthStore = defineStore('auth', {
     refreshToken: null,
     accessTokenExpiresAt: null,
     userInfo: null,
-    isLoggedIn: false
+    isLoggedIn: false,
+    // 内测/灰度功能开关列表，来自 /api/v0/user/features
+    features: [],
+    featuresLoaded: false
   }),
 
   getters: {
@@ -52,6 +56,10 @@ export const useAuthStore = defineStore('auth', {
 
     userClass: (state) => {
       return state.userInfo?.class_id
+    },
+
+    hasFeature: (state) => (featureKey) => {
+      return state.features.includes(featureKey)
     }
   },
 
@@ -63,6 +71,7 @@ export const useAuthStore = defineStore('auth', {
         const refreshToken = Taro.getStorageSync(STORAGE_KEYS.refreshToken)
         const accessTokenExpiresAt = Taro.getStorageSync(STORAGE_KEYS.accessTokenExpiresAt)
         const userInfo = Taro.getStorageSync(STORAGE_KEYS.userInfo)
+        const features = Taro.getStorageSync(STORAGE_KEYS.features)
 
         if (token && userInfo) {
           this.token = token
@@ -70,6 +79,8 @@ export const useAuthStore = defineStore('auth', {
           this.accessTokenExpiresAt = accessTokenExpiresAt || null
           this.userInfo = userInfo
           this.isLoggedIn = true
+          this.features = Array.isArray(features) ? features : []
+          this.featuresLoaded = Array.isArray(features)
         }
       } catch (error) {
         console.error('初始化认证状态失败:', error)
@@ -140,10 +151,14 @@ export const useAuthStore = defineStore('auth', {
         this.accessTokenExpiresAt = accessTokenExpiresAt || null
         this.userInfo = nextUserInfo
         this.isLoggedIn = true
+        // 登录态变化后功能开关需重新拉取，避免沿用上一个账号的白名单
+        this.features = []
+        this.featuresLoaded = false
 
         // 持久化存储
         Taro.setStorageSync(STORAGE_KEYS.token, token)
         Taro.setStorageSync(STORAGE_KEYS.userInfo, nextUserInfo)
+        Taro.removeStorageSync(STORAGE_KEYS.features)
 
         if (refreshToken) {
           Taro.setStorageSync(STORAGE_KEYS.refreshToken, refreshToken)
@@ -167,6 +182,8 @@ export const useAuthStore = defineStore('auth', {
       this.accessTokenExpiresAt = null
       this.userInfo = null
       this.isLoggedIn = false
+      this.features = []
+      this.featuresLoaded = false
     },
 
     clearAuthStorage() {
@@ -174,6 +191,7 @@ export const useAuthStore = defineStore('auth', {
       Taro.removeStorageSync(STORAGE_KEYS.refreshToken)
       Taro.removeStorageSync(STORAGE_KEYS.accessTokenExpiresAt)
       Taro.removeStorageSync(STORAGE_KEYS.userInfo)
+      Taro.removeStorageSync(STORAGE_KEYS.features)
     },
 
     isAccessTokenExpiringSoon(bufferMs = 60 * 1000) {
@@ -343,6 +361,28 @@ export const useAuthStore = defineStore('auth', {
       } catch (error) {
         console.error('获取用户信息失败:', error)
         throw error
+      }
+    },
+
+    // 拉取当前用户的内测/灰度功能开关列表
+    // 失败时保留上一次结果，避免网络抖动把内测功能误判为不可用
+    async fetchFeatures() {
+      if (!this.isLoggedIn) {
+        this.features = []
+        this.featuresLoaded = false
+        return []
+      }
+
+      try {
+        const res = await userAPI.getFeatures()
+        const list = Array.isArray(res?.features) ? res.features : []
+        this.features = list
+        this.featuresLoaded = true
+        Taro.setStorageSync(STORAGE_KEYS.features, list)
+        return list
+      } catch (error) {
+        console.error('获取功能开关失败:', error)
+        return this.features
       }
     },
 

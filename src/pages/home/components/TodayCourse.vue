@@ -208,6 +208,7 @@ import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
 import Taro from '@tarojs/taro'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
+import { BIZ_STATUS_CODES } from '../../../utils/constants'
 
 defineOptions({
   name: 'TodayCourse'
@@ -373,9 +374,17 @@ const loadData = async () => {
   }
 
   try {
-    await scheduleStore.initialize()
+    if (Object.keys(scheduleStore.courseData).length === 0) {
+      await scheduleStore.initialize()
+    } else {
+      await scheduleStore.fetchCourseTable()
+    }
   } catch (error) {
-    console.error('获取课程表失败:', error)
+    if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND) {
+      console.warn('该学期暂无课表')
+    } else {
+      console.error('获取课程表失败:', error)
+    }
   }
 }
 
@@ -397,10 +406,8 @@ onMounted(() => {
 Taro.useDidShow(() => {
   forceUpdate.value++
 
-  // 如果登录了但没有数据，则加载数据（处理首次登录场景）
-  if (authStore.isLoggedIn && authStore.userClass && Object.keys(scheduleStore.courseData).length === 0) {
-    loadData()
-  }
+  // 返回首页时也检查其他设备上的课表变更。
+  loadData()
 })
 
 onBeforeUnmount(() => {

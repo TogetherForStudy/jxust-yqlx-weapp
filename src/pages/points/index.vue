@@ -132,10 +132,11 @@
     <!-- 积分来源统计弹窗 -->
     <view
       v-if="showSourceStats"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50"
+      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
+      :catch-move="true"
       @tap="showSourceStats = false"
     >
-      <view @tap.stop="" class="bg-surface rounded-2xl mx-4 w-full max-w-md max-h-[80vh] flex flex-col">
+      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
         <view class="px-4 py-2 shrink-0 border-b border-line">
           <view class="flex items-center justify-between">
             <text class="text-lg font-semibold text-fg">积分来源统计</text>
@@ -145,7 +146,7 @@
           </view>
         </view>
 
-        <scroll-view :scroll-y="true" class="flex-1">
+        <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
           <view class="p-4">
             <view v-if="!pointsStats.source_stats || Object.keys(pointsStats.source_stats).length === 0" class="py-8 text-center">
               <text class="text-fg-subtle text-sm">暂无统计数据</text>

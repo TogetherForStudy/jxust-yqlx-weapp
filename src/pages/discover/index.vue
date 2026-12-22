@@ -594,7 +594,12 @@ import { useThemePage } from '../../composables/useThemePage'
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useAuthStore } from "../../stores/auth";
 import Taro from "@tarojs/taro";
-import { configAPI, statAPI } from "../../api";
+import { statAPI } from "../../api";
+import {
+  PAGE_LINK_FIELD,
+  loadPageLinks,
+  openPageLink,
+} from "../../utils";
 
 const themeStore = useThemePage()
 
@@ -622,6 +627,7 @@ const fetchSystemOnline = async () => {
 
 onMounted(() => {
   fetchSystemOnline();
+  loadPageLinks();
   // 每 60 秒轮询一次在线人数
   if (authStore.isLoggedIn && !systemOnlineCountTimer.value) {
     systemOnlineCountTimer.value = setInterval(() => {
@@ -670,15 +676,11 @@ const goToDatabase = () => {
 };
 
 const goToGraduationPaper = () => {
-  Taro.navigateTo({
-    url: "/pages/webview/index?url=https://mp.weixin.qq.com/s/8lXrMp0ro3Z7flxHpAdq0A",
-  });
+  openPageLink(PAGE_LINK_FIELD.discover.graduationPaper);
 };
 
 const goToBaoYan = () => {
-  Taro.navigateTo({
-    url: "/pages/webview/index?url=https://mp.weixin.qq.com/s/beDH82F7Vgh_eADTofcVAA",
-  });
+  openPageLink(PAGE_LINK_FIELD.discover.baoyan);
 };
 
 const goToMajorTransfer = () => {
@@ -704,10 +706,6 @@ const goToQualification = () => {
 const goToExchange = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/exchange/index" });
-};
-
-const goToCollegeJourney = () => {
-  Taro.navigateTo({ url: "/pages/college-journey/index" });
 };
 
 const goToHero = () => {
@@ -758,32 +756,9 @@ const goToGroupChat = () => {
   Taro.navigateTo({ url: "/pages/groupchat/index" });
 };
 
-const JWXT_NOTICE_CONFIG_KEY = "JWXT_NOTICE_ID";
-let jwNavigating = false;
-
-const goToJw = async () => {
+const goToJw = () => {
   if (!authStore.requireAuth()) return;
-  if (jwNavigating) return;
-  jwNavigating = true;
-  try {
-    Taro.showLoading({ title: "加载中", mask: true });
-    const response = await configAPI.getConfig(JWXT_NOTICE_CONFIG_KEY);
-    const id = Number.parseInt(String(response?.value ?? "").trim(), 10);
-    Taro.hideLoading();
-    if (!Number.isFinite(id) || id <= 0) {
-      Taro.showToast({ title: "教务指南暂未配置", icon: "none" });
-      return;
-    }
-    await Taro.navigateTo({
-      url: `/pages/notifications/detail/index?id=${id}`,
-    });
-  } catch (error) {
-    Taro.hideLoading();
-    console.error("goToJw error", error);
-    Taro.showToast({ title: "加载失败，请稍后重试", icon: "none" });
-  } finally {
-    jwNavigating = false;
-  }
+  openPageLink(PAGE_LINK_FIELD.discover.jwxt, "教务指南暂未配置");
 };
 
 const goToGpaCalculator = () => {

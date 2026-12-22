@@ -7,3 +7,5 @@ allowBuilds:
   core-js-pure: true
   esbuild: true
   vue-demi: true
+patchedDependencies:
+  marked@18.0.11: patches/marked@18.0.11.patch

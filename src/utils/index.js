@@ -17,6 +17,26 @@ export {
   normalizeLocalImageUri
 } from './image'
 
+export {
+  PAGE_IMAGES_CONFIG_KEY,
+  PAGE_IMAGE_FIELD,
+  loadPageImages,
+  getPageImageUri,
+  pickImageUri,
+} from './pageImages'
+
+export {
+  PAGE_LINKS_CONFIG_KEY,
+  PAGE_LINK_FIELD,
+  DEFAULT_PAGE_LINKS,
+  loadPageLinks,
+  getPageLinkTarget,
+  pickLinkTarget,
+  navigateToLinkTarget,
+  openPageLink,
+  clearPageLinksCache,
+} from './pageLinks'
+
 /**
  * 安全返回：导航栈 > 1 时正常返回，否则跳转到 fallback 页面
  * @param {string} fallbackUrl - 无法返回时的跳转路径

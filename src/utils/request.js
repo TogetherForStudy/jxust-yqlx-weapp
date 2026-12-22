@@ -12,7 +12,7 @@ const AUTH_BYPASS_REFRESH_ENDPOINTS = [
 ]
 
 // 生成UUID v4（使用微信小程序加密随机数生成器）
-const generateUUID = () => {
+export const generateUUID = () => {
   return new Promise((resolve) => {
     try {
       // 使用微信小程序的加密级随机数生成器
@@ -145,14 +145,30 @@ const createRequestError = (message, extra = {}) => {
   return Object.assign(new Error(message), extra)
 }
 
+// 提示信息已足够明确、不需要用户提供问题编号排查的业务错误
+const REQUEST_ID_EXEMPT_BIZ_CODES = new Set([
+  22005 // 课表绑定次数达到上限
+])
+
+// 调用方指定的业务错误码不弹全局错误弹窗，由页面自行展示友好提示
+const isBizCodeSilenced = (error, silentBizCodes = []) => {
+  const businessStatusCode = Number(error?.businessStatusCode)
+  if (!Number.isFinite(businessStatusCode)) {
+    return false
+  }
+
+  return silentBizCodes.some(code => Number(code) === businessStatusCode)
+}
+
 let isRequestErrorModalVisible = false
 let queuedRequestError = null
 
 const buildRequestErrorContent = (error) => {
   const message = getSafeRequestErrorMessage(error)
   const requestId = error?.requestId
+  const businessStatusCode = Number(error?.businessStatusCode)
 
-  if (!requestId) {
+  if (!requestId || REQUEST_ID_EXEMPT_BIZ_CODES.has(businessStatusCode)) {
     return message
   }
 
@@ -351,6 +367,7 @@ const executeRequest = async (options) => {
     returnEnvelope: requestOptions.returnEnvelope
   }
   delete requestOptions.silent
+  delete requestOptions.silentBizCodes
 
   // 添加基础URL
   if (!requestOptions.url.startsWith('http')) {
@@ -376,6 +393,7 @@ export const request = async (options) => {
   // 是否静默（不显示全局错误 Toast），由调用方自行处理错误提示
   const {
     silent = false,
+    silentBizCodes = [],
     retryOnAuthFailure = true,
     handleAuthFailure = true
   } = options
@@ -388,6 +406,7 @@ export const request = async (options) => {
   const requestOptions = {
     ...options,
     silent,
+    silentBizCodes,
     retryOnAuthFailure,
     handleAuthFailure
   }
@@ -395,13 +414,21 @@ export const request = async (options) => {
   try {
     return await executeRequest(requestOptions)
   } catch (error) {
-    console.error('Request error:', {
-      message: error?.message,
-      httpStatusCode: error?.httpStatusCode,
-      businessStatusCode: error?.businessStatusCode,
-      requestId: error?.requestId,
-      error
-    })
+    if (isBizCodeSilenced(error, silentBizCodes)) {
+      console.warn('Request error (expected):', {
+        message: error?.message,
+        httpStatusCode: error?.httpStatusCode,
+        businessStatusCode: error?.businessStatusCode
+      })
+    } else {
+      console.error('Request error:', {
+        message: error?.message,
+        httpStatusCode: error?.httpStatusCode,
+        businessStatusCode: error?.businessStatusCode,
+        requestId: error?.requestId,
+        error
+      })
+    }
 
     let finalError = error
     if (shouldRetryAfterAuthFailure(error, requestOptions)) {
@@ -425,7 +452,7 @@ export const request = async (options) => {
       if (handleAuthFailure) {
         useAuthStore().expireToken()
       }
-    } else if (!silent) {
+    } else if (!silent && !isBizCodeSilenced(finalError, silentBizCodes)) {
       await showRequestErrorModal(finalError)
     }
 

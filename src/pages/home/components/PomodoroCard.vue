@@ -92,10 +92,11 @@
     <view
       v-if="showRankingModal"
       class="fixed inset-0 z-50 flex items-center justify-center px-5"
+      :catch-move="true"
     >
-      <view class="absolute inset-0 bg-overlay" :catch-move="true" @tap="showRankingModal = false"></view>
+      <view class="absolute inset-0 bg-overlay" @tap="showRankingModal = false"></view>
       <view
-        class="relative bg-surface rounded-2xl w-full max-w-md max-h-[70vh] flex flex-col overflow-hidden shadow-2xl"
+        class="relative bg-surface rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
         @tap.stop=""
       >
         <view class="px-4 py-2 border-b border-line flex items-center justify-between shrink-0">
@@ -129,7 +130,7 @@
           <text class="text-sm text-fg-muted mt-1">完成一个番茄后会自动同步</text>
         </view>
 
-        <scroll-view v-else :scroll-y="true" class="flex-1 min-h-0" style="max-height: 52vh;">
+        <scroll-view v-else :scroll-y="true" style="max-height: 52vh;">
           <view class="px-4 py-2 border-b border-line bg-page grid grid-cols-[44px_1fr_84px] gap-3 text-xs text-fg-muted font-medium">
             <text></text>
             <text>昵称</text>

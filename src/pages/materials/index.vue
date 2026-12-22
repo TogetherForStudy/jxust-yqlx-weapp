@@ -312,8 +312,23 @@ import { materialAPI } from "../../api";
 import { useAuthStore } from "../../stores/auth";
 
 const themeStore = useThemePage()
-
 const authStore = useAuthStore();
+
+// 路由参数处理
+const instance = Taro.getCurrentInstance();
+const routerParams = instance.router?.params || {};
+
+const categoryIdParam = routerParams.categoryId ? Number(routerParams.categoryId) : 1;
+const categoryNameParam = routerParams.name ? decodeURIComponent(routerParams.name) : "";
+
+let parsedBreadcrumb = [];
+if (routerParams.breadcrumb) {
+  try {
+    parsedBreadcrumb = JSON.parse(decodeURIComponent(routerParams.breadcrumb));
+  } catch (e) {
+    console.error("解析面包屑参数失败:", e);
+  }
+}
 
 // 搜索相关
 const searchKeywords = ref("");
@@ -336,9 +351,17 @@ let scrollInterval = null;
 // 排序
 const sortBy = ref("hotness"); // hotness | time
 
-// 面包屑导航
-const breadcrumb = ref([]);
-const currentCategoryId = ref(1); // 默认从分类ID为1开始
+// 面包屑导航与当前分类
+const currentCategoryId = ref(categoryIdParam || 1);
+const breadcrumb = ref(
+  parsedBreadcrumb.length > 0
+    ? parsedBreadcrumb
+    : (categoryIdParam && categoryIdParam !== 1
+        ? [{ id: categoryIdParam, name: categoryNameParam || "分类" }]
+        : [])
+);
+// 记录本页面挂载时在页面栈对应的面包屑层级深度
+const initialBreadcrumbLength = ref(breadcrumb.value.length);
 const breadcrumbScrollView = ref(null);
 const breadcrumbScrollLeft = ref(0);
 
@@ -357,6 +380,16 @@ const hasMore = ref(false);
 // 初始化
 onMounted(() => {
   if (!authStore.requireAuth()) return;
+
+  if (categoryNameParam) {
+    Taro.setNavigationBarTitle({ title: categoryNameParam });
+  } else {
+    Taro.setNavigationBarTitle({ title: "资料库" });
+  }
+
+  if (breadcrumb.value.length > 0) {
+    scrollBreadcrumbToRight();
+  }
 
   loadSearchHistory();
   loadHotWords();
@@ -617,35 +650,85 @@ const scrollBreadcrumbToRight = async () => {
 
 // 进入分类
 const enterCategory = (category) => {
-  breadcrumb.value.push({
-    id: category.id,
-    name: category.name,
-  });
-  currentCategoryId.value = category.id;
-  currentPage.value = 1;
-  loadData();
-  scrollBreadcrumbToRight();
+  const nextBreadcrumb = [
+    ...breadcrumb.value,
+    {
+      id: category.id,
+      name: category.name,
+    },
+  ];
+
+  const pages = Taro.getCurrentPages() || [];
+  // 微信小程序页面栈最大限制为 10 层，预留 2 层给可能进一步打开的资料详情页等
+  const MAX_STACK_PAGES = 8;
+
+  if (pages.length < MAX_STACK_PAGES) {
+    const url = `/pages/materials/index?categoryId=${category.id}&name=${encodeURIComponent(
+      category.name
+    )}&breadcrumb=${encodeURIComponent(JSON.stringify(nextBreadcrumb))}`;
+    Taro.navigateTo({ url });
+  } else {
+    // 接近页面栈上限时，平滑降级为在当前页面切换
+    breadcrumb.value = nextBreadcrumb;
+    currentCategoryId.value = category.id;
+    currentPage.value = 1;
+    loadData();
+    scrollBreadcrumbToRight();
+    Taro.setNavigationBarTitle({ title: category.name });
+  }
 };
 
 // 返回根目录
 const navigateToRoot = () => {
-  breadcrumb.value = [];
-  currentCategoryId.value = 1;
-  currentPage.value = 1;
-  breadcrumbScrollLeft.value = 0;
-  loadData();
+  const pages = Taro.getCurrentPages() || [];
+  const currentIdx = pages.length - 1;
+  let rootMaterialsIdx = -1;
+
+  for (let i = 0; i < pages.length; i++) {
+    const p = pages[i];
+    const route = p.route || p.__route__ || "";
+    if (route.includes("pages/materials/index")) {
+      rootMaterialsIdx = i;
+      break;
+    }
+  }
+
+  if (rootMaterialsIdx !== -1 && rootMaterialsIdx < currentIdx) {
+    const delta = currentIdx - rootMaterialsIdx;
+    Taro.navigateBack({ delta });
+  } else {
+    // 若当前已经是页面栈底部的根页面或单页面直达
+    breadcrumb.value = [];
+    currentCategoryId.value = 1;
+    currentPage.value = 1;
+    breadcrumbScrollLeft.value = 0;
+    loadData();
+    Taro.setNavigationBarTitle({ title: "资料库" });
+  }
 };
 
 // 面包屑导航
 const navigateToBreadcrumb = (index) => {
   if (index === breadcrumb.value.length - 1) return;
 
+  // 如果点击的目标层级属于页面栈中的祖先页面
+  if (initialBreadcrumbLength.value > 0 && index < initialBreadcrumbLength.value - 1) {
+    const delta = (initialBreadcrumbLength.value - 1) - index;
+    const pages = Taro.getCurrentPages() || [];
+    if (delta > 0 && delta < pages.length) {
+      Taro.navigateBack({ delta });
+      return;
+    }
+  }
+
+  // 否则属于当前页面内降级产生的层级，直接在当前页面切换
   const targetCategory = breadcrumb.value[index];
   breadcrumb.value = breadcrumb.value.slice(0, index + 1);
   currentCategoryId.value = targetCategory.id;
   currentPage.value = 1;
   loadData();
   scrollBreadcrumbToRight();
+  Taro.setNavigationBarTitle({ title: targetCategory.name });
 };
 
 // 进入资料详情
@@ -697,21 +780,43 @@ const formatDate = (dateStr) => {
   )}-${String(date.getDate()).padStart(2, "0")}`;
 };
 
-Taro.useShareAppMessage((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: '江理一起来学资料库',
-      path: '/pages/materials/index',
-    }
-  })
+Taro.useShareAppMessage(() => {
+  const currentCategoryName =
+    breadcrumb.value.length > 0
+      ? breadcrumb.value[breadcrumb.value.length - 1].name
+      : "";
+  const title = currentCategoryName
+    ? `${currentCategoryName} - 资料库`
+    : "江理一起来学资料库";
+  const path =
+    currentCategoryId.value && currentCategoryId.value !== 1
+      ? `/pages/materials/index?categoryId=${currentCategoryId.value}&name=${encodeURIComponent(
+          currentCategoryName
+        )}&breadcrumb=${encodeURIComponent(JSON.stringify(breadcrumb.value))}`
+      : "/pages/materials/index";
+  return {
+    title,
+    path,
+  };
+});
 
-Taro.useShareTimeline((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: '江理一起来学资料库',
-      path: '/pages/materials/index',
-    }
-  })
+Taro.useShareTimeline(() => {
+  const currentCategoryName =
+    breadcrumb.value.length > 0
+      ? breadcrumb.value[breadcrumb.value.length - 1].name
+      : "";
+  const title = currentCategoryName
+    ? `${currentCategoryName} - 资料库`
+    : "江理一起来学资料库";
+  const query =
+    currentCategoryId.value && currentCategoryId.value !== 1
+      ? `categoryId=${currentCategoryId.value}&name=${encodeURIComponent(
+          currentCategoryName
+        )}&breadcrumb=${encodeURIComponent(JSON.stringify(breadcrumb.value))}`
+      : "";
+  return {
+    title,
+    query,
+  };
+});
 </script>

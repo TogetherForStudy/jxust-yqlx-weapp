@@ -9,6 +9,7 @@ class CourseTableCache {
     this.storagePrefix = 'courseTable_'
     this.timestampSuffix = '_timestamp'
     this.classIdSuffix = '_classId'
+    this.sourceSuffix = '_personal'
   }
 
   /**
@@ -59,23 +60,37 @@ class CourseTableCache {
     }
   }
 
+  // 旧缓存未记录来源，首次联网时重新获取完整课表。
+  getCachedSource(semester) {
+    try {
+      const value = Taro.getStorageSync(this.storagePrefix + semester + this.sourceSuffix)
+      return typeof value === 'boolean' ? value : null
+    } catch (error) {
+      console.error('获取课表来源失败:', error)
+      return null
+    }
+  }
+
   /**
    * 保存课表数据和时间戳
    * @param {string} semester - 学期标识
    * @param {object} courseData - 课表数据
    * @param {number} timestamp - 时间戳
    * @param {string} classId - 班级ID
+   * @param {boolean} hasPersonalSchedule - 是否为个人课表
    */
-  saveCourseTable(semester, courseData, timestamp, classId) {
+  saveCourseTable(semester, courseData, timestamp, classId, hasPersonalSchedule) {
     try {
       const dataKey = `${this.storagePrefix}${semester}`
       const timestampKey = `${this.storagePrefix}${semester}${this.timestampSuffix}`
       const classIdKey = `${this.storagePrefix}${semester}${this.classIdSuffix}`
 
+      const sourceKey = this.storagePrefix + semester + this.sourceSuffix
+      Taro.removeStorageSync(timestampKey)
       Taro.setStorageSync(dataKey, courseData)
-      Taro.setStorageSync(timestampKey, timestamp.toString())
       Taro.setStorageSync(classIdKey, classId)
-
+      Taro.setStorageSync(sourceKey, hasPersonalSchedule)
+      Taro.setStorageSync(timestampKey, timestamp.toString())
     } catch (error) {
       console.error('保存课表缓存失败:', error)
     }
@@ -94,6 +109,7 @@ class CourseTableCache {
       Taro.removeStorageSync(dataKey)
       Taro.removeStorageSync(timestampKey)
       Taro.removeStorageSync(classIdKey)
+      Taro.removeStorageSync(this.storagePrefix + semester + this.sourceSuffix)
 
     } catch (error) {
       console.error('清除课表缓存失败:', error)

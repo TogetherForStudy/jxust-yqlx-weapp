@@ -110,16 +110,28 @@ function renderHeading(depth, html, palette) {
   return `<h${depth} style="position: relative; padding-left: 14px; font-size: ${spec.size}; font-weight: ${spec.weight}; line-height: ${spec.lh}; margin: ${spec.mt} 0 ${spec.mb}; color: inherit;"><span style="position: absolute; left: 0; top: 3px; bottom: 3px; width: 3.5px; border-radius: 3px; background-color: ${bar}; font-size: 0; line-height: 0; overflow: hidden;">&nbsp;</span>${html}</h${depth}>`
 }
 
-function rewriteByMap(input, urlMap) {
-  if (!input || !urlMap) return input || ''
-  let out = input
-  const keys = Object.keys(urlMap).sort((a, b) => b.length - a.length)
-  for (const uri of keys) {
-    const url = urlMap[uri]
-    if (!url) continue
-    out = out.split(uri).join(url)
+export function resolveImageUrl(rawHref, urlMap = {}) {
+  if (!rawHref) return ''
+  const href = String(rawHref).trim()
+  const resolved = urlMap[href] || urlMap[normalizeLocalImageUri(href)]
+  if (resolved) {
+    return resolved
   }
-  return out
+  if (href.startsWith('/images/')) {
+    const base = (typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '').replace(/\/+$/, '')
+    if (base) {
+      return `${base}${href}`
+    }
+  }
+  return href
+}
+
+function rewriteHtmlImageSources(html, urlMap) {
+  if (!html || !urlMap) return html || ''
+  return html.replace(/<img\b([^>]*?)\bsrc=(["'])([^"']+)\2([^>]*?)>/gi, (match, before, quote, src, after) => {
+    const resolved = resolveImageUrl(src, urlMap)
+    return `<img${before}src=${quote}${resolved}${quote}${after}>`
+  })
 }
 
 const RE_CONTAINER = /^(:::+)\s*(\w+)\s*(.*?)\n([\s\S]*?)^\1\s*$/gm
@@ -139,7 +151,7 @@ function preprocessMarkdownSyntax(md, palette) {
   return out
 }
 
-function createRichTextRenderer(palette) {
+function createRichTextRenderer(palette, urlMap = {}) {
   const renderer = new marked.Renderer()
 
   renderer.code = function (token, lang) {
@@ -161,15 +173,9 @@ function createRichTextRenderer(palette) {
   }
 
   renderer.image = function (token, title, text) {
-    let href = (token && typeof token === 'object' ? token.href : token) || ''
+    let rawHref = (token && typeof token === 'object' ? token.href : token) || ''
     const alt = (token && typeof token === 'object' ? (token.text || token.title) : (text || title)) || '图片'
-
-    if (href.startsWith('/images/')) {
-      const base = (typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '').replace(/\/+$/, '')
-      if (base) {
-        href = `${base}${href}`
-      }
-    }
+    const href = resolveImageUrl(rawHref, urlMap)
 
     return `<img src="${href}" alt="${escapeHtml(alt)}" style="display: block; max-width: 100%; height: auto; margin: 10px auto; border-radius: 8px; opacity: ${palette.imgOpacity};" />`
   }
@@ -327,31 +333,21 @@ export function markdownToBlocks(markdown, urlMap = {}, options = {}) {
   const palette = getPalette(isDark)
   const preprocessed = preprocessMarkdownSyntax(markdown || '', palette)
   const tokens = marked.lexer(preprocessed)
+  const renderer = createRichTextRenderer(palette, urlMap)
 
   return tokens.map((token) => {
     if (isImageOnlyParagraph(token)) {
       const images = token.tokens
         .filter((t) => t.type === 'image')
-        .map((imgToken) => {
-          const rawHref = String(imgToken.href || '')
-          let href = urlMap[rawHref] || urlMap[normalizeLocalImageUri(rawHref)] || rawHref
-          if (href.startsWith('/images/')) {
-            const base = (typeof API_BASE_URL !== 'undefined' ? API_BASE_URL : '').replace(/\/+$/, '')
-            if (base) {
-              href = `${base}${href}`
-            }
-          }
-          return {
-            src: href,
-            alt: imgToken.text || imgToken.title || '图片'
-          }
-        })
+        .map((imgToken) => ({
+          src: resolveImageUrl(imgToken.href, urlMap),
+          alt: imgToken.text || imgToken.title || '图片'
+        }))
       return { type: 'images', images }
     }
 
-    const renderer = createRichTextRenderer(palette)
     const rawHtml = marked.parser([token], { renderer })
-    const html = rewriteByMap(String(rawHtml), urlMap)
+    const html = rewriteHtmlImageSources(String(rawHtml), urlMap)
     if (token.type === 'table') {
       return { type: 'table', html }
     }
@@ -374,10 +370,9 @@ export function renderMarkdownToHtml(markdown, urlMap = {}, options = {}) {
   const isDark = Boolean(options.isDark)
   const palette = getPalette(isDark)
   const preprocessed = preprocessMarkdownSyntax(markdown || '', palette)
-  const md = rewriteByMap(preprocessed, urlMap)
-  const renderer = createRichTextRenderer(palette)
-  const rawHtml = marked.parse(md, { renderer, async: false })
-  return rewriteByMap(String(rawHtml), urlMap)
+  const renderer = createRichTextRenderer(palette, urlMap)
+  const rawHtml = marked.parse(preprocessed, { renderer, async: false })
+  return rewriteHtmlImageSources(String(rawHtml), urlMap)
 }
 
 export function collectMarkdownImageUris(markdown) {

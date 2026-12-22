@@ -43,6 +43,11 @@ const imageUrlCache = new Map()
  */
 const localFileCache = new Map()
 
+/**
+ * 正在进行中的请求 Promise 缓存，防止同一图片并发重复请求与下载
+ */
+const inflightPromises = new Map()
+
 // 本地缓存配置
 const LOCAL_CACHE_CONFIG = {
   EXPIRE_DAYS: 7, // 缓存7天
@@ -202,7 +207,7 @@ const cleanExpiredLocalFiles = async () => {
 }
 
 /**
- * 管理缓存容量（删除最旧的文件以释放空间）
+ * 管理缓存容量（删除最旧的文件以释放空间，防止超出小程序存储限额）
  */
 const manageCacheCapacity = async () => {
   try {
@@ -226,20 +231,24 @@ const manageCacheCapacity = async () => {
     }
 
     const fileList = result.fileList
+    const totalSize = fileList.reduce((sum, item) => sum + (item.size || 0), 0)
 
-    if (fileList.length <= LOCAL_CACHE_CONFIG.MAX_CACHE_COUNT) {
+    // 数量和总大小均在阈值内，无需清理
+    if (fileList.length <= LOCAL_CACHE_CONFIG.MAX_CACHE_COUNT && totalSize <= LOCAL_CACHE_CONFIG.MAX_CACHE_SIZE) {
       return
     }
 
-    // 按保存时间排序，删除最旧的文件
+    // 按保存时间从旧到新排序
     const sortedCache = Array.from(localFileCache.entries())
-      .sort((a, b) => a[1].saveTime - b[1].saveTime)
+      .sort((a, b) => (a[1].saveTime || 0) - (b[1].saveTime || 0))
 
-    const deleteCount = fileList.length - LOCAL_CACHE_CONFIG.MAX_CACHE_COUNT
-    const filesToDelete = sortedCache.slice(0, deleteCount)
+    let currentSize = totalSize
+    let currentCount = fileList.length
 
-
-    for (const [uri, cacheInfo] of filesToDelete) {
+    for (const [uri, cacheInfo] of sortedCache) {
+      if (currentCount <= LOCAL_CACHE_CONFIG.MAX_CACHE_COUNT && currentSize <= LOCAL_CACHE_CONFIG.MAX_CACHE_SIZE) {
+        break
+      }
       try {
         await new Promise((resolve, reject) => {
           Taro.getFileSystemManager().removeSavedFile({
@@ -253,6 +262,9 @@ const manageCacheCapacity = async () => {
             }
           })
         })
+        const fileSize = fileList.find(f => f.filePath === cacheInfo.localPath)?.size || 0
+        currentSize -= fileSize
+        currentCount -= 1
         localFileCache.delete(uri)
       } catch (error) {
         console.warn('删除旧文件失败:', uri, error)
@@ -260,7 +272,7 @@ const manageCacheCapacity = async () => {
       }
     }
 
-    if (filesToDelete.length > 0) {
+    if (currentCount < fileList.length) {
       saveLocalCacheInfo()
     }
   } catch (error) {
@@ -312,96 +324,112 @@ export async function getSignedImageUrl(uri, expireSeconds = 600, useCache = tru
     throw new Error('图片路径不能为空')
   }
 
-  // 1. 优先检查本地文件缓存
-  if (useLocalCache && localFileCache.has(uri)) {
-    const localInfo = localFileCache.get(uri)
+  const local = isLocalImageUri(uri)
+  const cacheKey = local ? normalizeLocalImageUri(uri) : String(uri).trim()
 
-    // 检查本地文件是否过期
-    if (!isLocalFileExpired(localInfo)) {
-      // 检查文件是否真实存在
-      const exists = await checkLocalFileExists(localInfo.localPath)
-      if (exists) {
-        return localInfo.localPath
+  // 0. 如果当前正在请求/下载同一张图片，复用同一个 Promise 避免并发重复请求
+  if (inflightPromises.has(cacheKey)) {
+    return inflightPromises.get(cacheKey)
+  }
+
+  const task = (async () => {
+    // 1. 优先检查本地文件缓存
+    if (useLocalCache && localFileCache.has(cacheKey)) {
+      const localInfo = localFileCache.get(cacheKey)
+
+      // 检查本地文件是否过期
+      if (!isLocalFileExpired(localInfo)) {
+        // 检查文件是否真实存在
+        const exists = await checkLocalFileExists(localInfo.localPath)
+        if (exists) {
+          return localInfo.localPath
+        } else {
+          // 文件不存在，清除缓存记录
+          localFileCache.delete(cacheKey)
+          saveLocalCacheInfo()
+        }
       } else {
-        // 文件不存在，清除缓存记录
-        localFileCache.delete(uri)
+        // 文件过期，删除本地文件和缓存记录
+        try {
+          await Taro.getFileSystemManager().removeSavedFile({ filePath: localInfo.localPath })
+        } catch (error) {
+          console.warn('删除过期本地文件失败:', error)
+        }
+        localFileCache.delete(cacheKey)
         saveLocalCacheInfo()
       }
-    } else {
-      // 文件过期，删除本地文件和缓存记录
-      try {
-        await Taro.getFileSystemManager().removeSavedFile({ filePath: localInfo.localPath })
-      } catch (error) {
-        console.warn('删除过期本地文件失败:', error)
-      }
-      localFileCache.delete(uri)
-      saveLocalCacheInfo()
-    }
-  }
-
-  // 2. 检查在线URL缓存
-  if (useCache && imageUrlCache.has(uri)) {
-    const cached = imageUrlCache.get(uri)
-    const now = Math.floor(Date.now() / 1000)
-
-    // 如果URL缓存还没过期（提前30秒刷新）
-    if (cached.expireAt - now > 30) {
-      // 如果需要本地缓存，异步下载文件到本地
-      if (useLocalCache) {
-        downloadAndSaveImage(cached.signedUrl, uri).catch(error => {
-          console.warn('异步下载图片到本地失败:', uri, error)
-        })
-      }
-      return cached.signedUrl
-    } else {
-      // URL缓存过期，删除缓存
-      imageUrlCache.delete(uri)
-    }
-  }
-
-  try {
-    // 3. 请求新的签名URL：本地图走 _ims，又拍云仍走 _upt
-    const local = isLocalImageUri(uri)
-    const signUri = local ? normalizeLocalImageUri(uri) : uri
-    const response = local
-      ? await imageSignAPI.sign(signUri, expireSeconds)
-      : await ossAPI.getToken(uri, expireSeconds)
-    const { signed_url, expire_at } = response
-
-    // 4. 缓存URL结果
-    if (useCache) {
-      imageUrlCache.set(uri, {
-        signedUrl: signed_url,
-        expireAt: expire_at
-      })
     }
 
-    // 5. 如果需要本地缓存，下载文件到本地
-    if (useLocalCache) {
-      try {
-        const localPath = await downloadAndSaveImage(signed_url, uri)
+    // 2. 检查在线URL缓存
+    if (useCache && imageUrlCache.has(cacheKey)) {
+      const cached = imageUrlCache.get(cacheKey)
+      const now = Math.floor(Date.now() / 1000)
 
-        // 定期清理过期文件（每10次下载执行一次清理）
-        if (Math.random() < 0.1) {
-          cleanExpiredLocalFiles().catch(error => {
-            console.warn('清理过期文件失败:', error)
+      // 如果URL缓存还没过期（提前30秒刷新）
+      if (cached.expireAt - now > 30) {
+        // 如果需要本地缓存，异步下载文件到本地
+        if (useLocalCache) {
+          downloadAndSaveImage(cached.signedUrl, cacheKey).catch(error => {
+            console.warn('异步下载图片到本地失败:', cacheKey, error)
           })
         }
-
-        // 管理缓存容量
-        await manageCacheCapacity()
-
-        return localPath
-      } catch (downloadError) {
-        console.warn('下载图片到本地失败，返回在线URL:', uri, downloadError)
-        return signed_url
+        return cached.signedUrl
+      } else {
+        // URL缓存过期，删除缓存
+        imageUrlCache.delete(cacheKey)
       }
     }
 
-    return signed_url
-  } catch (error) {
-    console.error('获取图片签名URL失败:', error)
-    throw new Error('获取图片签名失败')
+    try {
+      // 3. 请求新的签名URL：本地图走 _ims，又拍云仍走 _upt
+      const signUri = local ? cacheKey : uri
+      const response = local
+        ? await imageSignAPI.sign(signUri, expireSeconds)
+        : await ossAPI.getToken(uri, expireSeconds)
+      const { signed_url, expire_at } = response
+
+      // 4. 缓存URL结果
+      if (useCache) {
+        imageUrlCache.set(cacheKey, {
+          signedUrl: signed_url,
+          expireAt: expire_at
+        })
+      }
+
+      // 5. 如果需要本地缓存，下载文件到本地
+      if (useLocalCache) {
+        try {
+          const localPath = await downloadAndSaveImage(signed_url, cacheKey)
+
+          // 定期清理过期文件（每10次下载执行一次清理）
+          if (Math.random() < 0.1) {
+            cleanExpiredLocalFiles().catch(error => {
+              console.warn('清理过期文件失败:', error)
+            })
+          }
+
+          // 管理缓存容量
+          await manageCacheCapacity()
+
+          return localPath
+        } catch (downloadError) {
+          console.warn('下载图片到本地失败，返回在线URL:', cacheKey, downloadError)
+          return signed_url
+        }
+      }
+
+      return signed_url
+    } catch (error) {
+      console.error('获取图片签名URL失败:', error)
+      throw new Error('获取图片签名失败')
+    }
+  })()
+
+  inflightPromises.set(cacheKey, task)
+  try {
+    return await task
+  } finally {
+    inflightPromises.delete(cacheKey)
   }
 }
 
@@ -440,18 +468,25 @@ export async function getBatchSignedImageUrls(uris, expireSeconds = 600, useCach
  */
 export async function clearImageCache(uri = null, clearLocalFile = true) {
   if (uri) {
+    const local = isLocalImageUri(uri)
+    const cacheKey = local ? normalizeLocalImageUri(uri) : String(uri).trim()
+
     // 清除指定图片缓存
+    imageUrlCache.delete(cacheKey)
     imageUrlCache.delete(uri)
 
-    if (clearLocalFile && localFileCache.has(uri)) {
-      const localInfo = localFileCache.get(uri)
-      try {
-        await Taro.getFileSystemManager().removeSavedFile({ filePath: localInfo.localPath })
-      } catch (error) {
-        console.warn('删除本地缓存文件失败:', error)
+    if (clearLocalFile) {
+      const localInfo = localFileCache.get(cacheKey) || localFileCache.get(uri)
+      if (localInfo) {
+        try {
+          await Taro.getFileSystemManager().removeSavedFile({ filePath: localInfo.localPath })
+        } catch (error) {
+          console.warn('删除本地缓存文件失败:', error)
+        }
+        localFileCache.delete(cacheKey)
+        localFileCache.delete(uri)
+        saveLocalCacheInfo()
       }
-      localFileCache.delete(uri)
-      saveLocalCacheInfo()
     }
   } else {
     // 清除所有缓存
@@ -480,9 +515,13 @@ export async function clearImageCache(uri = null, clearLocalFile = true) {
  * @returns {Promise<boolean>} 是否需要重新获取
  */
 export async function isImageExpiring(uri, bufferSeconds = 60) {
+  if (!uri) return true
+  const local = isLocalImageUri(uri)
+  const cacheKey = local ? normalizeLocalImageUri(uri) : String(uri).trim()
+
   // 检查本地文件缓存
-  if (localFileCache.has(uri)) {
-    const localInfo = localFileCache.get(uri)
+  if (localFileCache.has(cacheKey)) {
+    const localInfo = localFileCache.get(cacheKey)
 
     // 检查是否过期
     if (!isLocalFileExpired(localInfo)) {
@@ -495,11 +534,11 @@ export async function isImageExpiring(uri, bufferSeconds = 60) {
   }
 
   // 检查URL缓存
-  if (!imageUrlCache.has(uri)) {
+  if (!imageUrlCache.has(cacheKey)) {
     return true
   }
 
-  const cached = imageUrlCache.get(uri)
+  const cached = imageUrlCache.get(cacheKey)
   const now = Math.floor(Date.now() / 1000)
   return (cached.expireAt - now) <= bufferSeconds
 }

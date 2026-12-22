@@ -188,7 +188,7 @@ const openProject = (project) => {
   }
   const params = new URLSearchParams({
     id: project.id,
-    name: project.name || project.title || "期末复习项目",
+    name: project.name || project.title || "期末刷题项目",
     desc: project.description || "",
     version: project.version || "0",
   });
@@ -206,7 +206,7 @@ Taro.useShareAppMessage((res) => {
     if (res.from === 'button') {
     }
     return {
-      title: '江理一起来学期末复习',
+      title: '江理一起来学期末刷题',
       path: '/pages/final-review/index',
     }
   })
@@ -215,7 +215,7 @@ Taro.useShareTimeline((res) => {
     if (res.from === 'button') {
     }
     return {
-      title: '江理一起来学期末复习',
+      title: '江理一起来学期末刷题',
       path: '/pages/final-review/index',
     }
   })

@@ -1,7 +1,7 @@
 import { defineStore } from 'pinia'
 import { courseTableAPI, configAPI } from '../api'
 import { useAuthStore } from './auth'
-import { COURSE_COLORS } from '../utils/constants'
+import { BIZ_STATUS_CODES, COURSE_COLORS } from '../utils/constants'
 import { courseTableCache } from '../utils/courseTableCache'
 import { semesterCache } from '../utils/semesterCache'
 
@@ -11,6 +11,8 @@ export const useScheduleStore = defineStore('schedule', {
     currentWeek: 1,
     semester: '',
     isLoading: false,
+    // 当前学期是否存在用户编辑过的个人课表
+    hasPersonalSchedule: false,
     // 学期开始时间（默认值，实际会从 API 获取）
     semesterStartDate: new Date(),
     // 课程颜色映射
@@ -478,60 +480,51 @@ export const useScheduleStore = defineStore('schedule', {
         const authStore = useAuthStore()
         const currentClassId = authStore.userClass
 
-        let lastModified = null
+        const canUseCache = !forceRefresh && currentClassId && courseTableCache.isCacheValid(semester, currentClassId)
+        if (!canUseCache) courseTableCache.clearCache(semester)
+        const source = canUseCache ? courseTableCache.getCachedSource(semester) : null
+        const lastModified = source === null ? null : courseTableCache.getCachedTimestamp(semester)
+        let result = await courseTableAPI.getCourseTable({ semester, last_modified: lastModified })
 
-        // 非强制刷新时，尝试使用缓存的时间戳
-        if (!forceRefresh && currentClassId) {
-          // 检查缓存是否有效（班级ID是否匹配）
-          if (courseTableCache.isCacheValid(semester, currentClassId)) {
-            lastModified = courseTableCache.getCachedTimestamp(semester)
-          } else {
-            // 缓存无效（可能是切换了班级），清除旧缓存
-            courseTableCache.clearCache(semester)
+        // 同一秒内个人课表和班级课表的版本可能相同，旧服务也可能在时间戳回退时返回无变化。
+        let cachedData = null
+        if (!result.has_changes) {
+          if (lastModified !== null && result.last_modified === lastModified &&
+              result.has_personal_schedule === source && result.class_id === currentClassId) {
+            cachedData = courseTableCache.getCachedData(semester)
           }
-        } else if (forceRefresh) {
-          courseTableCache.clearCache(semester)
+          if (!cachedData) {
+            courseTableCache.clearCache(semester)
+            result = await courseTableAPI.getCourseTable({ semester })
+          }
         }
 
-        // 请求服务器
-        const result = await courseTableAPI.getCourseTable({
-          semester,
-          last_modified: lastModified
-        })
-
+        this.courseData = cachedData || result.course_data || {}
+        this.semester = result.semester || semester || this.semester
+        this.hasPersonalSchedule = result.has_personal_schedule === true
         if (result.has_changes) {
-          this.courseData = result.course_data || {}
-          this.semester = result.semester || semester || this.semester
-
           courseTableCache.saveCourseTable(
-            result.semester || semester,
-            result.course_data,
+            this.semester,
+            this.courseData,
             result.last_modified,
-            result.class_id
+            result.class_id,
+            this.hasPersonalSchedule
           )
-        } else {
-          const cachedData = courseTableCache.getCachedData(semester)
-
-          if (cachedData) {
-            this.courseData = cachedData
-            this.semester = result.semester || semester || this.semester
-          } else if (!forceRefresh) {
-            return this.fetchCourseTable(semester, true)
-          } else {
-            console.warn('课表缓存丢失且服务器返回无变化，使用空数据')
-            this.courseData = {}
-            this.semester = result.semester || semester || this.semester
-          }
         }
 
         this.assignCourseColors()
         return result
       } catch (error) {
-        console.error('获取课程表失败:', error)
+        if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND) {
+          console.warn('该学期暂无课表:', semester)
+        } else {
+          console.error('获取课程表失败:', error)
+        }
 
         const cachedData = courseTableCache.getCachedData(semester)
         if (cachedData) {
           this.courseData = cachedData
+          this.hasPersonalSchedule = courseTableCache.getCachedSource(semester) === true
           this.semester = semester || this.semester
           this.assignCourseColors()
           // 不抛出错误，使用缓存数据
@@ -574,6 +567,7 @@ export const useScheduleStore = defineStore('schedule', {
 
       // 切换班级后，清除所有缓存（因为班级变了）
       courseTableCache.clearAllCache()
+      this.hasPersonalSchedule = false
 
       // 确保 semester 与配置中的当前学期保持一致
       if (!this.semester) {

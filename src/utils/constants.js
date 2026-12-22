@@ -94,6 +94,17 @@ export const STATUS_CODES = {
   INTERNAL_ERROR: 500
 }
 
+// 业务状态码（与后端 pkg/constant/error_code.go 对应）
+export const BIZ_STATUS_CODES = {
+  COURSE_TABLE_SCHEDULE_NOT_FOUND: 22002
+}
+
+// 功能开关标识（后端 features 表 feature_key）
+export const FEATURE_KEYS = {
+  // MCP 内测：后端仅对白名单用户开放 Token 签发与 MCP 调用
+  BETA_MCP: 'feature.mcp'
+}
+
 // 分页默认配置
 export const PAGINATION = {
   DEFAULT_PAGE: 1,

@@ -22,9 +22,13 @@
     <view v-if="authStore.userClass && !scheduleStore.isLoading" class="h-screen flex flex-col">
       <!-- 顶部控制栏 -->
       <view class="bg-surface shadow-sm p-2 grid grid-cols-3">
-        <!-- 左侧班级信息 -->
-        <view @tap="handleBindClass" class="flex items-center">
-          <view class="text-sm font-medium max-w-30 truncate">{{ authStore.userClass }}</view>
+        <!-- 左侧班级信息与切换按钮 -->
+        <view
+          @tap="handleBindClass"
+          class="flex items-center gap-1.5 min-w-0 active:opacity-75 transition-opacity"
+        >
+          <view class="i-lucide-arrow-left-right w-3.5 h-3.5 text-fg-muted active:text-brand shrink-0"></view>
+          <view class="text-sm font-medium truncate min-w-0">{{ authStore.userClass }}</view>
         </view>
 
         <!-- 中间周切换 -->
@@ -133,7 +137,7 @@
     />
 
     <!-- 周选择器弹窗 -->
-    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center">
+    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center px-8" :catch-move="true">
       <!-- 遮罩层 -->
       <view
         class="absolute inset-0 bg-overlay"
@@ -141,35 +145,37 @@
       ></view>
 
       <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg mx-8 max-w-xs w-full max-h-96">
+      <view class="relative bg-surface rounded-lg w-full max-w-xs overflow-hidden">
         <!-- 标题 -->
-        <view class="px-4 py-3 border-b border-line">
+        <view class="px-4 py-3 border-b border-line shrink-0">
           <view class="text-base font-semibold text-center">选择周数</view>
         </view>
 
         <!-- 周数列表 -->
-        <view class="max-h-74 overflow-y-auto px-4 py-4">
-          <view class="grid grid-cols-4 gap-2">
-            <view
-              v-for="option in scheduleStore.weekOptions"
-              :key="option.value"
-              @tap="handleWeekSelect(option.value)"
-              class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
-              :class="{
-                'bg-brand-soft text-brand': option.value === scheduleStore.currentWeek,
-                'ring-2 ring-blue-600': option.isCurrentWeek
-              }"
-            >
-              {{ option.label }}
+        <scroll-view :scroll-y="true" style="max-height: 296px;">
+          <view class="px-4 py-4">
+            <view class="grid grid-cols-4 gap-2">
+              <view
+                v-for="option in scheduleStore.weekOptions"
+                :key="option.value"
+                @tap="handleWeekSelect(option.value)"
+                class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
+                :class="{
+                  'bg-brand-soft text-brand': option.value === scheduleStore.currentWeek,
+                  'ring-2 ring-blue-600': option.isCurrentWeek
+                }"
+              >
+                {{ option.label }}
+              </view>
             </view>
           </view>
-        </view>
+        </scroll-view>
       </view>
     </view>
 
 
     <!-- 功能指示弹窗 -->
-    <view v-if="showHelpModal" class="fixed inset-0 z-50 flex items-center justify-center">
+    <view v-if="showHelpModal" class="fixed inset-0 z-50 flex items-center justify-center px-4" :catch-move="true">
       <!-- 遮罩层 -->
       <view
         class="absolute inset-0 bg-overlay"
@@ -177,9 +183,9 @@
       ></view>
 
       <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg mx-4 max-w-sm w-full">
+      <view class="relative bg-surface rounded-lg max-w-sm w-full overflow-hidden">
         <!-- 标题 -->
-        <view class="px-4 pt-5 pb-3">
+        <view class="px-4 pt-5 pb-3 shrink-0">
           <view class="text-base font-semibold text-center text-fg">功能说明</view>
         </view>
 
@@ -190,58 +196,62 @@
         </view>
 
         <!-- 功能说明网格 -->
-        <view class="px-4 py-3 grid grid-cols-2 gap-2">
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-user-plus w-4 h-4 text-brand mb-1"></view>
-            <view class="text-xs font-medium text-fg">绑定班级</view>
-            <view class="text-xs text-fg-subtle">点击左上角班级名</view>
-          </view>
+        <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
+          <view class="px-4 py-3">
+            <view class="grid grid-cols-2 gap-2">
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-user-plus w-4 h-4 text-brand mb-1"></view>
+                <view class="text-xs font-medium text-fg">绑定班级</view>
+                <view class="text-xs text-fg-subtle">点击左上角班级名</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-edit w-4 h-4 text-success mb-1"></view>
-            <view class="text-xs font-medium text-fg">编辑课程</view>
-            <view class="text-xs text-fg-subtle">点击格子新增/编辑</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-edit w-4 h-4 text-success mb-1"></view>
+                <view class="text-xs font-medium text-fg">编辑课程</view>
+                <view class="text-xs text-fg-subtle">点击格子新增/编辑</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-move-horizontal w-4 h-4 text-purple-500 mb-1"></view>
-            <view class="text-xs font-medium text-fg">周切换</view>
-            <view class="text-xs text-fg-subtle">左右滑动或点箭头</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-move-horizontal w-4 h-4 text-purple-500 mb-1"></view>
+                <view class="text-xs font-medium text-fg">周切换</view>
+                <view class="text-xs text-fg-subtle">左右滑动或点箭头</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-calendar-check w-4 h-4 text-danger mb-1"></view>
-            <view class="text-xs font-medium text-fg">选择周数</view>
-            <view class="text-xs text-fg-subtle">点击顶部「第X周」</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-calendar-check w-4 h-4 text-danger mb-1"></view>
+                <view class="text-xs font-medium text-fg">选择周数</view>
+                <view class="text-xs text-fg-subtle">点击顶部「第X周」</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-pointer w-4 h-4 text-warning mb-1"></view>
-            <view class="text-xs font-medium text-fg">回到本周</view>
-            <view class="text-xs text-fg-subtle">点击星期栏快速回</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-pointer w-4 h-4 text-warning mb-1"></view>
+                <view class="text-xs font-medium text-fg">回到本周</view>
+                <view class="text-xs text-fg-subtle">点击星期栏快速回</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-calendar-range w-4 h-4 text-indigo-500 mb-1"></view>
-            <view class="text-xs font-medium text-fg">切换学期</view>
-            <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-calendar-range w-3 h-3 inline-block align-middle"></view> 按钮</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-calendar-range w-4 h-4 text-indigo-500 mb-1"></view>
+                <view class="text-xs font-medium text-fg">切换学期</view>
+                <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-calendar-range w-3 h-3 inline-block align-middle"></view> 按钮</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-calendar-days w-4 h-4 text-teal-500 mb-1"></view>
-            <view class="text-xs font-medium text-fg">显示周末</view>
-            <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-calendar-days w-3 h-3 inline-block align-middle"></view> 按钮</view>
-          </view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-calendar-days w-4 h-4 text-teal-500 mb-1"></view>
+                <view class="text-xs font-medium text-fg">显示周末</view>
+                <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-calendar-days w-3 h-3 inline-block align-middle"></view> 按钮</view>
+              </view>
 
-          <view class="bg-page rounded-lg px-3 py-2">
-            <view class="i-lucide-eye w-4 h-4 text-cyan-500 mb-1"></view>
-            <view class="text-xs font-medium text-fg">全部课程</view>
-            <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-eye w-3 h-3 inline-block align-middle"></view> 显示非本周</view>
+              <view class="bg-page rounded-lg px-3 py-2">
+                <view class="i-lucide-eye w-4 h-4 text-cyan-500 mb-1"></view>
+                <view class="text-xs font-medium text-fg">全部课程</view>
+                <view class="text-xs text-fg-subtle">右上角 <view class="i-lucide-eye w-3 h-3 inline-block align-middle"></view> 显示非本周</view>
+              </view>
+            </view>
           </view>
-        </view>
+        </scroll-view>
 
         <!-- 底部按钮 -->
-        <view class="px-4 pb-5 pt-3 flex gap-3">
+        <view class="px-4 pb-5 pt-3 flex gap-3 shrink-0">
           <view
             @tap="handleHelpModalConfirm(true)"
             class="bg-brand text-white text-center py-2 flex-1 rounded-lg text-sm font-medium active:bg-brand"
@@ -266,7 +276,7 @@
     />
 
     <!-- 学期切换弹窗 -->
-    <view v-if="showSemesterModal" class="fixed inset-0 z-50 flex items-center justify-center">
+    <view v-if="showSemesterModal" class="fixed inset-0 z-50 flex items-center justify-center px-6" :catch-move="true">
       <!-- 遮罩层 -->
       <view
         class="absolute inset-0 bg-overlay"
@@ -274,9 +284,9 @@
       ></view>
 
       <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg mx-6 max-w-sm w-full">
+      <view class="relative bg-surface rounded-lg max-w-sm w-full overflow-hidden">
         <!-- 标题 -->
-        <view class="flex items-center justify-between gap-2 px-6 pt-4 pb-3">
+        <view class="flex items-center justify-between gap-2 px-6 pt-4 pb-3 shrink-0">
           <view class="flex items-center gap-2">
             <view class="i-lucide-calendar-range w-5 h-5 text-fg-subtle"></view>
           <view class="text-fg">切换学期</view>
@@ -285,29 +295,31 @@
         </view>
 
         <!-- 学期列表 -->
-        <view class="px-6 py-4 max-h-96 overflow-y-auto">
-          <view class="space-y-2">
-            <view
-              v-for="semester in scheduleStore.semesterList"
-              :key="semester.id"
-              @tap="handleSemesterSelect(semester.id)"
-              class="flex items-center justify-between px-3 py-2 rounded-lg border-2 transition-all active:scale-98"
-              :class="semester.id === scheduleStore.semester ? 'border-brand bg-brand-soft' : 'border-line bg-page active:bg-surface-muted'"
-            >
-              <view class="flex-1">
-                <view :class="semester.id === scheduleStore.semester ? 'text-brand' : 'text-fg'">
-                  {{ semester.id }}
-                </view>
-                <view class="text-xs text-fg-muted mt-1">
-                  {{ formatSemesterInfo(semester) }}
+        <scroll-view :scroll-y="true" style="max-height: 50vh;">
+          <view class="px-6 py-4">
+            <view class="space-y-2">
+              <view
+                v-for="semester in scheduleStore.semesterList"
+                :key="semester.id"
+                @tap="handleSemesterSelect(semester.id)"
+                class="flex items-center justify-between px-3 py-2 rounded-lg border-2 transition-all active:scale-98"
+                :class="semester.id === scheduleStore.semester ? 'border-brand bg-brand-soft' : 'border-line bg-page active:bg-surface-muted'"
+              >
+                <view class="flex-1">
+                  <view :class="semester.id === scheduleStore.semester ? 'text-brand' : 'text-fg'">
+                    {{ semester.id }}
+                  </view>
+                  <view class="text-xs text-fg-muted mt-1">
+                    {{ formatSemesterInfo(semester) }}
+                  </view>
                 </view>
               </view>
             </view>
           </view>
-        </view>
+        </scroll-view>
 
         <!-- 底部按钮 -->
-        <view class="px-6 pb-4 pt-4">
+        <view class="px-6 pb-4 pt-4 shrink-0">
           <view
             @tap="showSemesterModal = false"
             class="bg-surface-muted text-fg text-center py-2 px-4 rounded-lg font-medium active:bg-line"
@@ -326,6 +338,7 @@ import { ref, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { useScheduleStore } from '../../stores/schedule'
 import { useAuthStore } from '../../stores/auth'
+import { BIZ_STATUS_CODES } from '../../utils/constants'
 import ScheduleTable from './components/ScheduleTable.vue'
 import CourseDetailModal from './components/CourseDetailModal.vue'
 import CourseEditModal from './components/CourseEditModal.vue'
@@ -373,6 +386,7 @@ const showHelpModal = ref(false)
 const showSemesterModal = ref(false)
 const showSemesterChangeModal = ref(false)
 const newSemesterName = ref('')
+let hasShownNoScheduleTip = false
 
 // 编辑相关状态
 const editModalVisible = ref(false)
@@ -384,6 +398,23 @@ const originalCourse = ref(null)
 // 按钮动画状态
 const previousWeekAnimate = ref(false)
 const nextWeekAnimate = ref(false)
+
+// 处理手势动画
+const handleSwipeGesture = (direction) => {
+  if (direction === 'previous') {
+    // 触发上一周按钮动画
+    previousWeekAnimate.value = true
+    setTimeout(() => {
+      previousWeekAnimate.value = false
+    }, 200)
+  } else if (direction === 'next') {
+    // 触发下一周按钮动画
+    nextWeekAnimate.value = true
+    setTimeout(() => {
+      nextWeekAnimate.value = false
+    }, 200)
+  }
+}
 
 // 处理绑定班级
 const handleBindClass = () => {
@@ -399,6 +430,7 @@ const handleBindClass = () => {
 const previousWeek = () => {
   if (scheduleStore.currentWeek > 1) {
     scheduleStore.setCurrentWeek(scheduleStore.currentWeek - 1)
+    handleSwipeGesture('previous')
   }
 }
 
@@ -406,6 +438,7 @@ const previousWeek = () => {
 const nextWeek = () => {
   if (scheduleStore.currentWeek < scheduleStore.maxWeeks) {
     scheduleStore.setCurrentWeek(scheduleStore.currentWeek + 1)
+    handleSwipeGesture('next')
   }
 }
 
@@ -589,6 +622,19 @@ const formatSemesterInfo = (semester) => {
   return `开始日期: ${formattedDate}`
 }
 
+const isCourseTableNotFoundError = (error) => {
+  return Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND
+}
+
+const showCourseTableNotFoundModal = () => {
+  Taro.showModal({
+    title: '该学期暂无课表',
+    content: '你的班级在该学期还没有课表，可能尚未入学或课表暂未录入，请选择其他学期查看。',
+    showCancel: false,
+    confirmText: '知道了'
+  })
+}
+
 // 处理学period切换
 const handleSemesterSelect = async (semesterId) => {
   if (semesterId === scheduleStore.semester) {
@@ -600,12 +646,18 @@ const handleSemesterSelect = async (semesterId) => {
     Taro.showLoading({ title: '加载中...', mask: true })
     await scheduleStore.switchSemester(semesterId)
     showSemesterModal.value = false
+    hasShownNoScheduleTip = false
 
     Taro.showToast({
       title: '切换成功',
       icon: 'success'
     })
   } catch (error) {
+    if (isCourseTableNotFoundError(error)) {
+      console.warn('该学期暂无课表:', semesterId)
+      showCourseTableNotFoundModal()
+      return
+    }
     console.error('切换学期失败:', error)
     Taro.showToast({
       title: '切换失败',
@@ -613,23 +665,6 @@ const handleSemesterSelect = async (semesterId) => {
     })
   } finally {
     Taro.hideLoading()
-  }
-}
-
-// 处理手势动画
-const handleSwipeGesture = (direction) => {
-  if (direction === 'previous') {
-    // 触发上一周按钮动画
-    previousWeekAnimate.value = true
-    setTimeout(() => {
-      previousWeekAnimate.value = false
-    }, 200)
-  } else if (direction === 'next') {
-    // 触发下一周按钮动画
-    nextWeekAnimate.value = true
-    setTimeout(() => {
-      nextWeekAnimate.value = false
-    }, 200)
   }
 }
 
@@ -670,9 +705,12 @@ const showHelpGuide = () => {
 const loadCourseData = async () => {
   if (authStore.userClass && !scheduleStore.isLoading) {
     try {
-      if(Object.keys(scheduleStore.courseData).length === 0) {
+      if (Object.keys(scheduleStore.courseData).length === 0) {
         await scheduleStore.initialize()
+      } else {
+        await scheduleStore.fetchCourseTable()
       }
+      hasShownNoScheduleTip = false
 
       // 如果学期发生变更，提示用户
       if (scheduleStore.hasChanged) {
@@ -690,6 +728,14 @@ const loadCourseData = async () => {
       if (error.message && error.message.includes('未设置班级')) {
         return
       }
+      if (isCourseTableNotFoundError(error)) {
+        if (!hasShownNoScheduleTip) {
+          hasShownNoScheduleTip = true
+          showCourseTableNotFoundModal()
+        }
+        return
+      }
+      console.error('加载课程表失败:', error)
     }
   }
 }
@@ -701,16 +747,22 @@ const handleSemesterChangeConfirm = async () => {
     Taro.showLoading({ title: '切换中...', mask: true })
     await scheduleStore.switchSemester(newSemesterName.value)
     scheduleStore.acknowledgeCurrentSemester()
+    hasShownNoScheduleTip = false
     Taro.showToast({
       title: '切换成功',
       icon: 'success'
     })
   } catch (error) {
-    console.error('切换学期失败:', error)
-    Taro.showToast({
-      title: '切换失败',
-      icon: 'error'
-    })
+    if (isCourseTableNotFoundError(error)) {
+      console.warn('新学期暂无课表:', newSemesterName.value)
+      showCourseTableNotFoundModal()
+    } else {
+      console.error('切换学期失败:', error)
+      Taro.showToast({
+        title: '切换失败',
+        icon: 'error'
+      })
+    }
   } finally {
     Taro.hideLoading()
   }

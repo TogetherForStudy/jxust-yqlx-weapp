@@ -166,12 +166,12 @@
                       <view class="flex items-center justify-between mb-2">
                         <text class="text-sm font-medium text-fg">{{ floor.label }}</text>
                         <text class="text-xs text-fg-muted">
-                          {{ onlyEmpty ? `${getFloorRooms(floor).length} 间空闲` : `${floor.rooms.length} 间` }}
+                          {{ onlyEmpty ? `${floor.emptyCount} 间空闲` : `${floor.totalCount} 间` }}
                         </text>
                       </view>
 
                       <view
-                        v-if="onlyEmpty && getFloorRooms(floor).length === 0"
+                        v-if="onlyEmpty && floor.emptyCount === 0"
                         class="py-2.5 px-3 rounded-lg bg-surface-muted/60 text-center"
                       >
                         <text class="text-xs text-fg-subtle">该层此时段无空闲教室</text>
@@ -179,16 +179,16 @@
 
                       <view v-else class="grid grid-cols-4 gap-2">
                         <view
-                          v-for="room in getFloorRooms(floor)"
+                          v-for="room in (onlyEmpty ? floor.emptyRooms : floor.rooms)"
                           :key="room.id || room.name"
-                          class="rounded-lg py-2 px-1 text-center active:scale-95 transition-transform flex flex-col items-center justify-center"
+                          class="rounded-lg py-2 px-1 text-center active:scale-95 flex flex-col items-center justify-center"
                           :class="room.is_empty
                             ? 'bg-success-soft text-success'
                             : 'bg-surface-muted text-fg-subtle'"
                           @tap="onRoomTap(room)"
                         >
                           <text class="block text-sm font-semibold tracking-wide truncate max-w-full">
-                            {{ formatRoomShortName(room.name, item.building) }}
+                            {{ room.shortName }}
                           </text>
                         </view>
                       </view>
@@ -205,9 +205,10 @@
     <view
       v-if="selectedRoom"
       class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
+      :catch-move="true"
       @tap="selectedRoom = null"
     >
-      <view class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full flex flex-col overflow-hidden" style="max-height: 82vh;" @tap.stop>
+      <view class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden" @tap.stop>
         <view class="flex items-center justify-between px-4 py-3 border-b border-line shrink-0">
           <view class="flex-1 min-w-0 pr-2">
             <text class="font-semibold text-fg block truncate">
@@ -226,7 +227,7 @@
           </view>
         </view>
 
-        <scroll-view :scroll-y="true" class="flex-1 min-h-0" style="max-height: 70vh;" :enhanced="true" :show-scrollbar="false">
+        <scroll-view :scroll-y="true" style="max-height: 70vh;" :enhanced="true" :show-scrollbar="false">
           <view v-if="selectedRoom.is_empty" class="p-4 space-y-4">
             <view class="flex items-start">
               <view class="w-8 h-8 rounded-full bg-success-soft flex items-center justify-center shrink-0 mr-3 text-success">
@@ -370,10 +371,11 @@
     <view
       v-if="showPeriodModal"
       class="fixed inset-0 bg-overlay flex flex-col justify-end z-50"
+      :catch-move="true"
       @tap="showPeriodModal = false"
     >
-      <view class="bg-surface rounded-t-2xl shadow-2xl p-4 w-full flex flex-col max-h-[82vh]" @tap.stop>
-        <view class="flex items-center justify-between pb-3 border-b border-line">
+      <view class="bg-surface rounded-t-2xl shadow-2xl w-full overflow-hidden" @tap.stop>
+        <view class="flex items-center justify-between px-4 pt-4 pb-3 border-b border-line shrink-0">
           <view>
             <text class="text-base font-semibold text-fg block">选择节次范围</text>
             <text class="text-xs text-fg-muted mt-0.5">支持跨节次连续空闲查询</text>
@@ -384,87 +386,90 @@
         </view>
 
         <!-- 5大节可视化区间选择 -->
-        <view class="py-3">
-          <view class="flex items-center justify-between mb-2.5">
-            <text class="text-xs text-fg-subtle font-medium">起止节次点选 (1~5大节)</text>
-            <text class="text-xs text-blue-500 font-medium" v-if="selectionStep === 1">请点击选择结束节次</text>
-            <text class="text-xs text-fg-muted" v-else>点击两节确定范围，单节直接生效</text>
-          </view>
+        <scroll-view :scroll-y="true" style="max-height: 60vh;">
+          <view class="px-4 py-3">
+            <view class="flex items-center justify-between mb-2.5">
+              <text class="text-xs text-fg-subtle font-medium">起止节次点选 (1~5大节)</text>
+              <text class="text-xs text-blue-500 font-medium" v-if="selectionStep === 1">请点击选择结束节次</text>
+              <text class="text-xs text-fg-muted" v-else>点击两节确定范围，单节直接生效</text>
+            </view>
 
-          <view class="space-y-1.5">
-            <view
-              v-for="p in [1, 2, 3, 4, 5]"
-              :key="p"
-              class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border transition-all cursor-pointer"
-              :class="getPClass(p)"
-              @tap="handlePeriodSelect(p)"
-            >
-              <view class="flex items-center">
-                <view
-                  class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold mr-3 transition-colors"
-                  :class="isPActive(p)
-                    ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300'
-                    : 'bg-surface-muted text-fg-muted'"
-                >
-                  {{ p }}
-                </view>
-                <view>
-                  <text
-                    class="text-sm font-semibold block transition-colors"
-                    :class="isPActive(p) ? 'text-blue-600 dark:text-blue-300' : 'text-fg'"
+            <view class="space-y-1.5">
+              <view
+                v-for="p in [1, 2, 3, 4, 5]"
+                :key="p"
+                class="flex items-center justify-between px-3.5 py-2.5 rounded-xl border"
+                :class="getPClass(p)"
+                hover-class="none"
+                @tap="handlePeriodSelect(p)"
+              >
+                <view class="flex items-center">
+                  <view
+                    class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold mr-3"
+                    :class="isPActive(p)
+                      ? 'bg-blue-100 text-blue-600 dark:bg-blue-900/40 dark:text-blue-300'
+                      : 'bg-surface-muted text-fg-muted'"
                   >
-                    第{{ p }}节
+                    {{ p }}
+                  </view>
+                  <view>
+                    <text
+                      class="text-sm font-semibold block"
+                      :class="isPActive(p) ? 'text-blue-600 dark:text-blue-300' : 'text-fg'"
+                    >
+                      第{{ p }}节
+                    </text>
+                    <text
+                      class="text-xs block mt-0.5"
+                      :class="isPActive(p) ? 'text-blue-400 dark:text-blue-400/80' : 'text-fg-muted'"
+                    >
+                      {{ TIME_SLOTS[p] }}
+                    </text>
+                  </view>
+                </view>
+
+                <view class="flex items-center">
+                  <text
+                    v-if="p === tempStartPeriod && selectionStep === 1"
+                    class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
+                  >
+                    起始
                   </text>
                   <text
-                    class="text-xs block mt-0.5"
-                    :class="isPActive(p) ? 'text-blue-400 dark:text-blue-400/80' : 'text-fg-muted'"
+                    v-else-if="p === tempStartPeriod && p === tempEndPeriod"
+                    class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
                   >
-                    {{ TIME_SLOTS[p] }}
+                    单节
+                  </text>
+                  <text
+                    v-else-if="p === tempStartPeriod"
+                    class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
+                  >
+                    起始
+                  </text>
+                  <text
+                    v-else-if="p === tempEndPeriod"
+                    class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
+                  >
+                    结束
+                  </text>
+                  <text
+                    v-else-if="p > tempStartPeriod && p < tempEndPeriod"
+                    class="text-xs text-blue-400 dark:text-blue-400 font-medium px-2 py-0.5"
+                  >
+                    连续
+                  </text>
+                  <text v-else class="text-xs text-fg-subtle">
+                    {{ p <= 2 ? '上午' : (p <= 4 ? '下午' : '晚上') }}
                   </text>
                 </view>
-              </view>
-
-              <view class="flex items-center">
-                <text
-                  v-if="p === tempStartPeriod && selectionStep === 1"
-                  class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
-                >
-                  起始
-                </text>
-                <text
-                  v-else-if="p === tempStartPeriod && p === tempEndPeriod"
-                  class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
-                >
-                  单节
-                </text>
-                <text
-                  v-else-if="p === tempStartPeriod"
-                  class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
-                >
-                  起始
-                </text>
-                <text
-                  v-else-if="p === tempEndPeriod"
-                  class="text-xs font-medium px-2 py-0.5 rounded-md bg-blue-100 text-blue-600 dark:bg-blue-900/50 dark:text-blue-300"
-                >
-                  结束
-                </text>
-                <text
-                  v-else-if="p > tempStartPeriod && p < tempEndPeriod"
-                  class="text-xs text-blue-400 dark:text-blue-400 font-medium px-2 py-0.5"
-                >
-                  连续
-                </text>
-                <text v-else class="text-xs text-fg-subtle">
-                  {{ p <= 2 ? '上午' : (p <= 4 ? '下午' : '晚上') }}
-                </text>
               </view>
             </view>
           </view>
-        </view>
+        </scroll-view>
 
         <!-- 底部确定栏 -->
-        <view class="pt-3 border-t border-line mt-1 flex items-center justify-between">
+        <view class="px-4 pb-4 pt-3 border-t border-line flex items-center justify-between shrink-0">
           <view class="min-w-0 pr-3">
             <text class="block text-xs text-fg-muted">已选范围</text>
             <text class="block text-sm font-semibold text-fg mt-0.5 truncate">
@@ -490,7 +495,6 @@ import ScheduleNotOpen from '../../components/ScheduleNotOpen.vue'
 import {
   copyText,
   formatOfferingTime,
-  formatRoomShortName,
   groupBuildingFloors,
   mergeMultiPeriodRooms,
   toSlot,
@@ -515,12 +519,10 @@ const {
   buildingDisplay,
   weekIndex,
   weekdayIndex,
-  periodIndex,
   campusIndex,
   buildingIndex,
   weekLabels,
   weekdayLabels,
-  periodLabels,
   campusLabels,
   buildingLabels,
   timeSummary,
@@ -539,7 +541,6 @@ const {
   applyNow,
   onWeekChange,
   onWeekdayChange,
-  onPeriodChange,
   onCampusChange,
   onBuildingChange,
 } = useScheduleIndex({ requireSlot: true })
@@ -554,6 +555,33 @@ const selectedRoom = ref(null)
 const currentOfferingIndex = ref(0)
 const onlyEmpty = ref(false)
 let fetchSeq = 0
+
+// 短期内存缓存（3分钟），加速多节次跨度查询与往返切换
+const roomQueryCache = new Map()
+const ROOM_CACHE_TTL = 3 * 60 * 1000
+
+const getCachedOrFetchSlot = async (params, p) => {
+  const cacheKey = `${params.semester}|${params.week}|${params.slot}|${params.campus || ''}|${params.building || ''}`
+  const cached = roomQueryCache.get(cacheKey)
+  const now = Date.now()
+
+  if (cached && now - cached.time < ROOM_CACHE_TTL) {
+    return {
+      ...cached.data,
+      period: p,
+    }
+  }
+
+  const res = await scheduleIndexAPI.getEmptyClassrooms(params)
+  roomQueryCache.set(cacheKey, {
+    data: res,
+    time: now,
+  })
+  return {
+    ...res,
+    period: p,
+  }
+}
 
 // 节次范围选择面板状态
 const showPeriodModal = ref(false)
@@ -595,7 +623,7 @@ const isPActive = (p) => (
 
 const getPClass = (p) => {
   if (p === tempStartPeriod.value || p === tempEndPeriod.value) {
-    return 'bg-blue-50/80 border-blue-300/80 dark:bg-blue-950/30 dark:border-blue-800/50 shadow-xs'
+    return 'bg-blue-50/80 border-blue-300/80 dark:bg-blue-950/30 dark:border-blue-800/50'
   }
   if (p > tempStartPeriod.value && p < tempEndPeriod.value) {
     return 'bg-blue-50/50 border-blue-200 dark:bg-blue-950/20 dark:border-blue-800/30'
@@ -622,30 +650,6 @@ const confirmPeriodRange = async () => {
 
 const toggleOnlyEmpty = () => {
   onlyEmpty.value = !onlyEmpty.value
-}
-
-const getFloorRooms = (floor) => {
-  if (!floor?.rooms) return []
-  if (!onlyEmpty.value) return floor.rooms
-  return floor.rooms.filter((room) => room.is_empty)
-}
-
-const nextPeriodSlotTime = computed(() => {
-  if (period.value >= 5) return ''
-  return TIME_SLOTS[period.value + 1] || ''
-})
-
-const checkNextPeriod = async () => {
-  if (period.value >= 5) return
-  const nextP = period.value + 1
-  period.value = nextP
-  selectedRoom.value = null
-  await fetchRooms()
-  Taro.showToast({
-    title: `已切换至第${nextP}节`,
-    icon: 'none',
-    duration: 1500,
-  })
 }
 
 const buildings = computed(() => groupBuildingFloors(rooms.value))
@@ -707,16 +711,14 @@ const fetchRooms = async () => {
     const currentPeriods = [...periods.value]
     const requests = currentPeriods.map((p) => {
       const pSlot = toSlot(weekday.value, p)
-      return scheduleIndexAPI.getEmptyClassrooms({
+      const params = {
         semester: semester.value,
         week: week.value,
         slot: pSlot,
         campus: campus.value,
         building: building.value,
-      }).then((res) => ({
-        ...res,
-        period: p,
-      }))
+      }
+      return getCachedOrFetchSlot(params, p)
     })
 
     const results = await Promise.all(requests)
@@ -765,11 +767,6 @@ const handleWeekChange = async (event) => {
 
 const handleWeekdayChange = async (event) => {
   onWeekdayChange(event)
-  await fetchRooms()
-}
-
-const handlePeriodChange = async (event) => {
-  onPeriodChange(event)
   await fetchRooms()
 }
 

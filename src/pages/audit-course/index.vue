@@ -71,14 +71,20 @@
 
       <view class="flex items-center justify-center">
         <view
-          class="i-lucide-chevron-left w-5 h-5"
+          class="i-lucide-chevron-left w-5 h-5 transition-all duration-200"
+          :class="{ 'animate-pulse bg-brand rounded-full scale-125': previousWeekAnimate }"
           @tap="previousWeek"
         ></view>
-        <view class="text-sm font-medium mx-2" @tap="showWeekSelector = true">
+        <view
+          class="text-sm font-medium mx-2 transition-all duration-200"
+          :class="{ 'animate-pulse  text-brand scale-125': previousWeekAnimate || nextWeekAnimate }"
+          @tap="showWeekSelector = true"
+        >
           第{{ week }}周
         </view>
         <view
-          class="i-lucide-chevron-right w-5 h-5"
+          class="i-lucide-chevron-right w-5 h-5 transition-all duration-200"
+          :class="{ 'animate-pulse bg-brand rounded-full scale-125': nextWeekAnimate }"
           @tap="nextWeek"
         ></view>
       </view>
@@ -125,10 +131,12 @@
           :start-date="startDate"
           :show-weekend="showWeekend"
           :max-weeks="weekCount"
-          title-field="teacher_text"
+          title-field="course_name"
           color-field="teacher_text"
+          :show-teacher="true"
           @course-click="openCourseDetail"
           @change-week="week = $event"
+          @swipe-gesture="handleSwipeGesture"
         />
 
         <view
@@ -142,38 +150,41 @@
       </view>
     </view>
 
-    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center">
+    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center px-8" :catch-move="true">
       <view class="absolute inset-0 bg-overlay" @tap="showWeekSelector = false"></view>
-      <view class="relative bg-surface rounded-lg mx-8 max-w-xs w-full max-h-96">
-        <view class="px-4 py-3 border-b border-line">
+      <view class="relative bg-surface rounded-lg max-w-xs w-full overflow-hidden">
+        <view class="px-4 py-3 border-b border-line shrink-0">
           <view class="text-base font-semibold text-center">选择周数</view>
         </view>
-        <view class="max-h-74 overflow-y-auto px-4 py-4">
-          <view class="grid grid-cols-4 gap-2">
-            <view
-              v-for="option in weekOptions"
-              :key="option.value"
-              @tap="selectWeek(option.value)"
-              class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
-              :class="{
-                'bg-brand-soft text-brand': option.value === week,
-                'ring-2 ring-blue-600': option.isCurrentWeek
-              }"
-            >
-              {{ option.label }}
+        <scroll-view :scroll-y="true" style="max-height: 296px;">
+          <view class="px-4 py-4">
+            <view class="grid grid-cols-4 gap-2">
+              <view
+                v-for="option in weekOptions"
+                :key="option.value"
+                @tap="selectWeek(option.value)"
+                class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
+                :class="{
+                  'bg-brand-soft text-brand': option.value === week,
+                  'ring-2 ring-blue-600': option.isCurrentWeek
+                }"
+              >
+                {{ option.label }}
+              </view>
             </view>
           </view>
-        </view>
+        </scroll-view>
       </view>
     </view>
 
     <view
       v-if="selectedCourse"
       class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
+      :catch-move="true"
       @tap="selectedCourse = null"
     >
       <view
-        class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full max-h-[85vh] flex flex-col overflow-hidden"
+        class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden"
         style="animation: modal-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
         @tap.stop
       >
@@ -241,123 +252,127 @@
         </view>
 
         <!-- 详情内容区（支持左右滑动手势切换） -->
-        <view
-          class="flex-1 px-5 py-4 overflow-y-auto space-y-4"
+        <scroll-view
+          :scroll-y="true"
+          class="shrink"
+          style="max-height: 60vh;"
           @touchstart="handleModalTouchStart"
           @touchend="handleModalTouchEnd"
         >
-          <!-- 课程主标题与状态徽标 -->
-          <view class="flex items-start justify-between gap-3">
-            <view class="min-w-0 flex-1">
-              <view class="flex items-center gap-2">
-                <text class="text-base font-semibold text-fg leading-snug" :user-select="true">
-                  {{ currentCourse.course_name }}
-                </text>
-                <view
-                  v-if="currentCourse.jwxt_p"
-                  class="px-2 rounded-full bg-warning-soft text-warning text-xs leading-5 shrink-0"
+          <view class="px-5 py-4 space-y-4">
+            <!-- 课程主标题与状态徽标 -->
+            <view class="flex items-start justify-between gap-3">
+              <view class="min-w-0 flex-1">
+                <view class="flex items-center gap-2">
+                  <text class="text-base font-semibold text-fg leading-snug" :user-select="true">
+                    {{ currentCourse.course_name }}
+                  </text>
+                  <view
+                    v-if="currentCourse.jwxt_p"
+                    class="px-2 rounded-full bg-warning-soft text-warning text-xs leading-5 shrink-0"
+                  >
+                    P
+                  </view>
+                </view>
+              </view>
+
+              <view
+                v-if="currentCourse.week_text"
+                class="px-2.5 py-1 rounded-full text-xs font-medium shrink-0 mt-0.5"
+                :class="isOfferingInWeek(currentCourse.week_text, week)
+                  ? 'bg-success-soft text-success'
+                  : 'bg-surface-muted text-fg-muted'"
+              >
+                {{ isOfferingInWeek(currentCourse.week_text, week) ? '本周有课' : '本周无课' }}
+              </view>
+            </view>
+
+            <!-- 详细属性列表 -->
+            <view class="space-y-3.5">
+              <!-- 教室 -->
+              <view
+                class="flex items-center justify-between active:opacity-75 cursor-pointer py-1"
+                @tap="copyText(currentCourse.classroom_name, '教室')"
+              >
+                <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
+                  <text class="i-lucide-map-pin text-brand text-base shrink-0"></text>
+                  <text>教室</text>
+                </view>
+                <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
+                  <text class="truncate">{{ formatClassroomLine(currentCourse) }}</text>
+                  <text v-if="currentCourse.classroom_name" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
+                </view>
+              </view>
+
+              <!-- 教师 -->
+              <view
+                class="flex items-center justify-between py-1 active:opacity-75 cursor-pointer"
+                @tap="copyText(currentCourse.teacher_text, '教师')"
+              >
+                <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
+                  <text class="i-lucide-user text-brand text-base shrink-0"></text>
+                  <text>教师</text>
+                </view>
+                <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
+                  <text class="truncate">{{ currentCourse.teacher_text || '未知教师' }}</text>
+                  <text v-if="currentCourse.teacher_text" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
+                </view>
+              </view>
+
+              <!-- 上课周次 -->
+              <view v-if="currentCourse.week_text" class="flex items-center justify-between py-1">
+                <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
+                  <text class="i-lucide-calendar text-brand text-base shrink-0"></text>
+                  <text>周次</text>
+                </view>
+                <view class="text-sm text-fg font-medium max-w-[65%] text-right truncate">
+                  {{ currentCourse.week_text }}
+                </view>
+              </view>
+
+              <!-- 班级 (若存在) -->
+              <view
+                v-if="currentCourse.class_names && currentCourse.class_names.length"
+                class="flex items-center justify-between py-1"
+              >
+                <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0 mr-2">
+                  <text class="i-lucide-users text-brand text-base shrink-0"></text>
+                  <text>班级</text>
+                </view>
+                <scroll-view
+                  :scroll-x="true"
+                  :show-scrollbar="false"
+                  :enhanced="true"
+                  class="max-w-[70%] whitespace-nowrap text-right"
                 >
-                  P
+                  <text class="inline-block text-sm text-fg font-medium" :user-select="true">
+                    {{ currentCourse.class_names.join('、') }}
+                  </text>
+                </scroll-view>
+              </view>
+
+              <!-- 时间 -->
+              <view class="flex items-center justify-between py-1">
+                <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
+                  <text class="i-lucide-clock text-brand text-base shrink-0"></text>
+                  <text>时间</text>
+                </view>
+                <view class="text-sm text-fg font-medium text-right">
+                  {{ selectedCourse.dayName }} 第{{ selectedCourse.period }}节 ({{ selectedCourse.time }})
                 </view>
               </view>
             </view>
 
+            <!-- 滑动提示（多课程时显示） -->
             <view
-              v-if="currentCourse.week_text"
-              class="px-2.5 py-1 rounded-full text-xs font-medium shrink-0 mt-0.5"
-              :class="isOfferingInWeek(currentCourse.week_text, week)
-                ? 'bg-success-soft text-success'
-                : 'bg-surface-muted text-fg-muted'"
+              v-if="selectedCourse.hasMultipleCourses"
+              class="flex items-center justify-center gap-1 pt-2 pb-1 text-xs text-fg-subtle"
             >
-              {{ isOfferingInWeek(currentCourse.week_text, week) ? '本周有课' : '本周无课' }}
+              <text class="i-lucide-arrow-left-right text-xs"></text>
+              <text>左右滑动快速切换课程</text>
             </view>
           </view>
-
-          <!-- 详细属性列表 -->
-          <view class="space-y-3.5">
-            <!-- 教室 -->
-            <view
-              class="flex items-center justify-between active:opacity-75 cursor-pointer py-1"
-              @tap="copyText(currentCourse.classroom_name, '教室')"
-            >
-              <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-map-pin text-brand text-base shrink-0"></text>
-                <text>教室</text>
-              </view>
-              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
-                <text class="truncate">{{ formatClassroomLine(currentCourse) }}</text>
-                <text v-if="currentCourse.classroom_name" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
-              </view>
-            </view>
-
-            <!-- 教师 -->
-            <view
-              class="flex items-center justify-between py-1 active:opacity-75 cursor-pointer"
-              @tap="copyText(currentCourse.teacher_text, '教师')"
-            >
-              <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-user text-brand text-base shrink-0"></text>
-                <text>教师</text>
-              </view>
-              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
-                <text class="truncate">{{ currentCourse.teacher_text || '未知教师' }}</text>
-                <text v-if="currentCourse.teacher_text" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
-              </view>
-            </view>
-
-            <!-- 上课周次 -->
-            <view v-if="currentCourse.week_text" class="flex items-center justify-between py-1">
-              <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-calendar text-brand text-base shrink-0"></text>
-                <text>周次</text>
-              </view>
-              <view class="text-sm text-fg font-medium max-w-[65%] text-right truncate">
-                {{ currentCourse.week_text }}
-              </view>
-            </view>
-
-            <!-- 班级 (若存在) -->
-            <view
-              v-if="currentCourse.class_names && currentCourse.class_names.length"
-              class="flex items-center justify-between py-1"
-            >
-              <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0 mr-2">
-                <text class="i-lucide-users text-brand text-base shrink-0"></text>
-                <text>班级</text>
-              </view>
-              <scroll-view
-                :scroll-x="true"
-                :show-scrollbar="false"
-                :enhanced="true"
-                class="max-w-[70%] whitespace-nowrap text-right"
-              >
-                <text class="inline-block text-sm text-fg font-medium" :user-select="true">
-                  {{ currentCourse.class_names.join('、') }}
-                </text>
-              </scroll-view>
-            </view>
-
-            <!-- 时间 -->
-            <view class="flex items-center justify-between py-1">
-              <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-clock text-brand text-base shrink-0"></text>
-                <text>时间</text>
-              </view>
-              <view class="text-sm text-fg font-medium text-right">
-                {{ selectedCourse.dayName }} 第{{ selectedCourse.period }}节 ({{ selectedCourse.time }})
-              </view>
-            </view>
-          </view>
-
-          <!-- 滑动提示（多课程时显示） -->
-          <view
-            v-if="selectedCourse.hasMultipleCourses"
-            class="flex items-center justify-center gap-1 pt-2 pb-1 text-xs text-fg-subtle"
-          >
-            <text class="i-lucide-arrow-left-right text-xs"></text>
-            <text>左右滑动快速切换课程</text>
-          </view>
-        </view>
+        </scroll-view>
       </view>
     </view>
     </template>
@@ -560,22 +575,42 @@ const clearSearch = () => {
   showWeekend.value = false
 }
 
+// 按钮动画状态
+const previousWeekAnimate = ref(false)
+const nextWeekAnimate = ref(false)
+
+// 处理手势动画
+const handleSwipeGesture = (direction) => {
+  if (direction === 'previous') {
+    previousWeekAnimate.value = true
+    setTimeout(() => {
+      previousWeekAnimate.value = false
+    }, 200)
+  } else if (direction === 'next') {
+    nextWeekAnimate.value = true
+    setTimeout(() => {
+      nextWeekAnimate.value = false
+    }, 200)
+  }
+}
+
 const previousWeek = () => {
-  if (week.value > 1) week.value -= 1
+  if (week.value > 1) {
+    week.value -= 1
+    handleSwipeGesture('previous')
+  }
 }
 
 const nextWeek = () => {
-  if (week.value < weekCount.value) week.value += 1
+  if (week.value < weekCount.value) {
+    week.value += 1
+    handleSwipeGesture('next')
+  }
 }
 
 const selectWeek = (value) => {
   week.value = value
   showWeekSelector.value = false
-}
-
-const handleSwipeGesture = (direction) => {
-  if (direction === 'previous') previousWeek()
-  if (direction === 'next') nextWeek()
 }
 
 const openCourseDetail = (course) => {

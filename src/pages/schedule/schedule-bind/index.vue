@@ -61,27 +61,33 @@
 
     <!-- 搜索提示 -->
     <view v-if="!hasSearched && !isLoading" class="bg-surface rounded-lg shadow-sm p-8 text-center">
-      <view v-if="isOnlyUserBasic && bindCountLoaded" class="text-sm text-fg-subtle mb-2">已绑定 {{ bindCount }}/2 次</view>
+      <view v-if="!hasClassUpdateAllPermission && bindCountLoaded" class="text-sm text-fg-subtle mb-2">已绑定 {{ bindCount }}/2 次</view>
       <view class="text-fg-muted">请输入班级名称进行搜索</view>
       <view class="text-sm text-fg-subtle mt-2">如：25软件1班</view>
 
-      <!-- 重置个人课表 -->
-      <view v-if="authStore.userInfo?.class_id" @tap="handleResetSchedule"
-        class="mt-6 mx-auto bg-danger-soft text-danger border border-danger rounded-lg px-4 py-2 text-sm inline-block">
-        重置课表数据
+      <!-- 重置个人课表：仅在用户编辑过当前学期课表时显示 -->
+      <view v-if="authStore.userInfo?.class_id && scheduleStore.hasPersonalSchedule" class="mt-6 pt-4 border-t border-line">
+        <view class="text-xs text-fg-subtle mb-2 leading-relaxed">
+          <view>重置后，当前学期课表将恢复为班级初始课表</view>
+          <view>手动编辑的内容会被清除</view>
+        </view>
+        <view @tap="handleResetSchedule"
+          class="mx-auto bg-danger-soft text-danger border border-danger rounded-lg px-4 py-2 text-sm inline-block">
+          重置课表数据
+        </view>
       </view>
     </view>
 
     <!-- 确认绑定弹窗 -->
-    <view v-if="selectedClass" class="fixed inset-0 bg-overlay flex items-center justify-center z-50">
-      <view class="bg-surface rounded-lg p-6 m-4 max-w-sm w-full">
+    <view v-if="selectedClass" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true">
+      <view class="bg-surface rounded-lg p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto">
         <view class="text-lg font-semibold text-fg mb-2 text-center">确认绑定班级</view>
         <view class="text-fg-muted mb-4 text-center">
           班级：{{ selectedClass.class_id }}
         </view>
 
         <view class="flex space-x-3">
-          <view @tap="cancelSelect" class="flex-1 px-4 py-2 bg-line text-white rounded-lg font-medium text-center">
+          <view @tap="cancelSelect" class="flex-1 px-4 py-2 bg-surface-muted text-fg-muted rounded-lg font-medium text-center active:bg-line transition-colors">
             取消
           </view>
           <view @tap="confirmBind" :disabled="isBinding"
@@ -116,6 +122,35 @@ const authStore = useAuthStore()
 const bindCount = ref(0)
 const bindCountLoaded = ref(false)
 
+// 判断用户是否拥有 coursetable.class.update.all 权限
+const hasClassUpdateAllPermission = computed(() => {
+  const userInfo = authStore.userInfo
+  if (!userInfo) return false
+
+  const targetPermission = 'coursetable.class.update.all'
+
+  // 检查 permissions 列表（支持字符串数组或包含 permission_tag/name 的对象数组）
+  if (Array.isArray(userInfo.permissions)) {
+    const matched = userInfo.permissions.some((p) => {
+      if (typeof p === 'string') return p === targetPermission
+      return p?.permission_tag === targetPermission || p?.name === targetPermission
+    })
+    if (matched) return true
+  }
+
+  // 检查 permission_tags 数组
+  if (Array.isArray(userInfo.permission_tags)) {
+    if (userInfo.permission_tags.includes(targetPermission)) return true
+  }
+
+  // 检查 features 数组
+  if (Array.isArray(userInfo.features)) {
+    if (userInfo.features.includes(targetPermission)) return true
+  }
+
+  return false
+})
+
 const fetchBindCount = async () => {
   try {
     const res = await courseTableAPI.getBindCount()
@@ -127,12 +162,6 @@ const fetchBindCount = async () => {
 }
 
 fetchBindCount()
-
-// 计算属性：判断用户是否只有 user_basic 角色标签
-const isOnlyUserBasic = computed(() => {
-  const roleTags = authStore.userInfo?.role_tags || []
-  return roleTags.length === 1 && roleTags[0] === 'user_basic'
-})
 
 // 搜索相关
 const searchKeyword = ref('')
@@ -285,7 +314,7 @@ const handleResetSchedule = () => {
 
   Taro.showModal({
     title: '重置个人课表',
-    content: `确定要重置「${currentSemester}」的课表数据吗？重置后课表将恢复为班级初始数据。`,
+    content: `确定要重置「${currentSemester}」的课表吗？重置后，当前学期课表将恢复为班级初始课表，手动编辑的内容会被清除。`,
     confirmColor: '#ef4444',
     success: async (res) => {
       if (res.confirm) {

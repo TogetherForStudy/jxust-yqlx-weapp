@@ -2,6 +2,7 @@ import { defineConfig } from '@tarojs/cli'
 import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { WeappTailwindcss } from 'weapp-tailwindcss/vite'
+import markedCompatPlugin from './vite-plugin-marked-compat'
 import devConfig from './dev'
 import prodConfig from './prod'
 
@@ -68,6 +69,10 @@ export default defineConfig(async (merge, { command, mode }) => {
         {
           from: resolve(process.cwd(), 'src/assets/icons'),
           to: resolve(process.cwd(), 'dist/assets/icons')
+        },
+        {
+          from: resolve(process.cwd(), 'src/assets/images'),
+          to: resolve(process.cwd(), 'dist/assets/images')
         }
       ],
       options: {
@@ -85,7 +90,8 @@ export default defineConfig(async (merge, { command, mode }) => {
           cssEntries: [
             resolve(process.cwd(), 'src/app.css')
           ]
-        })
+        }),
+        markedCompatPlugin()
       ]
     },
     mini: {

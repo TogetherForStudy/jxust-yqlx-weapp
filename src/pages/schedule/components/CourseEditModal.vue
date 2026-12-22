@@ -1,6 +1,6 @@
 <template>
-  <view class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4" @tap="handleOverlayClick">
-    <view class="bg-surface rounded-xl shadow-xl max-w-sm w-full max-h-[85vh] flex flex-col overflow-hidden" @tap.stop style="animation: modal-enter 0.3s ease-out;">
+  <view class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4" :catch-move="true" @tap="handleOverlayClick">
+    <view class="bg-surface rounded-xl shadow-xl max-w-sm w-full overflow-hidden" @tap.stop style="animation: modal-enter 0.3s ease-out;">
       <!-- 头部 -->
       <view class="flex items-center justify-between px-4 py-2 border-b border-line">
         <view class="font-semibold text-fg">
@@ -12,70 +12,72 @@
       </view>
 
       <!-- 内容 -->
-      <view class="flex-1 p-4 overflow-y-auto">
-        <view class="space-y-4">
-          <!-- 时间显示（只读） -->
-          <view class="flex flex-col">
-            <view class="text-sm font-medium text-fg-muted mb-2">时间</view>
-            <view class="text-base text-fg bg-page px-3 py-2 rounded-lg">
-              {{ timeInfo.dayName }} 第{{ timeInfo.period }}节 ({{ timeInfo.time }})
+      <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
+        <view class="p-4">
+          <view class="space-y-4">
+            <!-- 时间显示（只读） -->
+            <view class="flex flex-col">
+              <view class="text-sm font-medium text-fg-muted mb-2">时间</view>
+              <view class="text-base text-fg bg-page px-3 py-2 rounded-lg">
+                {{ timeInfo.dayName }} 第{{ timeInfo.period }}节 ({{ timeInfo.time }})
+              </view>
             </view>
-          </view>
 
-          <!-- 课程名称 -->
-          <view class="flex flex-col">
-            <view class="text-sm font-medium text-fg-muted mb-2">课程名称 *</view>
-            <input
-              v-model="formData.course"
-              class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-              placeholder="请输入课程名称"
-              maxlength="50"
-            />
-          </view>
-
-          <!-- 教室 -->
-          <view class="flex flex-col">
-            <view class="text-sm font-medium text-fg-muted mb-2">教室</view>
-            <input
-              v-model="formData.classroom"
-              class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-              placeholder="请输入教室"
-              maxlength="30"
-            />
-          </view>
-
-          <!-- 教师 -->
-          <view class="flex flex-col">
-            <view class="text-sm font-medium text-fg-muted mb-2">教师</view>
-            <input
-              v-model="formData.teacher"
-              class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-              placeholder="请输入教师姓名"
-              maxlength="30"
-            />
-          </view>
-
-          <!-- 上课周次 -->
-          <view class="flex flex-col">
-            <view class="text-sm font-medium text-fg-muted mb-2">上课周次 *</view>
-            <input
-              v-model="formData.week"
-              class="border-solid border-[1px] rounded-lg px-3 py-2 text-base focus:outline-none transition-colors"
-              :class="errors.week ? 'border-danger focus:border-danger' : 'border-line focus:border-brand'"
-              placeholder="例如：1-18周、1-8,10-18周"
-              maxlength="50"
-              @blur="validateWeek"
-              @input="errors.week && validateWeek()"
-            />
-            <!-- 错误提示 -->
-            <view v-if="errors.week" class="text-xs text-danger mt-1">
-              {{ errors.week }}
+            <!-- 课程名称 -->
+            <view class="flex flex-col">
+              <view class="text-sm font-medium text-fg-muted mb-2">课程名称 *</view>
+              <input
+                v-model="formData.course"
+                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
+                placeholder="请输入课程名称"
+                maxlength="50"
+              />
             </view>
-            <!-- 格式说明 -->
-            <view v-else class="text-xs text-fg-subtle mt-1">支持格式：1-18周、1-8,10-18周、1-18单周、2-18双周</view>
+
+            <!-- 教室 -->
+            <view class="flex flex-col">
+              <view class="text-sm font-medium text-fg-muted mb-2">教室</view>
+              <input
+                v-model="formData.classroom"
+                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
+                placeholder="请输入教室"
+                maxlength="30"
+              />
+            </view>
+
+            <!-- 教师 -->
+            <view class="flex flex-col">
+              <view class="text-sm font-medium text-fg-muted mb-2">教师</view>
+              <input
+                v-model="formData.teacher"
+                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
+                placeholder="请输入教师姓名"
+                maxlength="30"
+              />
+            </view>
+
+            <!-- 上课周次 -->
+            <view class="flex flex-col">
+              <view class="text-sm font-medium text-fg-muted mb-2">上课周次 *</view>
+              <input
+                v-model="formData.week"
+                class="border-solid border-[1px] rounded-lg px-3 py-2 text-base focus:outline-none transition-colors"
+                :class="errors.week ? 'border-danger focus:border-danger' : 'border-line focus:border-brand'"
+                placeholder="例如：1-18周、1-8,10-18周"
+                maxlength="50"
+                @blur="validateWeek"
+                @input="errors.week && validateWeek()"
+              />
+              <!-- 错误提示 -->
+              <view v-if="errors.week" class="text-xs text-danger mt-1">
+                {{ errors.week }}
+              </view>
+              <!-- 格式说明 -->
+              <view v-else class="text-xs text-fg-subtle mt-1">支持格式：1-18周、1-8,10-18周、1-18单周、2-18双周</view>
+            </view>
           </view>
         </view>
-      </view>
+      </scroll-view>
 
       <!-- 底部按钮 -->
       <view class="shrink-0 px-4 pb-4 pt-2 border-t border-line">

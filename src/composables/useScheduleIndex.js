@@ -199,6 +199,7 @@ export const roomIsEmpty = (room) => {
 export const groupBuildingFloors = (list = []) => {
   const buildings = []
   const indexMap = {}
+  const floorMap = {}
 
   list.forEach((room) => {
     const campus = room?.campus || '未知校区'
@@ -216,6 +217,7 @@ export const groupBuildingFloors = (list = []) => {
         occupiedCount: 0,
         floors: [],
       })
+      floorMap[key] = {}
     }
 
     const group = buildings[indexMap[key]]
@@ -224,20 +226,31 @@ export const groupBuildingFloors = (list = []) => {
 
     const parsed = parseRoomGroup(room.name)
     const floorKey = parsed.floor > 0 ? `floor:${parsed.floor}` : `prefix:${parsed.label}`
-    let floorGroup = group.floors.find((item) => item.key === floorKey)
+    let floorGroup = floorMap[key][floorKey]
     if (!floorGroup) {
       floorGroup = {
         key: floorKey,
         floor: parsed.floor,
         label: parsed.label,
         rooms: [],
+        emptyRooms: [],
+        emptyCount: 0,
+        totalCount: 0,
       }
+      floorMap[key][floorKey] = floorGroup
       group.floors.push(floorGroup)
     }
-    floorGroup.rooms.push({
+
+    const shortName = formatRoomShortName(room.name, building)
+    const roomItem = {
       ...room,
       is_empty: empty,
-    })
+      shortName,
+    }
+    floorGroup.rooms.push(roomItem)
+    if (empty) {
+      floorGroup.emptyRooms.push(roomItem)
+    }
   })
 
   buildings.forEach((group) => {
@@ -249,6 +262,9 @@ export const groupBuildingFloors = (list = []) => {
     })
     group.floors.forEach((floor) => {
       floor.rooms.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh'))
+      floor.emptyRooms.sort((a, b) => String(a.name || '').localeCompare(String(b.name || ''), 'zh'))
+      floor.emptyCount = floor.emptyRooms.length
+      floor.totalCount = floor.rooms.length
     })
   })
 

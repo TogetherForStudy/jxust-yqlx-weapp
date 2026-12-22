@@ -56,5 +56,10 @@ export const userAPI = {
 
   getLoginDays() {
     return get('/api/v0/user/login-days')
+  },
+
+  // 当前用户可用的功能开关列表（内测/灰度）
+  getFeatures() {
+    return get('/api/v0/user/features')
   }
 }

@@ -57,7 +57,7 @@
     </view>
 
     <!-- 加载提示 -->
-    <view v-if="isLoading" class="fixed inset-0 bg-overlay flex items-center justify-center z-50">
+    <view v-if="isLoading" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" :catch-move="true">
       <view class="bg-surface rounded-lg p-6 flex flex-col items-center">
         <view class="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin mb-4"></view>
         <text class="text-fg">正在登录...</text>
@@ -71,12 +71,10 @@ import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed } from 'vue'
 import { useAuthStore } from '../../stores/auth'
 import Taro from '@tarojs/taro'
-import LogoLight from './logolight.png'
-import LogoDark from './logodark.png'
 
 const themeStore = useThemePage()
 
-const logoSrc = computed(() => themeStore.isDark ? LogoDark : LogoLight)
+const logoSrc = computed(() => themeStore.isDark ? '/assets/images/logodark.png' : '/assets/images/logolight.png')
 
 const authStore = useAuthStore()
 const isLoading = ref(false)

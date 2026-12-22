@@ -1,5 +1,5 @@
 export default {
-  navigationBarTitleText: '期末复习',
+  navigationBarTitleText: '期末刷题',
   enableShareAppMessage: true,
   enableShareTimeline: true
 }

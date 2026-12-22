@@ -218,8 +218,8 @@
     </view>
 
     <!-- 添加课程弹窗 -->
-    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" @tap="closeAddModal">
-      <view class="bg-surface rounded-xl p-6 w-full max-w-sm mx-4" @tap.stop>
+    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeAddModal">
+      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
         <view class="text-fg font-medium text-lg mb-4">添加课程</view>
 
         <!-- 课程名称 -->
@@ -282,8 +282,8 @@
     </view>
 
     <!-- 反向计算弹窗 -->
-    <view v-if="showReverseCalcModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" @tap="closeReverseCalcModal">
-      <view class="bg-surface rounded-xl p-6 w-full max-w-sm mx-4" @tap.stop>
+    <view v-if="showReverseCalcModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeReverseCalcModal">
+      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
         <view class="text-fg font-medium text-lg mb-4">反向计算</view>
 
         <!-- 说明文本 -->
@@ -350,9 +350,17 @@
     </view>
 
     <!-- 保研均分查询弹窗 -->
-    <view v-if="showGraduateModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" @tap="closeGraduateModal">
-      <view class="bg-surface rounded-xl p-6 w-full max-w-sm mx-4" @tap.stop>
-        <view class="text-fg font-medium text-lg mb-3">保研均分查询</view>
+    <view v-if="showGraduateModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeGraduateModal">
+      <view class="bg-surface rounded-xl w-full max-w-sm p-6 overflow-hidden" @tap.stop>
+        <view class="flex items-center justify-between mb-3">
+          <view class="text-fg font-medium text-lg">保研均分查询</view>
+          <view
+            @tap="closeGraduateModal"
+            class="w-8 h-8 flex items-center justify-center active:opacity-60"
+          >
+            <text class="i-lucide-x text-fg-subtle w-5 h-5"></text>
+          </view>
+        </view>
 
         <!-- 说明文本 -->
         <view class="bg-brand-soft rounded-lg p-3 mb-3">
@@ -361,16 +369,14 @@
           </text>
         </view>
 
-        <!-- 表头 -->
-        <view class="grid grid-cols-[2fr_1fr_1fr] gap-2 pb-2 border-b border-line mb-1">
-          <text class="text-fg-muted text-xs font-medium">专业</text>
-          <text class="text-fg-muted text-xs font-medium text-center">平均绩点</text>
-          <text class="text-fg-muted text-xs font-medium text-center">平均附加</text>
-        </view>
-
-        <!-- 数据列表 -->
-        <scroll-view :scroll-y="true" class="-mx-2 mb-3" style="max-height: 300px;">
-          <view class="px-2">
+        <!-- 表头与数据放在同一个滚动容器里，滚动条占位不会造成列错位 -->
+        <scroll-view :scroll-y="true" :using-sticky="true" style="max-height: 300px;">
+          <view class="sticky top-0 z-10 bg-surface grid grid-cols-[2fr_1fr_1fr] gap-2 pb-2 border-b border-line">
+            <text class="text-fg-muted text-xs font-medium">专业</text>
+            <text class="text-fg-muted text-xs font-medium text-center">平均绩点</text>
+            <text class="text-fg-muted text-xs font-medium text-center">平均附加</text>
+          </view>
+          <view>
             <view
               v-for="(major, index) in graduateMajorData"
               :key="index"
@@ -382,145 +388,175 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 按钮 -->
-        <view>
-          <view
-            @tap="closeGraduateModal"
-            class="w-full bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            <text class="text-sm">关闭</text>
-          </view>
-        </view>
       </view>
     </view>
 
     <!-- 备份恢复弹窗 -->
-    <view v-if="showBackupModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" @tap="closeBackupModal">
-      <view class="bg-surface rounded-xl p-6 w-full max-w-sm mx-4" @tap.stop>
+    <view
+      v-if="showBackupModal"
+      class="fixed inset-0 bg-overlay flex flex-col justify-end z-50"
+      :catch-move="true"
+      @tap="closeBackupModal"
+    >
+      <view class="bg-surface rounded-t-2xl shadow-2xl w-full flex flex-col overflow-hidden" @tap.stop>
         <!-- 头部 -->
-        <view class="flex items-center justify-between mb-4">
-          <view>
-            <text class="text-fg font-semibold text-lg block leading-tight">备份恢复</text>
-            <text class="text-fg-subtle text-xs block mt-1">数据存云端，可跨设备同步</text>
-          </view>
-          <view
-            @tap="closeBackupModal"
-            class="w-8 h-8 rounded-full bg-surface-muted flex items-center justify-center active:bg-line"
-          >
-            <text class="i-lucide-x text-fg-muted w-4 h-4"></text>
-          </view>
-        </view>
-
-        <!-- 本地数据区 -->
-        <view class="bg-page rounded-xl p-3 mb-4">
-          <view class="flex items-center justify-between mb-3">
-            <text class="text-fg text-sm font-medium">本地数据</text>
-            <text class="text-fg-subtle text-xs">{{ localCoursesSnapshot.length }} 门课程</text>
-          </view>
-          <view
-            @tap="uploadCurrentLocalBackup"
-            :class="[
-              'rounded-lg py-3 text-center transition-colors',
-              canUploadLocalBackup ? 'bg-brand active:opacity-90' : 'bg-surface-muted'
-            ]"
-          >
-            <text
-              class="text-sm font-medium"
-              :class="canUploadLocalBackup ? 'text-white' : 'text-fg-subtle'"
-            >备份到云端</text>
-          </view>
-          <view
-            v-if="!isLocalDataView"
-            @tap="switchToLocalData"
-            class="mt-2 rounded-lg py-2.5 text-center border border-line active:bg-surface-muted"
-          >
-            <text class="text-fg text-sm font-medium">切回本地数据</text>
-          </view>
-        </view>
-
-        <!-- 云端备份区 -->
-        <view class="flex items-center justify-between mb-3">
-          <view class="flex items-center">
-            <text class="text-fg text-sm font-medium">云端备份</text>
-            <text class="text-fg-subtle text-xs ml-2">{{ displayedBackupList.length }} / {{ BACKUP_LIMIT }}</text>
-          </view>
-          <view
-            @tap="loadBackupList"
-            class="px-2 py-1 rounded-lg active:bg-brand-soft"
-          >
-            <text class="text-brand text-xs">{{ isBackupLoading ? '加载中' : '刷新' }}</text>
-          </view>
-        </view>
-
-        <scroll-view :scroll-y="true" class="mb-4" style="max-height: 300px;">
-          <view v-if="displayedBackupList.length > 0" class="space-y-3">
+        <view class="shrink-0 px-5 pt-4 pb-3 border-b border-line">
+          <view class="flex items-start justify-between">
+            <view>
+              <text class="text-fg font-semibold text-lg block leading-tight">备份恢复</text>
+              <text class="text-fg-subtle text-xs block mt-1">云端存档，换设备也能接着算</text>
+            </view>
             <view
-              v-for="backup in displayedBackupList"
-              :key="backup.id"
-              class="rounded-xl border overflow-hidden"
-              :class="isActiveBackup(backup.id) ? 'border-line bg-surface-muted' : 'border-line bg-page'"
+              @tap="closeBackupModal"
+              class="w-8 h-8 -mr-1 rounded-full bg-surface-muted flex items-center justify-center active:bg-line"
             >
-              <!-- 信息行 -->
-              <view class="px-3 pt-3 pb-2.5">
-                <view class="flex items-center justify-between mb-1.5">
-                  <text class="text-fg text-sm font-semibold truncate flex-1 mr-2">
-                    {{ backup.title || `云端存档 ${backup.id}` }}
-                  </text>
+              <text class="i-lucide-x text-fg-muted w-4 h-4"></text>
+            </view>
+          </view>
+        </view>
+
+        <scroll-view :scroll-y="true" style="max-height: 66vh;">
+          <view class="px-5 py-4">
+            <!-- 当前数据来源 -->
+            <view class="rounded-xl bg-page px-4 py-3">
+              <view class="flex items-center justify-between">
+                <view class="flex items-center min-w-0 pr-3">
                   <text
-                    v-if="isActiveBackup(backup.id)"
-                    class="shrink-0 text-fg-muted text-xs bg-surface rounded-full px-2 py-0.5"
-                  >查看中</text>
+                    class="w-4 h-4 mr-2 shrink-0"
+                    :class="isLocalDataView ? 'i-lucide-smartphone text-fg-muted' : 'i-lucide-eye text-brand'"
+                  ></text>
+                  <view class="min-w-0">
+                    <text class="text-fg text-sm font-medium block truncate">
+                      {{ isLocalDataView ? '当前使用本地数据' : `正在预览：${activeBackupTitle || `云端存档 ${activeBackupId}`}` }}
+                    </text>
+                    <text class="text-fg-subtle text-xs block mt-0.5">
+                      {{ currentSummary.count }} 门课程 · {{ currentSummary.credits.toFixed(1) }} 学分
+                    </text>
+                  </view>
                 </view>
-                <text class="text-fg-muted text-xs block">
-                  {{ getBackupCourseCount(backup) }} 门课程 · {{ formatBackupTime(backup.updated_at || backup.created_at) }}
-                </text>
+                <view
+                  v-if="!isLocalDataView"
+                  @tap.stop="switchToLocalData"
+                  class="shrink-0 px-3 py-1.5 rounded-lg border border-line active:bg-surface-muted"
+                >
+                  <text class="text-fg text-xs">切回本地</text>
+                </view>
               </view>
-              <!-- 操作行 -->
-              <view class="flex border-t border-line">
-                <view
-                  @tap="previewBackup(backup.id)"
-                  class="flex-1 py-2.5 text-center active:bg-surface-muted"
-                >
-                  <text class="text-brand text-xs font-medium">预览</text>
+
+              <view
+                @tap="uploadCurrentLocalBackup"
+                class="mt-3 rounded-lg py-2.5 flex items-center justify-center"
+                :class="canUploadLocalBackup ? 'bg-brand active:opacity-90' : 'bg-surface-muted'"
+              >
+                <text
+                  class="i-lucide-cloud-upload w-4 h-4 mr-1.5"
+                  :class="canUploadLocalBackup ? 'text-white' : 'text-fg-subtle'"
+                ></text>
+                <text
+                  class="text-sm font-medium"
+                  :class="canUploadLocalBackup ? 'text-white' : 'text-fg-subtle'"
+                >{{ isBackupSubmitting ? '上传中...' : '把本地数据备份到云端' }}</text>
+              </view>
+              <text
+                v-if="!isLocalDataView"
+                class="text-fg-subtle text-xs block mt-2 text-center"
+              >备份始终取本地数据，预览中的存档不会上传</text>
+            </view>
+
+            <!-- 云端存档列表 -->
+            <view class="flex items-center justify-between mt-4 mb-2.5">
+              <view class="flex items-center">
+                <text class="text-fg text-sm font-medium">云端存档</text>
+                <text class="text-fg-subtle text-xs ml-2">{{ displayedBackupList.length }} / {{ BACKUP_LIMIT }}</text>
+              </view>
+              <view
+                @tap="loadBackupList"
+                class="px-2 py-1 -mr-1 rounded-lg active:bg-brand-soft"
+              >
+                <text class="text-brand text-xs">{{ isBackupLoading ? '加载中' : '刷新' }}</text>
+              </view>
+            </view>
+
+            <view v-if="displayedBackupCards.length > 0" class="space-y-2.5">
+              <view
+                v-for="backup in displayedBackupCards"
+                :key="backup.id"
+                class="rounded-xl border overflow-hidden"
+                :class="isActiveBackup(backup.id) ? 'border-brand bg-surface-muted' : 'border-line bg-page'"
+              >
+                <!-- 信息行：点标题区域直接预览 -->
+                <view class="px-3.5 pt-3 flex items-start">
+                  <view class="flex-1 min-w-0" @tap="previewBackup(backup.id)">
+                    <view class="flex items-center">
+                      <text class="text-fg text-sm font-semibold truncate">
+                        {{ backup.title || `云端存档 ${backup.id}` }}
+                      </text>
+                      <text
+                        v-if="isActiveBackup(backup.id)"
+                        class="ml-2 shrink-0 text-brand text-xs bg-brand-soft rounded-full px-2 py-0.5"
+                      >查看中</text>
+                    </view>
+                    <text class="text-fg-subtle text-xs block mt-1">
+                      {{ backup.summary.count }} 门课程 · {{ backup.summary.credits.toFixed(1) }} 学分 · {{ formatBackupTime(backup.updated_at || backup.created_at) }}
+                    </text>
+                  </view>
+                  <view
+                    class="shrink-0 ml-2 p-1.5 -mt-0.5 active:opacity-60"
+                    @tap.stop="deleteBackupItem(backup.id)"
+                  >
+                    <text class="i-lucide-trash-2 text-fg-subtle w-4 h-4"></text>
+                  </view>
                 </view>
-                <view
-                  @tap="overwriteBackup(backup.id)"
-                  class="flex-1 py-2.5 text-center border-l border-line active:bg-surface-muted"
-                >
-                  <text class="text-brand text-xs font-medium">恢复</text>
-                </view>
-                <view
-                  @tap="deleteBackupItem(backup.id)"
-                  class="flex-1 py-2.5 text-center border-l border-line active:bg-danger-soft"
-                >
-                  <text class="text-danger text-xs font-medium">删除</text>
+                <!-- 操作行：预览为次要，恢复为主操作 -->
+                <view class="px-3.5 py-3 flex items-center gap-2">
+                  <view
+                    class="flex-1 py-2 rounded-lg bg-surface-muted text-center active:opacity-80"
+                    @tap="previewBackup(backup.id)"
+                  >
+                    <text class="text-fg text-xs font-medium">{{ isActiveBackup(backup.id) ? '继续预览' : '预览' }}</text>
+                  </view>
+                  <view
+                    class="flex-1 py-2 rounded-lg bg-brand text-center active:opacity-90"
+                    @tap="overwriteBackup(backup.id)"
+                  >
+                    <text class="text-white text-xs font-medium">恢复到本地</text>
+                  </view>
                 </view>
               </view>
             </view>
-          </view>
 
-          <!-- 空状态 -->
-          <view v-else class="bg-page rounded-xl px-4 py-8 text-center">
-            <text class="text-fg-muted text-sm block">
-              {{ isBackupListLoadFailed ? '备份加载失败' : '暂无云端备份' }}
-            </text>
-            <text class="text-fg-subtle text-xs block mt-1">
-              {{ isBackupListLoadFailed ? '请点击上方刷新重试' : '点击上方按钮备份当前数据' }}
-            </text>
+            <!-- 加载中 -->
+            <view v-else-if="isBackupLoading" class="bg-page rounded-xl px-4 py-8 text-center">
+              <text class="text-fg-subtle text-sm">正在加载云端存档...</text>
+            </view>
+
+            <!-- 空状态 -->
+            <view v-else class="bg-page rounded-xl px-4 py-8 text-center">
+              <text class="text-fg-muted text-sm block">
+                {{ isBackupListLoadFailed ? '备份加载失败' : '暂无云端存档' }}
+              </text>
+              <text class="text-fg-subtle text-xs block mt-1">
+                {{ isBackupListLoadFailed ? '点击右上角刷新重试' : '点上方按钮把本地数据存到云端' }}
+              </text>
+            </view>
           </view>
         </scroll-view>
 
         <!-- 底部说明 -->
-        <text class="text-fg-subtle text-xs text-center block leading-relaxed">
-          预览仅临时查看不影响本地，恢复会覆盖当前数据
-        </text>
+        <view
+          class="shrink-0 px-5 pt-3 border-t border-line"
+          style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));"
+        >
+          <text class="text-fg-subtle text-xs text-center block leading-relaxed">
+            预览只查看不改动本地数据；恢复会用存档覆盖本地数据
+          </text>
+        </view>
       </view>
     </view>
 
     <!-- 编辑弹窗 -->
-    <view v-if="showEditModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" @tap="closeEditModal">
-      <view class="bg-surface rounded-xl p-6 w-full max-w-sm mx-4" @tap.stop>
+    <view v-if="showEditModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeEditModal">
+      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
         <view class="text-fg font-medium text-lg mb-4">编辑课程</view>
 
         <!-- 课程名称 -->
@@ -709,6 +745,26 @@ const canUploadLocalBackup = computed(() => {
   return !isBackupSubmitting.value && localCoursesSnapshot.value.length > 0
 })
 
+const summarizeCourses = (courseList = []) => {
+  return {
+    count: courseList.length,
+    credits: courseList.reduce((sum, course) => {
+      const credits = parseFloat(course.credits) || 0
+      return sum + credits
+    }, 0)
+  }
+}
+
+// 存档列表带上课程数与学分，弹窗里直接展示摘要，避免逐条点开才知道内容
+const displayedBackupCards = computed(() => {
+  return displayedBackupList.value.map(backup => ({
+    ...backup,
+    summary: summarizeCourses(extractCoursesFromBackupData(backup.data))
+  }))
+})
+
+const currentSummary = computed(() => summarizeCourses(courses.value))
+
 const canAdd = computed(() => {
   return (
     currentCourse.value.courseName.trim() &&
@@ -864,10 +920,6 @@ const buildBackupPayload = () => {
 
 const isActiveBackup = (backupId) => {
   return !isLocalDataView.value && activeBackupId.value === backupId
-}
-
-const getBackupCourseCount = (backup) => {
-  return extractCoursesFromBackupData(backup?.data).length
 }
 
 const persistLocalCourseList = (courseList) => {

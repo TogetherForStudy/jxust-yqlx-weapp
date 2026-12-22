@@ -95,6 +95,7 @@
                 :nodes="block.html"
                 :user-select="true"
                 class="text-fg leading-relaxed"
+                @itemclick="handleLinkTap"
               />
             </view>
           </scroll-view>
@@ -103,6 +104,7 @@
             :nodes="block.html"
             :user-select="true"
             class="block text-fg leading-relaxed break-all"
+            @itemclick="handleLinkTap"
           />
         </view>
         <text v-if="!contentBlocks.length && notification.content" class="block whitespace-pre-wrap break-all text-fg leading-relaxed" :user-select="true">{{ notification.content }}</text>
@@ -268,23 +270,13 @@ const previewImage = (current) => {
 }
 
 const handleLinkTap = (e) => {
-  const href = e?.href || e?.detail?.href || ''
+  const href = e?.href || e?.detail?.href || e?.detail?.node?.attrs?.href || ''
   if (!href) return
 
-  Taro.showModal({
-    title: '链接跳转',
-    content: `即将访问：${href}\n是否复制到剪贴板？`,
-    confirmText: '复制链接',
-    cancelText: '取消',
-    success: (res) => {
-      if (res.confirm) {
-        Taro.setClipboardData({
-          data: href,
-          success: () => {
-            Taro.showToast({ title: '链接已复制', icon: 'success' })
-          }
-        })
-      }
+  Taro.setClipboardData({
+    data: href,
+    success: () => {
+      Taro.showToast({ title: '链接已复制', icon: 'success' })
     }
   })
 }
@@ -372,8 +364,8 @@ const isTimeSlotActive = (timeSlot) => {
   if (!timeSlot) return false
 
   const now = new Date()
-  const currentDate = now.toISOString().split('T')[0] // 格式：YYYY-MM-DD
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` // 格式：HH:MM
+  const currentDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}` // 本地日期格式：YYYY-MM-DD
+  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` // 本地时间格式：HH:MM
 
   // 检查日期范围
   const startDate = timeSlot.start_date

@@ -208,9 +208,10 @@
     </view>
 
     <!-- 新增评价弹窗 -->
-    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50"
+    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
+      :catch-move="true"
       @tap="hideAddReviewModal">
-      <view @tap.stop="" class="bg-surface rounded-2xl w-[90%] max-w-md mx-4 max-h-[80vh] flex flex-col overflow-hidden">
+      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
         <!-- 弹窗头部 -->
         <view class="flex justify-between items-center px-4 py-2 border-b border-line">
           <text class="text-lg font-semibold">写评价</text>
@@ -220,7 +221,7 @@
         </view>
 
         <!-- 弹窗内容 -->
-        <scroll-view :scroll-y="true" class="flex-1 min-h-0" style="max-height: 60vh;">
+        <scroll-view :scroll-y="true" style="max-height: 60vh;">
             <view class="p-4 space-y-4">
             <!-- 教师姓名 -->
             <view class="flex flex-col gap-2">

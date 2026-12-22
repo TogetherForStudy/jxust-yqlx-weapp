@@ -102,12 +102,13 @@
     <!-- 添加倒数日弹窗 -->
     <view
       v-if="showAddModal"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50"
+      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
+      :catch-move="true"
       @tap="hideAddModal"
     >
       <view
         @tap.stop=""
-        class="bg-surface rounded-2xl w-[90%] max-w-md mx-4 max-h-4/5 flex flex-col"
+        class="bg-surface rounded-2xl w-full max-w-md overflow-hidden"
       >
         <!-- 弹窗头部 -->
         <view class="flex justify-between items-center px-4 py-2 border-b border-line">
@@ -118,7 +119,7 @@
         </view>
 
         <!-- 弹窗内容 -->
-        <scroll-view scroll-y class="flex-1">
+        <scroll-view :scroll-y="true" class="shrink" style="max-height: 52vh;">
           <view class="p-4 space-y-4">
             <!-- 标题 -->
             <view class="flex flex-col gap-2">
@@ -185,12 +186,13 @@
     <!-- 编辑倒数日弹窗 -->
     <view
       v-if="showEditModal && currentCountdown"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50"
+      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
+      :catch-move="true"
       @tap="hideEditModal"
     >
       <view
         @tap.stop=""
-        class="bg-surface rounded-2xl w-[90%] max-w-md mx-4 max-h-4/5 flex flex-col"
+        class="bg-surface rounded-2xl w-full max-w-md overflow-hidden"
       >
         <!-- 弹窗头部 -->
         <view class="flex justify-between items-center px-4 py-2 border-b border-line">
@@ -206,7 +208,7 @@
         </view>
 
         <!-- 弹窗内容 -->
-        <scroll-view scroll-y class="flex-1">
+        <scroll-view :scroll-y="true" class="shrink" style="max-height: 52vh;">
           <view class="p-4 space-y-4">
             <!-- 标题 -->
             <view class="flex flex-col gap-2">

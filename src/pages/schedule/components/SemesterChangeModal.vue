@@ -1,10 +1,10 @@
 <template>
-  <view v-if="visible" class="fixed inset-0 z-50 flex items-center justify-center">
+  <view v-if="visible" class="fixed inset-0 z-50 flex items-center justify-center px-8" :catch-move="true">
     <!-- 遮罩层 -->
     <view class="absolute inset-0 bg-overlay"></view>
 
     <!-- 弹窗内容 -->
-    <view class="relative bg-surface rounded-2xl mx-8 max-w-sm w-full shadow-2xl">
+    <view class="relative bg-surface rounded-2xl max-w-sm w-full shadow-2xl overflow-hidden">
       <!-- 内容区域 -->
       <view class="flex flex-col items-center px-8 pt-8 pb-6">
         <!-- 鲜花 Emoji -->
