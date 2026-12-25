@@ -195,7 +195,9 @@ async function requestStatus(isDraw) {
   } catch (error) {
     if (version !== requestVersion) return
     if (isDraw && error.businessStatusCode === 10004) {
-      errorText.value = '这个校区暂时没有可推荐的菜品或店铺'
+      errorText.value = period.value === '夜宵'
+        ? '这个校区暂时没有合适的夜宵'
+        : '这个校区暂时没有可推荐的菜品或店铺'
     } else {
       status.value = null
       errorText.value = '暂时无法获取本餐结果，请重试'
