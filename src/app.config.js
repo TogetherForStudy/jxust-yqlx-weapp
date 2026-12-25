@@ -22,7 +22,7 @@ export default {
   ],
   subPackages: [
     { root: 'pages/notifications', pages: ['index', 'detail/index'] },
-    { root: 'pages/final-review', pages: ['index', 'detail/index'] },
+    { root: 'pages/final-review', pages: ['index', 'detail/index', 'session/index'] },
     { root: 'pages/materials', pages: ['index', 'detail/index'] },
     { root: 'pages/organization', pages: ['index', 'detail/index'] },
     { root: 'pages/gpa-calculator', pages: ['index'] },
