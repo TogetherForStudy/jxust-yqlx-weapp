@@ -8,6 +8,8 @@ export const useStudyTaskStore = defineStore('studyTask', {
     // 已完成任务列表
     completedTasks: [],
     isFetchData: false,
+    // 切换登录账号时使旧请求失效。
+    version: 0,
     // 统计数据
     stats: {
       total_count: 0,
@@ -39,7 +41,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 已完成的任务（从专门的completedTasks数组中获取）
     completedTasksList: (state) => {
-      return state.completedTasks
+      return [...state.completedTasks]
         .sort((a, b) => {
           // 按完成时间倒序排序
           const dateA = new Date(a.completed_at || a.updated_at)
@@ -79,6 +81,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
   actions: {
     // 获取学习任务列表
     async fetchStudyTasks(params = {}) {
+      const version = this.version
       // 如果不是追加模式，才设置loading状态，避免加载更多时闪烁
       if (!params.append) {
         this.isLoading = true
@@ -87,21 +90,22 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
       try {
         const data = await studyTaskAPI.getList(params)
+        if (version !== this.version) return
 
         if (params.append && data?.data) {
           this.pendingTasks = [...this.pendingTasks, ...data.data]
         } else {
           this.pendingTasks = data?.data || []
         }
-        this.isFetchData = true
         return data
       } catch (error) {
+        if (version !== this.version) return
         this.error = '获取学习任务列表失败，请稍后重试'
         console.error('获取学习任务列表失败:', error)
         throw error
       } finally {
         // 如果不是追加模式，才重置loading状态
-        if (!params.append) {
+        if (!params.append && version === this.version) {
           this.isLoading = false
         }
       }
@@ -109,8 +113,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 获取学习任务详情
     async fetchStudyTaskDetail(id) {
+      const version = this.version
       try {
         const data = await studyTaskAPI.getDetail(id)
+        if (version !== this.version) return
 
         // 更新本地列表中的对应项
         const index = this.pendingTasks.findIndex(item => item.id === id)
@@ -127,8 +133,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 创建学习任务
     async createStudyTask(taskData) {
+      const version = this.version
       try {
         const data = await studyTaskAPI.create(taskData)
+        if (version !== this.version) return
 
         // 将新创建的任务添加到列表中
         if (data) {
@@ -150,8 +158,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 更新学习任务
     async updateStudyTask(id, taskData) {
+      const version = this.version
       try {
         const data = await studyTaskAPI.update(id, taskData)
+        if (version !== this.version) return
 
         // 查找任务在未完成任务列表中的位置
         const pendingIndex = this.pendingTasks.findIndex(item => item.id === id)
@@ -210,8 +220,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 删除学习任务
     async deleteStudyTask(id) {
+      const version = this.version
       try {
         await studyTaskAPI.delete(id)
+        if (version !== this.version) return
 
         // 从未完成任务列表中移除
         const pendingIndex = this.pendingTasks.findIndex(item => item.id === id)
@@ -252,8 +264,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 获取学习任务统计
     async fetchStudyTaskStats() {
+      const version = this.version
       try {
         const data = await studyTaskAPI.getStats()
+        if (version !== this.version) return
         this.stats = data || {
           total_count: 0,
           pending_count: 0,
@@ -268,8 +282,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 获取已完成任务列表
     async fetchCompletedStudyTasks(params = {}) {
+      const version = this.version
       try {
         const data = await studyTaskAPI.getList(params)
+        if (version !== this.version) return
         if (params.append && data?.data) {
           this.completedTasks = [...this.completedTasks, ...data.data]
         } else {
@@ -285,13 +301,9 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
     // 清空学习任务列表
     clearStudyTasks() {
-      this.pendingTasks = []
-      this.completedTasks = []
-      this.stats = {
-        total_count: 0,
-        pending_count: 0,
-        completed_count: 0
-      }
+      const version = this.version + 1
+      this.$reset()
+      this.version = version
     },
 
     // 计算剩余天数

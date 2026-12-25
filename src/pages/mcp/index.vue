@@ -209,6 +209,7 @@
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../utils/modal'
 import { useAuthStore } from '../../stores/auth'
 import { mcpAPI } from '../../api'
 import { FEATURE_KEYS } from '../../utils/constants'
@@ -334,10 +335,9 @@ const handleCreateOrRotateToken = async () => {
   loading.value = true
   try {
     if (activeTokenRecord.value) {
-      const { confirm } = await Taro.showModal({
+      const { confirm } = await showNativeModal({
         title: '轮转 Token 确认',
         content: '重新生成后，旧 Token 将立即失效，使用旧 Token 的 AI 客户端需更新配置。确定继续吗？',
-        confirmColor: '#2563eb',
         confirmText: '确认轮转'
       })
       if (!confirm) return
@@ -363,10 +363,10 @@ const handleRevokeActiveToken = async () => {
   if (loading.value || !activeTokenRecord.value) return
   loading.value = true
   try {
-    const { confirm } = await Taro.showModal({
+    const { confirm } = await showNativeModal({
       title: '作废确认',
       content: '确定要作废当前 MCP Token 吗？作废后相关 AI 客户端将无法继续调用 MCP。',
-      confirmColor: '#e5484d',
+      destructive: true,
       confirmText: '确认作废'
     })
     if (!confirm) return

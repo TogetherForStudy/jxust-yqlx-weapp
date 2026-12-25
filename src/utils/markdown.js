@@ -1,6 +1,6 @@
 /* global API_BASE_URL */
 import { marked } from 'marked'
-import { extractLocalImageUris, normalizeLocalImageUri } from './image.js'
+import { extractLocalImageUris, isLocalImageUri, normalizeLocalImageUri } from './image.js'
 
 marked.setOptions({ gfm: true, breaks: true })
 
@@ -126,9 +126,17 @@ export function resolveImageUrl(rawHref, urlMap = {}) {
   return href
 }
 
-function rewriteHtmlImageSources(html, urlMap) {
+function rewriteHtmlImageSources(html, urlMap, options = {}) {
   if (!html || !urlMap) return html || ''
-  return html.replace(/<img\b([^>]*?)\bsrc=(["'])([^"']+)\2([^>]*?)>/gi, (match, before, quote, src, after) => {
+  return html.replace(/<img\b([^>]*?\s)(src|data-local-image)\s*=\s*(["'])([^"']+)\3([^>]*?)>/gi, (match, before, attr, quote, src, after) => {
+    // 行内图片和表格中的图片也要等签名完成，避免 rich-text 提前请求原始地址。
+    if ((attr === 'data-local-image' || options.deferUnsignedLocalImages) && isLocalImageUri(src)) {
+      const key = normalizeLocalImageUri(src)
+      options.imageUris?.add(key)
+      const signed = urlMap[key]
+      const name = signed ? 'src' : 'data-local-image'
+      return `<img${before}${name}=${quote}${signed || key}${quote}${after}>`
+    }
     const resolved = resolveImageUrl(src, urlMap)
     return `<img${before}src=${quote}${resolved}${quote}${after}>`
   })
@@ -326,28 +334,42 @@ function isImageOnlyParagraph(token) {
 
 /**
  * 将 Markdown 切解为富文本块与原生图片块（完美融合高颜值排版与小程序原生 widthFix 图片展示）
+ * - 自动合并相邻的 html block，减少小程序 <rich-text> 实例数量
+ * - 支持 deferUnsignedLocalImages：未签发完成的本地图片先留空，避免发出 403 请求
  */
 export function markdownToBlocks(markdown, urlMap = {}, options = {}) {
   if (!markdown) return []
   const isDark = Boolean(options.isDark)
+  const deferUnsigned = Boolean(options.deferUnsignedLocalImages)
   const palette = getPalette(isDark)
   const preprocessed = preprocessMarkdownSyntax(markdown || '', palette)
   const tokens = marked.lexer(preprocessed)
   const renderer = createRichTextRenderer(palette, urlMap)
 
-  return tokens.map((token) => {
+  const resolveBlockImage = (rawHref) => {
+    const href = String(rawHref || '').trim()
+    if (deferUnsigned && isLocalImageUri(href)) {
+      const key = normalizeLocalImageUri(href)
+      options.imageUris?.add(key)
+      return urlMap[href] || urlMap[key] || ''
+    }
+    return resolveImageUrl(href, urlMap)
+  }
+
+  const rawBlocks = tokens.map((token) => {
     if (isImageOnlyParagraph(token)) {
       const images = token.tokens
         .filter((t) => t.type === 'image')
         .map((imgToken) => ({
-          src: resolveImageUrl(imgToken.href, urlMap),
+          rawHref: imgToken.href,
+          src: resolveBlockImage(imgToken.href),
           alt: imgToken.text || imgToken.title || '图片'
         }))
       return { type: 'images', images }
     }
 
     const rawHtml = marked.parser([token], { renderer })
-    const html = rewriteHtmlImageSources(String(rawHtml), urlMap)
+    const html = rewriteHtmlImageSources(String(rawHtml), urlMap, options)
     if (token.type === 'table') {
       return { type: 'table', html }
     }
@@ -360,6 +382,41 @@ export function markdownToBlocks(markdown, urlMap = {}, options = {}) {
     if (block.type === 'hr') return true
     const html = block.html || ''
     return html.replace(/<[^>]+>/g, '').trim().length > 0 || /<img /i.test(html) || /<table/i.test(html)
+  })
+
+  // 合并相邻的 html 块，大幅减少 <rich-text> 组件数量
+  const merged = []
+  for (const block of rawBlocks) {
+    const prev = merged[merged.length - 1]
+    if (block.type === 'html' && prev && prev.type === 'html') {
+      prev.html += block.html
+    } else {
+      merged.push(block)
+    }
+  }
+  return merged
+}
+
+/**
+ * 仅对已解析的 blocks 注入签名图片 URL，避免重跑 marked.lexer / marked.parser
+ */
+export function applyImageUrlMapToBlocks(blocks, urlMap = {}) {
+  if (!Array.isArray(blocks) || blocks.length === 0) return []
+  if (!urlMap || Object.keys(urlMap).length === 0) return blocks
+
+  return blocks.map((block) => {
+    if (block.type === 'images') {
+      const images = block.images.map((img) => {
+        const key = img.rawHref || img.src
+        const resolved = urlMap[key] || urlMap[normalizeLocalImageUri(key)]
+        return resolved ? { ...img, src: resolved } : img
+      })
+      return { ...block, images }
+    }
+    if ((block.type === 'html' || block.type === 'table') && block.html && /<img\b/i.test(block.html)) {
+      return { ...block, html: rewriteHtmlImageSources(block.html, urlMap) }
+    }
+    return block
   })
 }
 

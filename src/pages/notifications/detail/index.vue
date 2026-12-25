@@ -72,15 +72,17 @@
       <view class="mb-6 space-y-3">
         <view v-for="(block, index) in contentBlocks" :key="index">
           <view v-if="block.type === 'images'" class="space-y-2">
-            <image
-              v-for="(img, imgIndex) in block.images"
-              :key="imgIndex"
-              :src="img.src"
-              :alt="img.alt"
-              mode="widthFix"
-              class="w-full rounded-lg bg-surface-muted shadow-sm"
-              @tap="previewImage(img.src)"
-            />
+            <template v-for="(img, imgIndex) in block.images" :key="imgIndex">
+              <image
+                v-if="img.src"
+                :src="img.src"
+                :alt="img.alt"
+                :lazy-load="true"
+                mode="widthFix"
+                class="w-full rounded-lg bg-surface-muted shadow-sm"
+                @tap="previewImage(img.src)"
+              />
+            </template>
           </view>
           <view v-else-if="block.type === 'hr'" class="my-6 h-[1px] w-full" :style="{ background: hrGradientStyle }" />
           <scroll-view
@@ -111,7 +113,7 @@
       </view>
 
       <!-- 如果有关联日程信息 -->
-      <view v-if="getScheduleTimeSlots().length > 0" class="mb-4">
+      <view v-if="scheduleTimeSlotViews.length > 0" class="mb-4">
         <view class="bg-brand-soft rounded-lg p-3 border-l-4 border-brand">
           <view class="flex items-center mb-2">
             <text class="i-lucide-calendar-check text-brand w-4 h-4 mr-2"></text>
@@ -126,10 +128,10 @@
           <!-- 多个时间段列表 -->
           <view class="space-y-1">
             <view
-              v-for="(timeSlot, index) in getScheduleTimeSlots()"
+              v-for="(timeSlot, index) in scheduleTimeSlotViews"
               :key="index"
               class="rounded p-2 border transition-colors"
-              :class="isTimeSlotActive(timeSlot)
+              :class="timeSlot.isActive
                 ? 'bg-success-soft border-success'
                 : 'bg-surface border-line'"
             >
@@ -139,19 +141,19 @@
                   <view v-if="timeSlot.name && timeSlot.name !== notification.schedule?.title"
                         class="flex items-center mb-1">
                     <text class="text-sm font-medium"
-                          :class="isTimeSlotActive(timeSlot) ? 'text-success' : 'text-brand'">
+                          :class="timeSlot.isActive ? 'text-success' : 'text-brand'">
                       {{ timeSlot.name }}
                     </text>
-                    <view v-if="isTimeSlotActive(timeSlot)" class="ml-2 px-1 py-0.5 bg-success-soft text-success rounded text-xs">
+                    <view v-if="timeSlot.isActive" class="ml-2 px-1 py-0.5 bg-success-soft text-success rounded text-xs">
                       进行中
                     </view>
                   </view>
 
                   <!-- 时间信息 -->
                   <view class="flex items-center text-xs"
-                        :class="isTimeSlotActive(timeSlot) ? 'text-success' : 'text-brand'">
+                        :class="timeSlot.isActive ? 'text-success' : 'text-brand'">
                     <text class="w-3 h-3 mr-1"
-                          :class="isTimeSlotActive(timeSlot) ? 'i-lucide-play-circle' : 'i-lucide-clock'"></text>
+                          :class="timeSlot.isActive ? 'i-lucide-play-circle' : 'i-lucide-clock'"></text>
                     <text v-if="timeSlot.is_all_day">
                       {{ timeSlot.start_date }}{{ timeSlot.end_date && timeSlot.end_date !== timeSlot.start_date ? ' ~ ' + timeSlot.end_date : '' }} (全天)
                     </text>
@@ -201,10 +203,10 @@
 import { useThemePage } from '../../../composables/useThemePage'
 import { ref, computed, watch, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
-import { useNotificationStore } from '../../../stores/notifications'
+import { notificationAPI } from '../../../api/notification'
 import SkeletonDetail from '../../../components/SkeletonDetail.vue'
 import { safeNavigateBack, getBatchSignedImageUrls } from '../../../utils/index'
-import { markdownToBlocks, collectMarkdownImageUris } from '../../../utils/markdown'
+import { markdownToBlocks, applyImageUrlMapToBlocks } from '../../../utils/markdown'
 
 const ARTICLE_IMAGE_TTL = 6 * 60 * 60
 
@@ -228,24 +230,33 @@ const hrGradientStyle = computed(() => {
   return `linear-gradient(to right, transparent, ${color}, transparent)`
 })
 
-const notificationStore = useNotificationStore()
-
-// 页面参数
+// 每个详情页独立持有文章，避免返回后上一次请求覆盖新打开的内容。
 const notificationId = ref('')
 const isLoading = ref(true)
-const preloadData = ref(null)
-
-// 计算属性
-const notification = computed(() => {
-  return notificationStore.notificationDetail || preloadData.value
-})
-
+const notification = ref(null)
 const signedImageMap = ref({})
 
+// 两级 computed：Markdown 仅解析一次，图片签名返回后只做轻量 URL 替换
+const parsedArticle = computed(() => {
+  const imageUris = new Set()
+  const blocks = markdownToBlocks(notification.value?.content, {}, {
+    isDark: themeStore.isDark,
+    deferUnsignedLocalImages: true,
+    imageUris
+  })
+  return { blocks, uris: [...imageUris] }
+})
+
 const contentBlocks = computed(() => {
-  const md = notification.value?.content
-  if (!md) return []
-  return markdownToBlocks(md, signedImageMap.value, { isDark: themeStore.isDark })
+  return applyImageUrlMapToBlocks(parsedArticle.value.blocks, signedImageMap.value)
+})
+
+const scheduleTimeSlotViews = computed(() => {
+  const slots = getScheduleTimeSlots()
+  return slots.map((timeSlot) => ({
+    ...timeSlot,
+    isActive: isTimeSlotActive(timeSlot),
+  }))
 })
 
 const previewUrls = computed(() => {
@@ -281,28 +292,22 @@ const handleLinkTap = (e) => {
   })
 }
 
-const signArticleImages = async (markdown) => {
-  const uris = collectMarkdownImageUris(markdown)
-  if (!uris.length) {
-    signedImageMap.value = {}
-    return
-  }
-  try {
-    const map = await getBatchSignedImageUrls(uris, ARTICLE_IMAGE_TTL, true, false)
-    signedImageMap.value = map || {}
-  } catch (error) {
-    console.warn('签发正文图片失败', error)
-  }
-}
-
 watch(
   () => notification.value?.content,
-  (content) => {
-    if (content) {
-      signArticleImages(content)
+  async (content, previous, onCleanup) => {
+    signedImageMap.value = {}
+    if (!content) return
+    const { uris } = parsedArticle.value
+    if (!uris.length) return
+    let active = true
+    onCleanup(() => { active = false })
+    try {
+      const map = await getBatchSignedImageUrls(uris, ARTICLE_IMAGE_TTL, true, false)
+      if (active) signedImageMap.value = map || {}
+    } catch (error) {
+      console.warn('签发正文图片失败', error)
     }
-  },
-  { immediate: true }
+  }
 )
 
 // 页面生命周期
@@ -310,39 +315,31 @@ onMounted(() => {
   const instance = Taro.getCurrentInstance()
   const params = instance.router?.params || {}
   notificationId.value = params.id
+  if (!params.id) {
+    isLoading.value = false
+    return
+  }
 
   // 尝试从路由参数中获取预加载数据
   if (params.preloadData) {
     try {
-      preloadData.value = JSON.parse(decodeURIComponent(params.preloadData))
-      isLoading.value = false
+      const preload = JSON.parse(decodeURIComponent(params.preloadData))
+      if (String(preload?.id) === String(params.id)) notification.value = preload
     } catch (error) {
       console.error('解析预加载数据失败:', error)
     }
   }
 
-  if (notificationId.value) {
-    fetchNotificationDetail()
-  }
+  fetchNotificationDetail()
 })
 
 // 获取通知详情
 const fetchNotificationDetail = async () => {
   try {
-    isLoading.value = true
-
-    // 如果没有预加载数据，清理之前的详情数据
-    if (!preloadData.value) {
-      notificationStore.notificationDetail = null
-    }
-
-    await notificationStore.fetchNotificationDetail(notificationId.value)
-
-    // 数据加载完成后，清除预加载数据
-    preloadData.value = null
+    const detail = await notificationAPI.getNotificationDetail(notificationId.value)
+    if (String(detail?.id) === String(notificationId.value)) notification.value = detail
   } catch (error) {
     console.error('获取信息详情失败:', error)
-
   } finally {
     isLoading.value = false
   }

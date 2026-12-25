@@ -151,6 +151,49 @@ textarea {
   color: inherit;
 }
 
+.app-modal-panel > scroll-view {
+  min-height: 0;
+}
+
+.app-modal-sheet {
+  padding-bottom: env(safe-area-inset-bottom);
+}
+
+@keyframes modal-fade-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
+@keyframes modal-enter {
+  from { transform: translateY(12rpx) scale(0.97); }
+  to { transform: none; }
+}
+
+@keyframes sheet-enter {
+  from { transform: translateY(100%); }
+  to { transform: none; }
+}
+
+@keyframes level-progress-in {
+  from { transform: scaleX(0); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes study-check-in {
+  from { transform: scale(0.65); }
+  65% { transform: scale(1.15); }
+  to { transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .app-modal { animation: modal-fade-in 180ms ease-out; }
+  .app-modal-panel { animation: modal-enter 220ms cubic-bezier(0.2, 0.75, 0.2, 1); }
+  .app-modal-sheet { animation: sheet-enter 260ms cubic-bezier(0.2, 0.75, 0.2, 1); }
+  .level-progress { transform-origin: left; animation: level-progress-in 420ms ease-out; }
+  .study-task-list { animation: modal-fade-in 160ms ease-out; }
+  .study-check { animation: study-check-in 200ms ease-out; }
+}
+
 /* 课程表网格线：淡到几乎隐于白色表格背景。放在全局而非组件 scoped，
    因为 Taro 运行时不给节点加 scoped 的 data-v 属性，scoped 选择器匹配不到。 */
 .grid-line {

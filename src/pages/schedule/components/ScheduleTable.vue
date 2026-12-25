@@ -36,7 +36,8 @@
           class="flex-1 flex flex-col items-center justify-center border-b border-line grid-line min-h-0"
         >
           <view class="text-xs text-fg-muted leading-tight">{{ timeSlot.time.split('-')[0] }}</view>
-          <view class="text-xs text-fg-muted leading-tight mt-0.5">{{ timeSlot.time.split('-')[1] }}</view>
+          <view class="w-px h-2.5 my-1 bg-line" aria-hidden="true"></view>
+          <view class="text-xs text-fg-muted leading-tight">{{ timeSlot.time.split('-')[1] }}</view>
         </view>
       </view>
 
@@ -102,6 +103,15 @@
           </view>
         </view>
       </view>
+    </view>
+    <view
+      v-if="!scheduleStore.isSemesterMismatch && scheduleStore.isInSemesterWeek && scheduleStore.currentWeek !== scheduleStore.currentWeekNumber"
+      class="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 rounded-full bg-elevated text-brand px-4 py-2.5 text-sm font-medium border border-line shadow-lg active:scale-95 transition-transform"
+      role="button"
+      @tap="goToCurrentWeek"
+    >
+      <view class="i-lucide-corner-down-left w-4 h-4"></view>
+      <text>回到本周</text>
     </view>
   </view>
 </template>

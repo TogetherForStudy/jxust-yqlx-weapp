@@ -45,7 +45,7 @@
         <!-- 有课程时显示课程列表（按时间段分组） -->
         <view v-else class="p-2 space-y-0">
           <view
-            v-for="(group, gIndex) in groupedCourses"
+            v-for="group in groupedCourses"
             :key="group.period"
           >
             <!-- 单门课程：直接显示 -->
@@ -261,9 +261,7 @@ const todayCourses = computed(() => {
   const todayIndex = getTodayIndex()
   const courses = []
   const currentMinutes = getCurrentMinutes()
-  const debugWeek = props.debugDate
-    ? scheduleStore.calculateWeekNumber(props.debugDate)
-    : null
+  const todayWeek = scheduleStore.calculateWeekNumber(getNow())
 
   for (let period = 1; period <= 5; period++) {
     const courseIndex = todayIndex * 5 + period
@@ -288,10 +286,7 @@ const todayCourses = computed(() => {
       const coursesArray = Array.isArray(courseData) ? courseData : [courseData]
 
       coursesArray.forEach(course => {
-        const isInCurrentWeek = debugWeek !== null
-          ? scheduleStore.isCourseInWeek(course.week, debugWeek)
-          : scheduleStore.isCourseInTodayWeek(course.week)
-        if (isInCurrentWeek) {
+        if (scheduleStore.isCourseInWeek(course.week, todayWeek)) {
           courses.push({
             ...course,
             period,
@@ -369,16 +364,12 @@ const getCourseStatusClass = (timeStatus, minutesToStart = 0) => {
 // 加载数据
 const loadData = async () => {
   // 未登录时不发起请求
-  if (!authStore.isLoggedIn || !authStore.userClass || scheduleStore.isLoading) {
+  if (!authStore.isLoggedIn || !authStore.userClass) {
     return
   }
 
   try {
-    if (Object.keys(scheduleStore.courseData).length === 0) {
-      await scheduleStore.initialize()
-    } else {
-      await scheduleStore.fetchCourseTable()
-    }
+    await scheduleStore.initialize()
   } catch (error) {
     if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND) {
       console.warn('该学期暂无课表')
@@ -388,32 +379,39 @@ const loadData = async () => {
   }
 }
 
-// 定时更新状态
+// 定时更新状态（仅在页面可见时运行，且仅在分钟变化时触发重算）
 let statusUpdateInterval = null
+let lastMinuteKey = -1
 
-onMounted(() => {
-  if (authStore.isLoggedIn && authStore.userClass && Object.keys(scheduleStore.courseData).length === 0) {
-    loadData()
-  }
-  // 每分钟更新一次课程状态
-  statusUpdateInterval = setInterval(() => {
-    // 更新强制刷新变量，触发计算属性重新计算
+const updateIfMinuteChanged = () => {
+  const minuteKey = Math.floor(Date.now() / 60000)
+  if (minuteKey !== lastMinuteKey) {
+    lastMinuteKey = minuteKey
     forceUpdate.value++
-  }, 60000)
-})
+  }
+}
 
-// 页面显示时也更新一次状态
-Taro.useDidShow(() => {
-  forceUpdate.value++
+const startStatusTimer = () => {
+  if (statusUpdateInterval) return
+  statusUpdateInterval = setInterval(updateIfMinuteChanged, 60000)
+}
 
-  // 返回首页时也检查其他设备上的课表变更。
-  loadData()
-})
-
-onBeforeUnmount(() => {
+const stopStatusTimer = () => {
   if (statusUpdateInterval) {
     clearInterval(statusUpdateInterval)
     statusUpdateInterval = null
   }
-})
+}
+
+const activateCard = () => {
+  updateIfMinuteChanged()
+  startStatusTimer()
+  return loadData()
+}
+
+onMounted(activateCard)
+Taro.useDidShow(activateCard)
+Taro.useDidHide(stopStatusTimer)
+
+onBeforeUnmount(stopStatusTimer)
 </script>

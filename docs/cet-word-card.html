@@ -1,0 +1,198 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>首页单词卡 · 江理一起来学</title>
+<style>
+  :root {
+    --blue: #2563eb;
+    --ink: #172441;
+    --muted: #596881;
+    --line: #e0e6ef;
+    --paper: white;
+    --page: #f7f7f8;
+  }
+  * { box-sizing: border-box }
+  [hidden] { display: none !important }
+  body { margin: 0; font: 15px/1.6 Inter, -apple-system, 'PingFang SC', sans-serif; background: #eff3fa; color: var(--ink) }
+  main { min-height: 100svh; display: grid; grid-template-columns: 355px minmax(320px,390px); align-items: center; justify-content: center; gap: 7vw; padding: 36px 24px }
+  h1,h2,h3,p { margin: 0 }
+  h1 { font-size: 36px; line-height: 1.35; letter-spacing: -1.1px; margin: 12px 0 }
+  h2 { font-size: 16px; font-weight: 600 }
+  h3 { font-size: 21px; line-height: 1.4; margin: 4px 0 10px }
+  small,.muted { font-size: 13px; color: var(--muted) }
+  button { cursor: pointer; font: inherit; font-weight: 550; border: none; border-radius: 10px; min-height: 44px; padding: 10px 14px; color: var(--ink); background: var(--page) }
+  button:hover { filter: brightness(.96) }
+  button:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px }
+  .row { display: flex; align-items: center; gap: 10px }
+  .between { justify-content: space-between }
+  .guide > p { color: var(--muted); font-size: 16px }
+  .eyebrow { color: var(--blue); font-size: 13px; font-weight: 650; letter-spacing: 1.5px }
+  nav { display: grid; grid-template-columns: repeat(5,1fr); gap: 4px; margin: 28px 0 16px }
+  nav button { padding: 8px 0; background: var(--paper) }
+  nav button[aria-pressed="true"] { color: white; background: #2563eb }
+  #help { min-height: 55px; font-size: 14px }
+  #again { color: var(--blue); background: transparent; font-size: 14px; text-align: left; padding: 0 }
+  .blue { color: var(--blue) }
+  #phone { position: relative; background: var(--page); border-radius: 32px; border: 7px solid var(--paper); overflow: hidden; box-shadow: 0 28px 68px -24px #253d7040, 0 2px 8px #20335b0a; height: 635px }
+  header { padding: 18px 16px; text-align: center; background: var(--paper); font-weight: 600; font-size: 16px; border-bottom: 1px solid var(--line) }
+  .top { background: var(--paper); padding: 0 12px 0 16px; gap: 6px; border-bottom: 1px solid var(--line) }
+  #card { flex: 1; min-width: 0; gap: 8px; padding: 0; text-align: left; font-size: 14px; background: transparent }
+  #cue { font-weight: 650 }
+  #meaning { color: var(--muted); font-weight: 400; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
+  #meaning.ask { color: var(--blue) }
+  .book { width: 16px; height: 13px; position: relative; flex-shrink: 0; border: 1.5px solid var(--blue); border-radius: 3px 3px 2px 2px }
+  .book::after { content: ''; position: absolute; inset: 0 0 0 47%; border-left: 1.5px solid var(--blue) }
+  .settings { color: var(--muted); font-size: 21px; padding: 0 4px }
+  .content { padding: 18px 15px }
+  .block { background: var(--paper); margin: 9px 0 18px; padding: 5px 14px; border-radius: 12px; box-shadow: 0 1px 2px #18295108 }
+  .course { padding: 12px 0; position: relative; gap: 16px }
+  .course + .course { border-top: 1px solid var(--line) }
+  .course time { border-left: 3px solid var(--blue); padding-left: 10px; font-size: 13px; font-variant-numeric: tabular-nums }
+  .course:nth-child(2) time { border-color: #0b987e }
+  .course:nth-child(3) time { border-color: #b58036 }
+  .notice { padding: 12px 14px; font-size: 14px }
+  .layer { position: absolute; inset: 0; background: #121b345c; display: flex; align-items: flex-end }
+  #sheet { background: var(--paper); padding: 12px 19px 22px; width: 100%; border-radius: 20px 20px 0 0; max-height: 95%; overflow-y: auto }
+  #close { background: transparent; font-size: 23px; padding: 0; color: var(--muted); width: 44px; margin-right: -11px }
+  .example { padding: 14px; border-radius: 10px; background: var(--page); margin: 15px 0 }
+  .example p { margin-top: 4px }
+  @media (max-width: 800px) {
+    main { grid-template-columns: minmax(0,410px); padding: 18px 10px; gap: 14px; align-content: start }
+    .guide { padding-inline: 8px }
+    h1 { font-size: 24px; margin: 3px 0 6px }
+    .guide .intro, .eyebrow { display: none }
+    nav { margin: 12px 0 8px }
+    #help { min-height: 46px }
+    #phone { height: 515px; border: 3px solid var(--paper); border-radius: 20px }
+    header { padding: 11px 0 }
+    #sheet { padding: 10px 14px 14px }
+    #cue { font-size: 14px }
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --paper:#1e1e20; --page:#161618; --ink:#f3f4fa; --blue:#79b1ff; --muted:#b7c3d5; --line:#343c4b }
+    body { background:#111724 }
+    nav button { color: var(--ink) }
+  }
+</style>
+</head>
+<body>
+<main>
+  <section class="guide">
+    <div class="eyebrow">江理一起来学 · 首页原型</div>
+    <h1>每日一词</h1>
+    <p class="intro">查课表时顺便看个词，过几天再碰见它。</p>
+    <nav aria-label="模拟到访日">
+      <button>周一</button><button>周二</button><button>周三</button><button>周四</button><button>周五</button>
+    </nav>
+    <p id="help" aria-live="polite"></p>
+    <button id="again">模拟当天再次打开</button>
+  </section>
+  <section id="phone" aria-label="小程序首页模拟">
+    <div id="home">
+      <header>江理一起来学</header>
+      <div class="row top">
+        <button id="card" class="row" aria-live="polite">
+          <span class="book" aria-hidden="true"></span>
+          <span id="cue"></span>
+          <span id="meaning"></span>
+        </button>
+        <span class="settings" aria-hidden="true">⚙︎</span>
+      </div>
+      <section class="content" aria-label="静态课表示意">
+        <h2>今日课程</h2>
+        <div class="block">
+          <div class="course row"><time>08:00<br>09:35</time><div><b>高等数学</b><br><small>第一教学楼 · 302</small></div></div>
+          <div class="course row"><time>10:00<br>11:35</time><div><b>大学英语</b><br><small>外语楼 · 205</small></div></div>
+          <div class="course row"><time>14:00<br>15:35</time><div><b>计算机程序设计</b><br><small>实验楼 · 401</small></div></div>
+        </div>
+        <h2>通知公告</h2>
+        <div class="block notice">图书馆英语角活动报名开放</div>
+      </section>
+    </div>
+    <div id="layer" class="layer" hidden>
+      <section id="sheet" role="dialog" aria-labelledby="title">
+        <div class="row between"><h2 class="blue" id="title"></h2><button id="close" aria-label="关闭">×</button></div>
+        <div id="body"></div>
+      </section>
+    </div>
+  </section>
+</main>
+<script>
+  const el = id => document.getElementById(id)
+  const words = [
+    { cue: 'apply for', meaning: '申请', example: 'Can I apply for a scholarship?', translation: '我可以申请奖学金吗？' },
+    { cue: 'deadline', meaning: '截止日期', example: 'The deadline for the report is Friday.', translation: '交报告的截止日期是周五。' },
+    { cue: 'conduct research', meaning: '进行研究', example: 'We conduct research on sleep.', translation: '我们开展睡眠研究。' },
+    { cue: 'postpone', meaning: '推迟', example: 'We had to postpone the match.', translation: '我们只好推迟比赛。' }
+  ]
+  const visits = [words[0], words[1], words[2], words[0], words[3]]
+  const days = document.querySelectorAll('nav button')
+  let currentDay = 0
+  let reviewViewed = false
+
+  function reveal() {
+    el('meaning').classList.remove('ask')
+    el('meaning').textContent = visits[currentDay].meaning
+  }
+
+  function closeSheet() {
+    el('layer').hidden = true
+    el('home').inert = false
+  }
+
+  function visit(day, returning = false) {
+    closeSheet()
+    if (!returning) reviewViewed = false
+    currentDay = day
+    days.forEach((button, i) => button.setAttribute('aria-pressed', String(i === day)))
+    el('cue').textContent = visits[day].cue
+    if (day === 3 && !reviewViewed) {
+      el('help').textContent = '周一的短语回来了。先想想它的意思，再点单词查看释义和例句。'
+      el('meaning').classList.add('ask')
+      el('meaning').textContent = '还记得吗？'
+      return
+    }
+    reveal()
+    if (returning) {
+      el('help').textContent = '当天再来，直接显示英文和中文。点上面的星期可以重新体验。'
+    } else if (day === 4) {
+      el('help').textContent = '周五换一个新词。昨天有没有点开，都不影响今天的显示。'
+    } else {
+      el('help').textContent = '点单词可以看例句。试着切到周四，看看同一个短语如何再次出现。'
+    }
+  }
+
+  el('card').onclick = () => {
+    if (currentDay === 3) {
+      reviewViewed = true
+      reveal()
+      el('help').textContent = '看过详情后，今天再打开首页就能直接看到中文。'
+    }
+    const word = visits[currentDay]
+    el('title').textContent = '每日一词'
+    el('body').replaceChildren()
+    const title = document.createElement('h3')
+    title.textContent = word.cue + ' · ' + word.meaning
+    const example = document.createElement('div')
+    example.className = 'example'
+    example.textContent = word.example
+    const translation = document.createElement('p')
+    translation.className = 'muted'
+    translation.textContent = word.translation
+    example.append(translation)
+    el('body').append(title, example)
+    el('layer').hidden = false
+    el('home').inert = true
+    el('close').focus({preventScroll: true})
+  }
+  days.forEach((button, i) => button.onclick = () => visit(i))
+  el('again').onclick = () => visit(currentDay, true)
+  el('close').onclick = closeSheet
+  el('layer').onclick = event => { if (event.target === el('layer')) closeSheet() }
+  document.addEventListener('keydown', event => { if (event.key === 'Escape') closeSheet() })
+  visit(0)
+</script>
+</body>
+</html>

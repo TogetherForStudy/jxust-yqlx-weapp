@@ -17,8 +17,8 @@
           {{ systemOnlineCount }} 人与你一起来学
         </text>
       </view>
-      <view class="grid grid-cols-4 gap-2">
-        <view @tap="goToNotice" class="bg-surface rounded-xl p-3 shadow-sm">
+      <view class="grid grid-cols-4 bg-surface rounded-xl shadow-sm p-1">
+        <view @tap="goToNotice" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-indigo-300 to-indigo-500 rounded-full flex items-center justify-center mb-2"
@@ -28,7 +28,7 @@
             <text class="text-fg font-medium text-sm">信息海洋</text>
           </view>
         </view>
-        <view @tap="goToDatabase" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToDatabase" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-green-300 to-green-500 rounded-full flex items-center justify-center mb-2"
@@ -38,7 +38,7 @@
             <text class="text-fg font-medium text-sm">资料库</text>
           </view>
         </view>
-        <view @tap="goToHero" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToHero" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-yellow-300 to-yellow-500 rounded-full flex items-center justify-center mb-2"
@@ -48,14 +48,14 @@
             <text class="text-fg font-medium text-sm">英雄榜</text>
           </view>
         </view>
-        <view @tap="goToGroupChat" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToAbout" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-blue-300 to-blue-500 rounded-full flex items-center justify-center mb-2"
             >
-              <text class="i-lucide-message-circle text-white w-4 h-4"></text>
+              <text class="i-lucide-info text-white w-4 h-4"></text>
             </view>
-            <text class="text-fg font-medium text-sm">交流群</text>
+            <text class="text-fg font-medium text-sm">了解我们</text>
           </view>
         </view>
       </view>
@@ -64,9 +64,9 @@
       <view class="flex justify-between items-center mb-2">
         <text class="text-fg font-medium">学业</text>
       </view>
-      <view class="grid grid-cols-4 gap-2">
+      <view class="grid grid-cols-4 bg-surface rounded-xl shadow-sm p-1">
         <view
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
           @tap="goToFinalReview"
         >
           <view class="flex flex-col items-center text-center">
@@ -80,7 +80,7 @@
         </view>
         <!-- 教师评价 -->
         <view
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
           @tap="goToTeacherReviews"
         >
           <view class="flex flex-col items-center text-center">
@@ -92,7 +92,7 @@
             <text class="text-fg font-medium text-sm">选课助手</text>
           </view>
         </view>
-        <view @tap="goToFailRate" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToFailRate" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-red-300 to-red-500 rounded-full flex items-center justify-center mb-2"
@@ -104,7 +104,7 @@
         </view>
         <view
           @tap="goToGraduationPaper"
-          class="bg-surface rounded-xl p-3 shadow-sm"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -117,22 +117,8 @@
         </view>
 
         <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-violet-200 to-violet-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-book text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">复习攻略</text>
-          </view>
-        </view>
-
-        <view
           @tap="goToJw"
-          class="bg-surface rounded-xl p-3 shadow-sm"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -145,7 +131,7 @@
         </view>
         <view
           @tap="goToGpaCalculator"
-          class="bg-surface rounded-xl p-3 shadow-sm"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -159,7 +145,7 @@
 
         <view
           @tap="goToGraduation"
-          class="bg-surface rounded-xl p-3 shadow-sm"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -170,6 +156,16 @@
             <text class="text-fg font-medium text-sm">毕业条件</text>
           </view>
         </view>
+        <view @tap="goToBaoYan" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
+          <view class="flex flex-col items-center text-center">
+            <view
+              class="w-8 h-8 bg-gradient-to-br from-blue-100 to-blue-300 rounded-full flex items-center justify-center mb-2"
+            >
+              <text class="i-lucide-graduation-cap text-white w-4 h-4"></text>
+            </view>
+            <text class="text-fg font-medium text-sm">保研</text>
+          </view>
+        </view>
 
       </view>
     </view>
@@ -178,8 +174,8 @@
       <view class="flex justify-between items-center mb-2">
         <text class="text-fg font-medium">校园</text>
       </view>
-      <view class="grid grid-cols-4 gap-2">
-        <view @tap="goToAchievePrint" class="bg-surface rounded-xl p-3 shadow-sm">
+      <view class="grid grid-cols-4 bg-surface rounded-xl shadow-sm p-1">
+        <view @tap="goToAchievePrint" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-blue-200 to-blue-400 rounded-full flex items-center justify-center mb-2"
@@ -189,7 +185,7 @@
             <text class="text-fg font-medium text-sm">成绩打印</text>
           </view>
         </view>
-        <view @tap="goToCalendar" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToCalendar" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-green-200 to-green-400 rounded-full flex items-center justify-center mb-2"
@@ -199,7 +195,7 @@
             <text class="text-fg font-medium text-sm">校历</text>
           </view>
         </view>
-        <view @tap="goToAddress" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToAddress" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-yellow-200 to-yellow-400 rounded-full flex items-center justify-center mb-2"
@@ -209,7 +205,7 @@
             <text class="text-fg font-medium text-sm">快递地址</text>
           </view>
         </view>
-        <view @tap="goToMap" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToMap" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-green-200 to-green-300 rounded-full flex items-center justify-center mb-2"
@@ -219,7 +215,7 @@
             <text class="text-fg font-medium text-sm">地图</text>
           </view>
         </view>
-        <view @tap="goToEmptyClassroom" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToEmptyClassroom" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-teal-200 to-teal-400 rounded-full flex items-center justify-center mb-2"
@@ -229,7 +225,7 @@
             <text class="text-fg font-medium text-sm">空教室</text>
           </view>
         </view>
-        <view @tap="goToAuditCourse" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToAuditCourse" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-orange-200 to-orange-400 rounded-full flex items-center justify-center mb-2"
@@ -239,7 +235,7 @@
             <text class="text-fg font-medium text-sm">旁听</text>
           </view>
         </view>
-        <view @tap="goToFindTeacher" class="bg-surface rounded-xl p-3 shadow-sm">
+        <view @tap="goToFindTeacher" class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200">
           <view class="flex flex-col items-center text-center">
             <view
               class="w-8 h-8 bg-gradient-to-br from-indigo-200 to-indigo-400 rounded-full flex items-center justify-center mb-2"
@@ -298,10 +294,10 @@
       <view class="flex justify-between items-center mb-2">
         <text class="text-fg font-medium">发展</text>
       </view>
-      <view class="grid grid-cols-4 gap-2">
+      <view class="grid grid-cols-4 bg-surface rounded-xl shadow-sm p-1">
         <view
           @tap="goToExchange"
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -314,7 +310,7 @@
         </view>
         <view
           @tap="goToMajorTransfer"
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -327,7 +323,7 @@
         </view>
         <view
           @tap="goToCompetition"
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -340,7 +336,7 @@
         </view>
         <view
           @tap="goToQualification"
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
+          class="py-2.5 rounded-lg active:bg-page active:scale-95 transition-transform duration-200"
         >
           <view class="flex flex-col items-center text-center">
             <view
@@ -349,59 +345,6 @@
               <text class="i-lucide-badge-check text-white w-4 h-4"></text>
             </view>
             <text class="text-fg font-medium text-sm">考级考证</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-blue-200 to-blue-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-rocket text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">大学生涯</text>
-          </view>
-        </view>
-        <view
-          @tap="goToOrganization"
-          class="bg-surface rounded-xl p-3 shadow-sm active:scale-95 transition-transform duration-200"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-cyan-200 to-cyan-400 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-users text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">组织</text>
-          </view>
-        </view>
-
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-cyan-200 to-cyan-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-scroll text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">科研</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-emerald-200 to-emerald-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-flask-conical text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">项目</text>
           </view>
         </view>
       </view>
@@ -441,90 +384,6 @@
         </view>
       </view>
     </view> -->
-
-    <!-- 未来 -->
-    <view class="p-4 pt-0">
-      <view class="flex justify-between items-center mb-2">
-        <text class="text-fg font-medium">未来</text>
-      </view>
-      <view class="grid grid-cols-4 gap-2">
-        <view @tap="goToBaoYan" class="bg-surface rounded-xl p-3 shadow-sm">
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-blue-100 to-blue-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-graduation-cap text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">保研</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-green-200 to-green-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-book text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">考研</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-orange-200 to-orange-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-clipboard-list text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">实习</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-amber-200 to-amber-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-briefcase text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">就业</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-purple-200 to-purple-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-banknote text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">考公考编</text>
-          </view>
-        </view>
-        <view
-          @tap="goToCoding"
-          class="bg-surface rounded-xl p-3 shadow-sm opacity-60"
-        >
-          <view class="flex flex-col items-center text-center">
-            <view
-              class="w-8 h-8 bg-gradient-to-br from-pink-200 to-pink-300 rounded-full flex items-center justify-center mb-2"
-            >
-              <text class="i-lucide-globe-2 text-white w-4 h-4"></text>
-            </view>
-            <text class="text-fg font-medium text-sm">出国留学</text>
-          </view>
-        </view>
-      </view>
-    </view>
 
     <!-- 生活 -->
     <!-- <view class="p-4 pt-0">
@@ -607,6 +466,7 @@ const authStore = useAuthStore();
 
 const systemOnlineCount = ref(null);
 const systemOnlineCountTimer = ref(null);
+let lastOnlineFetchAt = 0;
 
 const fetchSystemOnline = async () => {
   // 未登录时不请求
@@ -615,6 +475,7 @@ const fetchSystemOnline = async () => {
   }
   try {
     const res = await statAPI.getSystemOnline();
+    lastOnlineFetchAt = Date.now();
     if (typeof res === "object" && res !== null) {
       systemOnlineCount.value = res.online_count ?? res.onlineCount ?? null;
     } else if (typeof res === "number") {
@@ -625,23 +486,39 @@ const fetchSystemOnline = async () => {
   }
 };
 
-onMounted(() => {
-  fetchSystemOnline();
-  loadPageLinks();
-  // 每 60 秒轮询一次在线人数
-  if (authStore.isLoggedIn && !systemOnlineCountTimer.value) {
-    systemOnlineCountTimer.value = setInterval(() => {
-      fetchSystemOnline();
-    }, 60000);
-  }
-});
+const startOnlinePolling = () => {
+  if (!authStore.isLoggedIn || systemOnlineCountTimer.value) return;
+  systemOnlineCountTimer.value = setInterval(() => {
+    fetchSystemOnline();
+  }, 60000);
+};
 
-onBeforeUnmount(() => {
+const stopOnlinePolling = () => {
   if (systemOnlineCountTimer.value) {
     clearInterval(systemOnlineCountTimer.value);
     systemOnlineCountTimer.value = null;
   }
+};
+
+onMounted(() => {
+  loadPageLinks();
 });
+
+Taro.useDidShow(() => {
+  if (!authStore.isLoggedIn) {
+    systemOnlineCount.value = null;
+    stopOnlinePolling();
+    return;
+  }
+  if (Date.now() - lastOnlineFetchAt >= 30000) {
+    fetchSystemOnline();
+  }
+  startOnlinePolling();
+});
+
+Taro.useDidHide(stopOnlinePolling);
+
+onBeforeUnmount(stopOnlinePolling);
 
 // 导航方法
 const goToTeacherReviews = () => {
@@ -652,13 +529,6 @@ const goToTeacherReviews = () => {
 const goToFinalReview = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/final-review/index" });
-};
-
-const goToCoding = () => {
-  Taro.showToast({
-    title: "敬请期待",
-    icon: "none",
-  });
 };
 
 const goToNotice = () => {
@@ -683,6 +553,10 @@ const goToBaoYan = () => {
   openPageLink(PAGE_LINK_FIELD.discover.baoyan);
 };
 
+const goToAbout = () => {
+  openPageLink(PAGE_LINK_FIELD.discover.aboutUs);
+};
+
 const goToMajorTransfer = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/major-transfer/index" });
@@ -691,11 +565,6 @@ const goToMajorTransfer = () => {
 const goToCompetition = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/competition/index" });
-};
-
-const goToOrganization = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/organization/index" });
 };
 
 const goToQualification = () => {
@@ -749,11 +618,6 @@ const goToAuditCourse = () => {
 const goToFindTeacher = () => {
   if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/find-teacher/index" });
-};
-
-const goToGroupChat = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/groupchat/index" });
 };
 
 const goToJw = () => {

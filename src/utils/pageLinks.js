@@ -8,6 +8,7 @@ import { configAPI } from '../api/config'
  *   "discover": {
  *     "graduationPaper": "https://mp.weixin.qq.com/s/8lXrMp0ro3Z7flxHpAdq0A",
  *     "baoyan": "https://mp.weixin.qq.com/s/beDH82F7Vgh_eADTofcVAA",
+ *     "aboutUs": "https://mp.weixin.qq.com/s/JMGgpIF9VYlfWXxQIi84Zg",
  *     "jwxt": 23
  *   }
  * }
@@ -18,6 +19,7 @@ export const PAGE_LINK_FIELD = {
   discover: {
     graduationPaper: 'discover.graduationPaper',
     baoyan: 'discover.baoyan',
+    aboutUs: 'discover.aboutUs',
     jwxt: 'discover.jwxt',
   },
 }
@@ -26,6 +28,7 @@ export const DEFAULT_PAGE_LINKS = {
   discover: {
     graduationPaper: 'https://mp.weixin.qq.com/s/8lXrMp0ro3Z7flxHpAdq0A',
     baoyan: 'https://mp.weixin.qq.com/s/beDH82F7Vgh_eADTofcVAA',
+    aboutUs: 'https://mp.weixin.qq.com/s/JMGgpIF9VYlfWXxQIi84Zg',
     jwxt: 23,
   },
 }

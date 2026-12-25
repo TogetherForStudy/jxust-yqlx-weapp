@@ -100,6 +100,7 @@ export function useDailyWord(isCovered) {
   const prompting = computed(() => daily.value?.prompting === true)
   const loading = ref(false)
   let midnightTimer
+  let topObserver = null
   let version = 0
 
   function saveDaily(record) {
@@ -163,16 +164,36 @@ export function useDailyWord(isCovered) {
     if (shown) load()
   })
 
+  function disconnectTopObserver() {
+    if (topObserver) {
+      topObserver.disconnect()
+      topObserver = null
+    }
+  }
+
+  function connectTopObserver() {
+    disconnectTopObserver()
+    try {
+      const page = Taro.getCurrentInstance().page
+      if (!page || typeof Taro.createIntersectionObserver !== 'function') return
+      topObserver = Taro.createIntersectionObserver(page)
+      topObserver.relativeToViewport().observe('#home-top-sentinel', (res) => {
+        atTop.value = res.intersectionRatio > 0
+      })
+    } catch (error) {
+      console.warn('监听首页顶部可见性失败', error)
+    }
+  }
+
   Taro.useDidShow(() => {
     updateDay()
     pageShown.value = true
-  })
-  Taro.usePageScroll(({ scrollTop }) => {
-    atTop.value = scrollTop < 12
+    connectTopObserver()
   })
   function hide() {
     pageShown.value = false
     clearTimeout(midnightTimer)
+    disconnectTopObserver()
   }
   Taro.useDidHide(hide)
   onBeforeUnmount(hide)

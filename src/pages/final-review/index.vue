@@ -93,7 +93,7 @@ import { questionsAPI, configAPI } from "../../api";
 
 const themeStore = useThemePage()
 
-const loading = ref(false);
+const loading = ref(true);
 const projects = ref([]);
 const categories = ref([]);
 const selectedCategory = ref('all');
@@ -198,8 +198,7 @@ const openProject = (project) => {
 };
 
 onMounted(async () => {
-  await fetchCategories();
-  await fetchProjects();
+  await Promise.all([fetchCategories(), fetchProjects()]);
 });
 
 Taro.useShareAppMessage((res) => {

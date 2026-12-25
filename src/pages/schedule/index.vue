@@ -137,60 +137,33 @@
     />
 
     <!-- 周选择器弹窗 -->
-    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center px-8" :catch-move="true">
-      <!-- 遮罩层 -->
-      <view
-        class="absolute inset-0 bg-overlay"
-        @tap="handleCloseWeekSelector"
-      ></view>
-
-      <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg w-full max-w-xs overflow-hidden">
-        <!-- 标题 -->
-        <view class="px-4 py-3 border-b border-line shrink-0">
-          <view class="text-base font-semibold text-center">选择周数</view>
-        </view>
-
-        <!-- 周数列表 -->
-        <scroll-view :scroll-y="true" style="max-height: 296px;">
-          <view class="px-4 py-4">
-            <view class="grid grid-cols-4 gap-2">
-              <view
-                v-for="option in scheduleStore.weekOptions"
-                :key="option.value"
-                @tap="handleWeekSelect(option.value)"
-                class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
-                :class="{
-                  'bg-brand-soft text-brand': option.value === scheduleStore.currentWeek,
-                  'ring-2 ring-blue-600': option.isCurrentWeek
-                }"
-              >
-                {{ option.label }}
-              </view>
+    <AppModal v-if="showWeekSelector" title="选择周数" @close="handleCloseWeekSelector">
+      <scroll-view :scroll-y="true" style="max-height: 296px;">
+        <view class="px-4 py-4">
+          <view class="grid grid-cols-4 gap-2">
+            <view
+              v-for="option in scheduleStore.weekOptions"
+              :key="option.value"
+              @tap="handleWeekSelect(option.value)"
+              class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
+              :class="{
+                'bg-brand-soft text-brand': option.value === scheduleStore.currentWeek,
+                'ring-2 ring-blue-600': option.isCurrentWeek
+              }"
+            >
+              {{ option.label }}
             </view>
           </view>
-        </scroll-view>
-      </view>
-    </view>
+        </view>
+      </scroll-view>
+    </AppModal>
 
 
     <!-- 功能指示弹窗 -->
-    <view v-if="showHelpModal" class="fixed inset-0 z-50 flex items-center justify-center px-4" :catch-move="true">
-      <!-- 遮罩层 -->
-      <view
-        class="absolute inset-0 bg-overlay"
-        @tap="showHelpModal = false"
-      ></view>
-
-      <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg max-w-sm w-full overflow-hidden">
-        <!-- 标题 -->
-        <view class="px-4 pt-5 pb-3 shrink-0">
-          <view class="text-base font-semibold text-center text-fg">功能说明</view>
-        </view>
-
+    <AppModal v-if="showHelpModal" title="功能说明" @close="showHelpModal = false">
+      <template #default>
         <!-- 离线数据提醒 -->
-        <view class="mx-4 flex items-center gap-2 px-3 py-2 bg-warning-soft rounded-lg border border-warning">
+        <view class="mt-3 mx-4 flex items-center gap-2 px-3 py-2 bg-warning-soft rounded-lg border border-warning">
           <view class="i-lucide-alert-triangle w-4 h-4 text-warning shrink-0"></view>
           <view class="text-xs text-warning">课表为离线数据，可能与实际有差异，请与教务系统核对后使用，可自由编辑！</view>
         </view>
@@ -249,24 +222,22 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 底部按钮 -->
-        <view class="px-4 pb-5 pt-3 flex gap-3 shrink-0">
-          <view
-            @tap="handleHelpModalConfirm(true)"
-            class="bg-brand text-white text-center py-2 flex-1 rounded-lg text-sm font-medium active:bg-brand"
-          >
-            不再显示
-          </view>
-          <view
-            @tap="handleHelpModalConfirm(false)"
-            class="bg-surface-muted text-fg text-center py-2 flex-1 rounded-lg text-sm font-medium active:bg-line"
-          >
-            我知道了
-          </view>
+      </template>
+      <template #footer>
+        <view
+          @tap="handleHelpModalConfirm(true)"
+          class="bg-brand text-white text-center py-2 flex-1 rounded-lg text-sm font-medium active:bg-brand"
+        >
+          不再显示
         </view>
-      </view>
-    </view>
+        <view
+          @tap="handleHelpModalConfirm(false)"
+          class="bg-surface-muted text-fg text-center py-2 flex-1 rounded-lg text-sm font-medium active:bg-line"
+        >
+          我知道了
+        </view>
+      </template>
+    </AppModal>
 
     <!-- 新学期变更提示弹窗 -->
     <semester-change-modal
@@ -276,27 +247,10 @@
     />
 
     <!-- 学期切换弹窗 -->
-    <view v-if="showSemesterModal" class="fixed inset-0 z-50 flex items-center justify-center px-6" :catch-move="true">
-      <!-- 遮罩层 -->
-      <view
-        class="absolute inset-0 bg-overlay"
-        @tap="showSemesterModal = false"
-      ></view>
-
-      <!-- 弹窗内容 -->
-      <view class="relative bg-surface rounded-lg max-w-sm w-full overflow-hidden">
-        <!-- 标题 -->
-        <view class="flex items-center justify-between gap-2 px-6 pt-4 pb-3 shrink-0">
-          <view class="flex items-center gap-2">
-            <view class="i-lucide-calendar-range w-5 h-5 text-fg-subtle"></view>
-          <view class="text-fg">切换学期</view>
-          </view>
-          <view @tap="showSemesterModal = false" class="i-lucide-x w-5 h-5 text-fg-subtle"></view>
-        </view>
-
-        <!-- 学期列表 -->
+    <AppModal v-if="showSemesterModal" title="切换学期" icon="i-lucide-calendar-range" @close="showSemesterModal = false">
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 50vh;">
-          <view class="px-6 py-4">
+          <view class="p-4">
             <view class="space-y-2">
               <view
                 v-for="semester in scheduleStore.semesterList"
@@ -317,25 +271,25 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 底部按钮 -->
-        <view class="px-6 pb-4 pt-4 shrink-0">
-          <view
-            @tap="showSemesterModal = false"
-            class="bg-surface-muted text-fg text-center py-2 px-4 rounded-lg font-medium active:bg-line"
-          >
-            取消
-          </view>
+      </template>
+      <template #footer>
+        <view
+          @tap="showSemesterModal = false"
+          class="flex-1 bg-surface-muted text-fg text-center py-2 px-4 rounded-lg font-medium active:bg-line"
+        >
+          取消
         </view>
-      </view>
-    </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../utils/modal'
 import { useScheduleStore } from '../../stores/schedule'
 import { useAuthStore } from '../../stores/auth'
 import { BIZ_STATUS_CODES } from '../../utils/constants'
@@ -627,7 +581,7 @@ const isCourseTableNotFoundError = (error) => {
 }
 
 const showCourseTableNotFoundModal = () => {
-  Taro.showModal({
+  showNativeModal({
     title: '该学期暂无课表',
     content: '你的班级在该学期还没有课表，可能尚未入学或课表暂未录入，请选择其他学期查看。',
     showCancel: false,
@@ -635,7 +589,7 @@ const showCourseTableNotFoundModal = () => {
   })
 }
 
-// 处理学period切换
+// 处理学期切换
 const handleSemesterSelect = async (semesterId) => {
   if (semesterId === scheduleStore.semester) {
     showSemesterModal.value = false
@@ -644,7 +598,8 @@ const handleSemesterSelect = async (semesterId) => {
 
   try {
     Taro.showLoading({ title: '加载中...', mask: true })
-    await scheduleStore.switchSemester(semesterId)
+    const switched = await scheduleStore.switchSemester(semesterId)
+    if (!switched) return
     showSemesterModal.value = false
     hasShownNoScheduleTip = false
 
@@ -703,13 +658,9 @@ const showHelpGuide = () => {
 
 // 加载课程表数据的函数
 const loadCourseData = async () => {
-  if (authStore.userClass && !scheduleStore.isLoading) {
+  if (authStore.userClass) {
     try {
-      if (Object.keys(scheduleStore.courseData).length === 0) {
-        await scheduleStore.initialize()
-      } else {
-        await scheduleStore.fetchCourseTable()
-      }
+      await scheduleStore.initialize()
       hasShownNoScheduleTip = false
 
       // 如果学期发生变更，提示用户
@@ -745,7 +696,8 @@ const handleSemesterChangeConfirm = async () => {
   showSemesterChangeModal.value = false
   try {
     Taro.showLoading({ title: '切换中...', mask: true })
-    await scheduleStore.switchSemester(newSemesterName.value)
+    const switched = await scheduleStore.switchSemester(newSemesterName.value)
+    if (!switched) return
     scheduleStore.acknowledgeCurrentSemester()
     hasShownNoScheduleTip = false
     Taro.showToast({
@@ -782,9 +734,7 @@ Taro.useUnload(() => {
 })
 
 // 页面显示时检查是否需要重新加载数据
-Taro.useDidShow(async () => {
-    await loadCourseData()
-})
+Taro.useDidShow(() => loadCourseData())
 
 Taro.useShareAppMessage((res) => {
     if (res.from === 'button') {

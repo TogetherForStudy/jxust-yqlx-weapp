@@ -3,6 +3,7 @@ import { existsSync, readFileSync } from 'fs'
 import { resolve } from 'path'
 import { WeappTailwindcss } from 'weapp-tailwindcss/vite'
 import markedCompatPlugin from './vite-plugin-marked-compat'
+import weappOptimizePlugin from './vite-plugin-weapp-optimize'
 import devConfig from './dev'
 import prodConfig from './prod'
 
@@ -91,6 +92,7 @@ export default defineConfig(async (merge, { command, mode }) => {
             resolve(process.cwd(), 'src/app.css')
           ]
         }),
+        weappOptimizePlugin(),
         markedCompatPlugin()
       ]
     },

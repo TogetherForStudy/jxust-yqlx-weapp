@@ -155,6 +155,7 @@
 import { useThemePage } from '../../../composables/useThemePage'
 import { ref, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../../utils/modal'
 import { materialAPI } from '../../../api'
 import { useAuthStore } from '../../../stores/auth'
 
@@ -265,7 +266,7 @@ const handleDownload = async () => {
     await materialAPI.downloadMaterial(md5.value)
 
     // 显示引导弹窗
-    Taro.showModal({
+    showNativeModal({
       title: '获取资料',
       content: `请前往"江理一起来学"公众号（不是小程序客服），回复"资料"获取下载链接。\n\n然后按照路径查找：\n${material.value.category_path || '根目录'} > ${material.value.file_name}`,
       confirmText: '我知道了',

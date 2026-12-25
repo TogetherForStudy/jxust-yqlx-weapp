@@ -218,159 +218,141 @@
     </view>
 
     <!-- 添加课程弹窗 -->
-    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeAddModal">
-      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
-        <view class="text-fg font-medium text-lg mb-4">添加课程</view>
-
-        <!-- 课程名称 -->
-        <view class="mb-3">
-          <text class="text-fg text-sm mb-2 block">课程名称</text>
-          <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-            <input
-              v-model="currentCourse.courseName"
-              placeholder="请输入课程名称"
-              class="flex-1 bg-transparent text-sm outline-none h-full"
-            />
-          </view>
-        </view>
-
-        <!-- 学分和成绩 -->
-        <view class="grid grid-cols-2 gap-3 mb-4">
-          <view>
-            <text class="text-fg text-sm mb-2 block">学分</text>
+    <AppModal v-if="showAddModal" title="添加课程" @close="closeAddModal">
+      <scroll-view :scroll-y="true" style="max-height: 60vh;">
+        <view class="px-4 pt-4">
+          <!-- 课程名称 -->
+          <view class="mb-3">
+            <text class="text-fg text-sm mb-2 block">课程名称</text>
             <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
               <input
-                v-model.number="currentCourse.credits"
-                type="digit"
-                placeholder="请输入学分"
+                v-model="currentCourse.courseName"
+                placeholder="请输入课程名称"
                 class="flex-1 bg-transparent text-sm outline-none h-full"
               />
             </view>
           </view>
-          <view>
-            <text class="text-fg text-sm mb-2 block">成绩</text>
-            <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-              <input
-                v-model.number="currentCourse.score"
-                type="digit"
-                placeholder="请输入成绩"
-                class="flex-1 bg-transparent text-sm outline-none h-full"
-              />
+
+          <!-- 学分和成绩 -->
+          <view class="grid grid-cols-2 gap-3 mb-4">
+            <view>
+              <text class="text-fg text-sm mb-2 block">学分</text>
+              <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+                <input
+                  v-model.number="currentCourse.credits"
+                  type="digit"
+                  placeholder="请输入学分"
+                  class="flex-1 bg-transparent text-sm outline-none h-full"
+                />
+              </view>
+            </view>
+            <view>
+              <text class="text-fg text-sm mb-2 block">成绩</text>
+              <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+                <input
+                  v-model.number="currentCourse.score"
+                  type="digit"
+                  placeholder="请输入成绩"
+                  class="flex-1 bg-transparent text-sm outline-none h-full"
+                />
+              </view>
             </view>
           </view>
         </view>
-
-        <!-- 按钮 -->
-        <view class="flex gap-2 pt-2">
-          <view
-            @tap="closeAddModal"
-            class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            <text class="text-sm">取消</text>
-          </view>
-          <view
-            @tap="addCourse"
-            :class="[
-              'flex-1 text-center py-3 rounded-lg transition-colors',
-              canAdd ? 'bg-brand text-white active:bg-brand' : 'bg-surface-muted text-fg-subtle opacity-50'
-            ]"
-          >
-            <text class="text-sm">添加</text>
-          </view>
+      </scroll-view>
+      <template #footer>
+        <view
+          @tap="closeAddModal"
+          class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
+        >
+          <text class="text-sm">取消</text>
         </view>
-      </view>
-    </view>
+        <view
+          @tap="addCourse"
+          :class="[
+            'flex-1 text-center py-3 rounded-lg transition-colors',
+            canAdd ? 'bg-brand text-white active:bg-brand' : 'bg-surface-muted text-fg-subtle opacity-50'
+          ]"
+        >
+          <text class="text-sm">添加</text>
+        </view>
+      </template>
+    </AppModal>
 
     <!-- 反向计算弹窗 -->
-    <view v-if="showReverseCalcModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeReverseCalcModal">
-      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
-        <view class="text-fg font-medium text-lg mb-4">反向计算</view>
+    <AppModal
+      v-if="showReverseCalcModal"
+      title="反向计算"
+      subtitle="输入目标绩点和剩余学分，计算所需平均分"
+      @close="closeReverseCalcModal"
+    >
+      <scroll-view :scroll-y="true" style="max-height: 60vh;">
+        <view class="px-4 pt-4">
+          <!-- 目标绩点 -->
+          <view class="mb-3">
+            <text class="text-fg text-sm mb-2 block">目标绩点（百分制）</text>
+            <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+              <input
+                v-model.number="reverseCalc.targetGPA"
+                type="digit"
+                placeholder="例如：85"
+                class="flex-1 bg-transparent text-sm outline-none h-full"
+              />
+            </view>
+          </view>
 
-        <!-- 说明文本 -->
-        <view class="bg-brand-soft rounded-lg p-3 mb-4">
-          <text class="text-brand text-xs leading-relaxed">
-            输入目标绩点，计算剩余课程需要达到的平均分数
-          </text>
-        </view>
+          <!-- 剩余学分 -->
+          <view class="mb-4">
+            <text class="text-fg text-sm mb-2 block">剩余学分</text>
+            <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+              <input
+                v-model.number="reverseCalc.remainingCredits"
+                type="digit"
+                placeholder="例如：20"
+                class="flex-1 bg-transparent text-sm outline-none h-full"
+              />
+            </view>
+          </view>
 
-        <!-- 目标绩点 -->
-        <view class="mb-3">
-          <text class="text-fg text-sm mb-2 block">目标绩点（百分制）</text>
-          <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-            <input
-              v-model.number="reverseCalc.targetGPA"
-              type="digit"
-              placeholder="例如：85"
-              class="flex-1 bg-transparent text-sm outline-none h-full"
-            />
+          <!-- 计算结果 -->
+          <view v-if="reverseCalcResult" class="bg-gradient-to-r from-blue-50 to-pink-50 rounded-lg p-4 mb-4">
+            <view class="text-center">
+              <text class="text-fg-muted text-xs block mb-1">所需平均分</text>
+              <text class="text-3xl font-bold text-brand block">{{ reverseCalcResult.requiredScore }}</text>
+              <text class="text-fg-muted text-xs mt-2 block">各科平均需要达到此分数以上</text>
+            </view>
           </view>
         </view>
-
-        <!-- 剩余学分 -->
-        <view class="mb-4">
-          <text class="text-fg text-sm mb-2 block">剩余学分</text>
-          <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-            <input
-              v-model.number="reverseCalc.remainingCredits"
-              type="digit"
-              placeholder="例如：20"
-              class="flex-1 bg-transparent text-sm outline-none h-full"
-            />
-          </view>
+      </scroll-view>
+      <template #footer>
+        <view
+          @tap="closeReverseCalcModal"
+          class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
+        >
+          <text class="text-sm">关闭</text>
         </view>
-
-        <!-- 计算结果 -->
-        <view v-if="reverseCalcResult" class="bg-gradient-to-r from-blue-50 to-pink-50 rounded-lg p-4 mb-4">
-          <view class="text-center">
-            <text class="text-fg-muted text-xs block mb-1">所需平均分</text>
-            <text class="text-3xl font-bold text-brand block">{{ reverseCalcResult.requiredScore }}</text>
-            <text class="text-fg-muted text-xs mt-2 block">各科平均需要达到此分数以上</text>
-          </view>
+        <view
+          @tap="calculateReverse"
+          :class="[
+            'flex-1 text-center py-3 rounded-lg transition-colors',
+            canReverseCalc ? 'bg-brand text-white active:bg-brand' : 'bg-surface-muted text-fg-subtle opacity-50'
+          ]"
+        >
+          <text class="text-sm">计算</text>
         </view>
-
-        <!-- 按钮 -->
-        <view class="flex gap-2 pt-2">
-          <view
-            @tap="closeReverseCalcModal"
-            class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            <text class="text-sm">关闭</text>
-          </view>
-          <view
-            @tap="calculateReverse"
-            :class="[
-              'flex-1 text-center py-3 rounded-lg transition-colors',
-              canReverseCalc ? 'bg-brand text-white active:bg-brand' : 'bg-surface-muted text-fg-subtle opacity-50'
-            ]"
-          >
-            <text class="text-sm">计算</text>
-          </view>
-        </view>
-      </view>
-    </view>
+      </template>
+    </AppModal>
 
     <!-- 保研均分查询弹窗 -->
-    <view v-if="showGraduateModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeGraduateModal">
-      <view class="bg-surface rounded-xl w-full max-w-sm p-6 overflow-hidden" @tap.stop>
-        <view class="flex items-center justify-between mb-3">
-          <view class="text-fg font-medium text-lg">保研均分查询</view>
-          <view
-            @tap="closeGraduateModal"
-            class="w-8 h-8 flex items-center justify-center active:opacity-60"
-          >
-            <text class="i-lucide-x text-fg-subtle w-5 h-5"></text>
-          </view>
-        </view>
-
-        <!-- 说明文本 -->
-        <view class="bg-brand-soft rounded-lg p-3 mb-3">
-          <text class="text-brand text-xs leading-relaxed">
-            {{ graduateYear }}届保研各专业绩点平均及加分平均数据
-          </text>
-        </view>
-
+    <AppModal
+      v-if="showGraduateModal"
+      title="保研均分查询"
+      :subtitle="`${graduateYear} 届各专业平均绩点与平均加分`"
+      @close="closeGraduateModal"
+    >
+      <view class="p-4 min-h-0 flex flex-col">
         <!-- 表头与数据放在同一个滚动容器里，滚动条占位不会造成列错位 -->
-        <scroll-view :scroll-y="true" :using-sticky="true" style="max-height: 300px;">
+        <scroll-view :scroll-y="true" :using-sticky="true" class="min-h-0" style="max-height: 300px;">
           <view class="sticky top-0 z-10 bg-surface grid grid-cols-[2fr_1fr_1fr] gap-2 pb-2 border-b border-line">
             <text class="text-fg-muted text-xs font-medium">专业</text>
             <text class="text-fg-muted text-xs font-medium text-center">平均绩点</text>
@@ -389,32 +371,11 @@
           </view>
         </scroll-view>
       </view>
-    </view>
+    </AppModal>
 
     <!-- 备份恢复弹窗 -->
-    <view
-      v-if="showBackupModal"
-      class="fixed inset-0 bg-overlay flex flex-col justify-end z-50"
-      :catch-move="true"
-      @tap="closeBackupModal"
-    >
-      <view class="bg-surface rounded-t-2xl shadow-2xl w-full flex flex-col overflow-hidden" @tap.stop>
-        <!-- 头部 -->
-        <view class="shrink-0 px-5 pt-4 pb-3 border-b border-line">
-          <view class="flex items-start justify-between">
-            <view>
-              <text class="text-fg font-semibold text-lg block leading-tight">备份恢复</text>
-              <text class="text-fg-subtle text-xs block mt-1">云端存档，换设备也能接着算</text>
-            </view>
-            <view
-              @tap="closeBackupModal"
-              class="w-8 h-8 -mr-1 rounded-full bg-surface-muted flex items-center justify-center active:bg-line"
-            >
-              <text class="i-lucide-x text-fg-muted w-4 h-4"></text>
-            </view>
-          </view>
-        </view>
-
+    <AppModal v-if="showBackupModal" sheet title="备份恢复" subtitle="云端存档，换设备也能接着算" @close="closeBackupModal">
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 66vh;">
           <view class="px-5 py-4">
             <!-- 当前数据来源 -->
@@ -541,95 +502,91 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 底部说明 -->
-        <view
-          class="shrink-0 px-5 pt-3 border-t border-line"
-          style="padding-bottom: calc(0.75rem + env(safe-area-inset-bottom));"
-        >
-          <text class="text-fg-subtle text-xs text-center block leading-relaxed">
-            预览只查看不改动本地数据；恢复会用存档覆盖本地数据
-          </text>
-        </view>
-      </view>
-    </view>
+      </template>
+      <template #footer>
+        <text class="flex-1 text-fg-subtle text-xs text-center block leading-relaxed">
+          预览只查看不改动本地数据；恢复会用存档覆盖本地数据
+        </text>
+      </template>
+    </AppModal>
 
     <!-- 编辑弹窗 -->
-    <view v-if="showEditModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="closeEditModal">
-      <view class="bg-surface rounded-xl w-full max-w-sm p-6 max-h-[80vh] overflow-y-auto" @tap.stop>
-        <view class="text-fg font-medium text-lg mb-4">编辑课程</view>
-
-        <!-- 课程名称 -->
-        <view class="mb-3">
-          <text class="text-fg text-sm mb-2 block">课程名称</text>
-          <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-            <input
-              v-model="editCourseData.courseName"
-              placeholder="请输入课程名称"
-              class="flex-1 bg-transparent text-sm outline-none h-full"
-            />
-          </view>
-        </view>
-
-        <!-- 学分和成绩 -->
-        <view class="grid grid-cols-2 gap-3 mb-4">
-          <view>
-            <text class="text-fg text-sm mb-2 block">学分</text>
+    <AppModal v-if="showEditModal" title="编辑课程" @close="closeEditModal">
+      <scroll-view :scroll-y="true" style="max-height: 60vh;">
+        <view class="px-4 pt-4">
+          <!-- 课程名称 -->
+          <view class="mb-3">
+            <text class="text-fg text-sm mb-2 block">课程名称</text>
             <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
               <input
-                v-model.number="editCourseData.credits"
-                type="digit"
-                placeholder="请输入学分"
+                v-model="editCourseData.courseName"
+                placeholder="请输入课程名称"
                 class="flex-1 bg-transparent text-sm outline-none h-full"
               />
             </view>
           </view>
-          <view>
-            <text class="text-fg text-sm mb-2 block">成绩</text>
-            <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-              <input
-                v-model.number="editCourseData.score"
-                type="digit"
-                placeholder="请输入成绩"
-                class="flex-1 bg-transparent text-sm outline-none h-full"
-              />
+
+          <!-- 学分和成绩 -->
+          <view class="grid grid-cols-2 gap-3 mb-4">
+            <view>
+              <text class="text-fg text-sm mb-2 block">学分</text>
+              <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+                <input
+                  v-model.number="editCourseData.credits"
+                  type="digit"
+                  placeholder="请输入学分"
+                  class="flex-1 bg-transparent text-sm outline-none h-full"
+                />
+              </view>
+            </view>
+            <view>
+              <text class="text-fg text-sm mb-2 block">成绩</text>
+              <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
+                <input
+                  v-model.number="editCourseData.score"
+                  type="digit"
+                  placeholder="请输入成绩"
+                  class="flex-1 bg-transparent text-sm outline-none h-full"
+                />
+              </view>
             </view>
           </view>
         </view>
-
-        <!-- 按钮 -->
-        <view class="flex gap-2 pt-2">
-          <view
-            @tap="closeEditModal"
-            class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            <text class="text-sm">取消</text>
-          </view>
-          <view
-            @tap="saveEditCourse"
-            :class="[
-              'flex-1 text-center py-3 rounded-lg transition-colors',
-              canSaveEdit ? 'bg-brand-soft text-brand active:bg-brand-soft' : 'bg-surface-muted text-fg-subtle opacity-50'
-            ]"
-          >
-            <text class="text-sm">保存</text>
-          </view>
+      </scroll-view>
+      <template #footer>
+        <view
+          @tap="closeEditModal"
+          class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
+        >
+          <text class="text-sm">取消</text>
         </view>
-      </view>
-    </view>
+        <view
+          @tap="saveEditCourse"
+          :class="[
+            'flex-1 text-center py-3 rounded-lg transition-colors',
+            canSaveEdit ? 'bg-brand-soft text-brand active:bg-brand-soft' : 'bg-surface-muted text-fg-subtle opacity-50'
+          ]"
+        >
+          <text class="text-sm">保存</text>
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../utils/modal'
 import { configAPI, gpaAPI } from '../../api'
 
 const themeStore = useThemePage()
 
 const STORAGE_KEY = 'gpa_calculator_courses'
 const BACKUP_LIMIT = 6
+let cachedGraduateConfig = null
 
 const normalizeCourse = (course = {}) => {
   const credits = parseFloat(course.credits)
@@ -925,7 +882,7 @@ const isActiveBackup = (backupId) => {
 const persistLocalCourseList = (courseList) => {
   const normalizedCourses = cloneCourseList(courseList)
   Taro.setStorageSync(STORAGE_KEY, normalizedCourses)
-  localCoursesSnapshot.value = cloneCourseList(normalizedCourses)
+  localCoursesSnapshot.value = normalizedCourses.map(item => ({ ...item }))
   return normalizedCourses
 }
 
@@ -1100,6 +1057,7 @@ const calculateReverse = () => {
 
 const openGraduateModal = () => {
   showGraduateModal.value = true
+  loadGraduateData()
 }
 
 const closeGraduateModal = () => {
@@ -1183,11 +1141,11 @@ const overwriteBackup = async (backupId) => {
   }
 
   try {
-    const { confirm } = await Taro.showModal({
+    const { confirm } = await showNativeModal({
       title: '恢复到本地',
       content: '将用这份备份覆盖当前本地数据，覆盖后不可撤销，确定继续吗？',
       confirmText: '覆盖',
-      confirmColor: '#ef4444'
+      destructive: true
     })
 
     if (!confirm) {
@@ -1207,11 +1165,11 @@ const deleteBackupItem = async (backupId) => {
   }
 
   try {
-    const { confirm } = await Taro.showModal({
+    const { confirm } = await showNativeModal({
       title: '删除备份',
       content: '删除后不可恢复，确定删除这份备份吗？',
       confirmText: '删除',
-      confirmColor: '#ef4444'
+      destructive: true
     })
 
     if (!confirm) {
@@ -1351,8 +1309,9 @@ const removeCourse = (index) => {
     return
   }
 
-  Taro.showModal({
+  showNativeModal({
     title: '提示',
+    destructive: true,
     content: '确定要删除这条课程记录吗？',
     success: (res) => {
       if (res.confirm) {
@@ -1364,10 +1323,20 @@ const removeCourse = (index) => {
 }
 
 const loadGraduateData = async () => {
+  if (cachedGraduateConfig) {
+    if (cachedGraduateConfig.year) {
+      graduateYear.value = cachedGraduateConfig.year
+    }
+    if (Array.isArray(cachedGraduateConfig.data)) {
+      graduateMajorData.value = cachedGraduateConfig.data
+    }
+    return
+  }
   try {
     const response = await configAPI.getConfig('bygpa')
     if (response && response.value) {
       const configData = JSON.parse(response.value)
+      cachedGraduateConfig = configData
       if (configData.year) {
         graduateYear.value = configData.year
       }
@@ -1382,7 +1351,6 @@ const loadGraduateData = async () => {
 
 onMounted(() => {
   loadFromLocalStorage()
-  loadGraduateData()
 })
 
 Taro.useShareAppMessage((res) => {

@@ -130,13 +130,13 @@
                   <text class="mx-2">·</text>
                   <text>{{ item.download_count || 0 }} 下载</text>
                 </view>
-                <view v-if="item.tags" class="flex flex-wrap gap-1 mt-1">
+                <view v-if="item.tagList.length" class="flex flex-wrap gap-1 mt-1">
                   <text
-                    v-for="tag in item.tags.split(',').slice(0, 3)"
+                    v-for="tag in item.tagList.slice(0, 3)"
                     :key="tag"
                     class="text-xs px-2 py-0.5 bg-surface-muted text-fg-muted rounded"
                   >
-                    {{ tag.trim() }}
+                    {{ tag }}
                   </text>
                 </view>
               </view>
@@ -256,13 +256,13 @@
                 {{ material.file_name }}
               </text>
             </view>
-            <view v-if="material.tags" class="flex flex-wrap gap-1 mt-2">
+            <view v-if="material.tagList.length" class="flex flex-wrap gap-1 mt-2">
               <text
-                v-for="tag in material.tags.split(',')"
+                v-for="tag in material.tagList"
                 :key="tag"
                 class="text-xs px-2 py-0.5 bg-warning text-white rounded"
               >
-                {{ tag.trim() }}
+                {{ tag }}
               </text>
             </view>
             <view
@@ -306,8 +306,9 @@
 
 <script setup>
 import { useThemePage } from '../../composables/useThemePage'
-import { ref, onMounted, onUnmounted, nextTick } from "vue";
+import { ref, onMounted, nextTick } from "vue";
 import Taro from "@tarojs/taro";
+import { showNativeModal } from "../../utils/modal";
 import { materialAPI } from "../../api";
 import { useAuthStore } from "../../stores/auth";
 
@@ -336,17 +337,20 @@ const currentSearchKeywords = ref("");
 const isSearchMode = ref(false);
 const searchFocused = ref(false);
 const searchHistory = ref([]);
-const hotWords = ref([]);
 
 // 本地存储的 key
 const SEARCH_HISTORY_KEY = 'material_search_history';
 
-// TOP热门资料
-const topMaterials = ref([]);
+// 热榜资料
 const hotRankMaterials = ref([]);
 const hotRankType = ref(0); // 0=总榜, 7=近七天
-const scrollTop = ref(0);
-let scrollInterval = null;
+
+const normalizeMaterialItem = (item) => ({
+  ...item,
+  tagList: item?.tags
+    ? String(item.tags).split(',').map((t) => t.trim()).filter(Boolean)
+    : [],
+});
 
 // 排序
 const sortBy = ref("hotness"); // hotness | time
@@ -392,41 +396,17 @@ onMounted(() => {
   }
 
   loadSearchHistory();
-  loadHotWords();
-  loadTopMaterials();
   loadData();
-  startScroll();
 });
-
-onUnmounted(() => {
-  stopScroll();
-});
-
-// 加载热词
-const loadHotWords = async () => {
-  try {
-    const res = await materialAPI.getHotWords({ limit: 20 });
-    hotWords.value = res || [];
-  } catch (error) {
-    console.error('加载热词失败:', error);
-  }
-};
-
-// 加载TOP热门资料
-const loadTopMaterials = async () => {
-  try {
-    const res = await materialAPI.getTopMaterials({ limit: 10 });
-    topMaterials.value = res || [];
-  } catch (error) {
-    console.error('加载热门资料失败:', error);
-  }
-};
 
 // 加载热榜资料
+let rankRequestId = 0;
 const loadHotRankMaterials = async (type = 0) => {
+  const requestId = ++rankRequestId;
   try {
     const res = await materialAPI.getTopMaterials({ limit: 50, type });
-    hotRankMaterials.value = res || [];
+    if (requestId !== rankRequestId) return;
+    hotRankMaterials.value = (res || []).map(normalizeMaterialItem);
   } catch (error) {
     console.error('加载热榜资料失败:', error);
   }
@@ -434,28 +414,10 @@ const loadHotRankMaterials = async (type = 0) => {
 
 // 切换热榜类型
 const switchHotRankType = (type) => {
+  if (type === hotRankType.value && hotRankMaterials.value.length) return;
   hotRankType.value = type;
+  hotRankMaterials.value = [];
   loadHotRankMaterials(type);
-};
-
-// 开始滚动动画
-const startScroll = () => {
-  if (scrollInterval) return;
-  scrollInterval = setInterval(() => {
-    scrollTop.value -= 32; // 每次滚动一个项目的高度（32px = h-8）
-    // 当滚动到第一组的末尾时，重置为0实现无缝循环
-    if (Math.abs(scrollTop.value) >= topMaterials.value.length * 32) {
-      scrollTop.value = 0;
-    }
-  }, 3000); // 每3秒滚动一次
-};
-
-// 停止滚动
-const stopScroll = () => {
-  if (scrollInterval) {
-    clearInterval(scrollInterval);
-    scrollInterval = null;
-  }
 };
 
 // 加载搜索历史
@@ -488,8 +450,9 @@ const saveSearchHistory = (keyword) => {
 
 // 清空搜索历史
 const clearSearchHistory = () => {
-  Taro.showModal({
+  showNativeModal({
     title: '提示',
+    destructive: true,
     content: '确定要清空搜索历史吗？',
     success: (res) => {
       if (res.confirm) {
@@ -530,98 +493,77 @@ const exitSearchMode = () => {
 // 切换排序
 const toggleSort = () => {
   sortBy.value = sortBy.value === 'hotness' ? 'time' : 'hotness';
-  currentPage.value = 1;
   loadData();
 };
 
-// 加载数据
-const loadData = async () => {
-  // 首次加载用 loading，加载更多用 loadingMore
-  if (currentPage.value > 1) {
-    loadingMore.value = true;
-  } else {
-    loading.value = true;
+// 排序、目录、搜索和分页共用列表，只有最后一次请求可以写入。
+let listRequestId = 0;
+const loadData = async (page = 1) => {
+  const requestId = ++listRequestId;
+  const categoryId = currentCategoryId.value;
+  const keywords = currentSearchKeywords.value;
+  const size = pageSize.value;
+  const append = page > 1;
+  loading.value = !append;
+  loadingMore.value = append;
+  if (!append) {
+    categories.value = [];
+    materials.value = [];
+    searchTotal.value = 0;
+    hasMore.value = false;
+    currentPage.value = 1;
   }
+
   try {
-  // 加载分类
-      const categoryRes = await materialAPI.getCategories({
-        parent_id: currentCategoryId.value,
-      });
-  if (currentPage.value > 1) {
-    categories.value = [...categories.value, ...categoryRes || []];
-  } else {
-      categories.value = categoryRes || [];
+    const itemsRequest = keywords
+      ? materialAPI.searchMaterials({ keywords, page, page_size: size })
+      : materialAPI.getMaterials({ category_id: categoryId, page, page_size: size, sort_by: sortBy.value });
+    const categoriesRequest = !append && !keywords
+      ? materialAPI.getCategories({ parent_id: categoryId })
+      : null;
+    const [itemsResult, categoriesResult] = await Promise.allSettled([itemsRequest, categoriesRequest]);
+    if (requestId !== listRequestId) return;
+
+    if (categoriesResult.status === 'rejected') {
+      console.error('加载资料分类失败:', categoriesResult.reason);
+    } else if (categoriesRequest) {
+      categories.value = categoriesResult.value || [];
     }
-    // 加载资料
-    const materialRes = await materialAPI.getMaterials({
-      category_id: currentCategoryId.value,
-      page: currentPage.value,
-      page_size: pageSize.value,
-      sort_by: sortBy.value,
-    });
-    if (currentPage.value > 1) {
-      materials.value = [...materials.value, ...materialRes.data || []];
+    if (itemsResult.status === 'rejected') throw itemsResult.reason;
+    const result = itemsResult.value;
+    const items = keywords ? result.materials : result.data;
+    const nextItems = (items || []).map(normalizeMaterialItem);
+    if (append) {
+      materials.value.push(...nextItems);
     } else {
-      materials.value = materialRes.data || [];
+      materials.value = nextItems;
     }
-    hasMore.value = materialRes.total > currentPage.value * pageSize.value;
+    currentPage.value = page;
+    if (keywords) searchTotal.value = result.total || 0;
+    hasMore.value = result.total > page * size;
   } catch (error) {
-    console.error('加载资料数据失败:', error);
+    if (requestId === listRequestId) console.error('加载资料失败:', error);
   } finally {
-    loading.value = false;
-    loadingMore.value = false;
+    if (requestId === listRequestId) {
+      loading.value = false;
+      loadingMore.value = false;
+    }
   }
 };
 
 // 搜索
-const handleSearch = async () => {
-  if (!searchKeywords.value.trim()) {
-    Taro.showToast({
-      title: "请输入搜索关键词",
-      icon: "none",
-    });
+const handleSearch = () => {
+  const keywords = searchKeywords.value.trim();
+  if (!keywords) {
+    Taro.showToast({ title: '请输入搜索关键词', icon: 'none' });
     return;
   }
-
   searchFocused.value = false;
-
-  // 判断是否是新的搜索（关键词变化）
-  const isNewSearch = currentSearchKeywords.value !== searchKeywords.value;
-
-  if (isNewSearch) {
-    // 新的搜索，保存到历史记录
-    saveSearchHistory(searchKeywords.value);
-
-    // 重置页码
-    isSearchMode.value = true;
-    currentSearchKeywords.value = searchKeywords.value;
-    currentPage.value = 1;
-    categories.value = [];
-    loading.value = true;
-  } else {
-    // 同一个搜索的加载更多
-    loadingMore.value = true;
-  }
-
-  try {
-    const res = await materialAPI.searchMaterials({
-      keywords: searchKeywords.value,
-      page: currentPage.value,
-      page_size: pageSize.value,
-    });
-    if (currentPage.value > 1) {
-      materials.value = [...materials.value, ...res.materials || []];
-    } else {
-      materials.value = res.materials || [];
-    }
-    searchTotal.value = res.total || 0;
-    hasMore.value = res.total > currentPage.value * pageSize.value;
-  } catch (error) {
-    console.error('搜索资料失败:', error);
-  } finally {
-    loading.value = false;
-    loadingMore.value = false;
-  }
+  if (keywords === currentSearchKeywords.value && (loading.value || loadingMore.value)) return;
+  if (keywords !== currentSearchKeywords.value) saveSearchHistory(keywords);
+  isSearchMode.value = true;
+  currentSearchKeywords.value = keywords;
+  return loadData();
 };
 
 // 快速搜索
@@ -637,7 +579,6 @@ const clearSearch = () => {
   searchFocused.value = false;
   searchKeywords.value = "";
   currentSearchKeywords.value = "";
-  currentPage.value = 1;
   loadData();
 };
 
@@ -671,7 +612,6 @@ const enterCategory = (category) => {
     // 接近页面栈上限时，平滑降级为在当前页面切换
     breadcrumb.value = nextBreadcrumb;
     currentCategoryId.value = category.id;
-    currentPage.value = 1;
     loadData();
     scrollBreadcrumbToRight();
     Taro.setNavigationBarTitle({ title: category.name });
@@ -700,7 +640,6 @@ const navigateToRoot = () => {
     // 若当前已经是页面栈底部的根页面或单页面直达
     breadcrumb.value = [];
     currentCategoryId.value = 1;
-    currentPage.value = 1;
     breadcrumbScrollLeft.value = 0;
     loadData();
     Taro.setNavigationBarTitle({ title: "资料库" });
@@ -725,7 +664,6 @@ const navigateToBreadcrumb = (index) => {
   const targetCategory = breadcrumb.value[index];
   breadcrumb.value = breadcrumb.value.slice(0, index + 1);
   currentCategoryId.value = targetCategory.id;
-  currentPage.value = 1;
   loadData();
   scrollBreadcrumbToRight();
   Taro.setNavigationBarTitle({ title: targetCategory.name });
@@ -745,12 +683,7 @@ const loadMore = () => {
     return;
   }
 
-  currentPage.value++;
-  if (isSearchMode.value) {
-    handleSearch();
-  } else {
-    loadData();
-  }
+  return loadData(currentPage.value + 1);
 };
 
 // 格式化文件大小

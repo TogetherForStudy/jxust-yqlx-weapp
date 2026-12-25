@@ -22,7 +22,7 @@
         </view>
       </view>
 
-      <view v-if="pageLoading" class="mt-4 rounded-2xl bg-surface py-14 text-center shadow-sm">
+      <view v-if="sectionLoading[activeSection]" class="mt-4 rounded-2xl bg-surface py-14 text-center shadow-sm">
         <view class="mx-auto mb-3 h-8 w-8 rounded-full border-2 border-warning border-t-transparent animate-spin"></view>
         <text class="text-fg-muted">正在加载转专业数据...</text>
       </view>
@@ -98,7 +98,7 @@
                     >
                       <view class="space-y-2">
                         <view
-                          v-for="(attachment, attachmentIndex) in normalizeAttachments(notice.attachments)"
+                          v-for="(attachment, attachmentIndex) in notice.normalizedAttachments"
                           :key="`${noticeYearTab}-${season.key}-${noticeIndex}-${attachmentIndex}`"
                           class="flex items-center gap-2 text-fg-muted"
                         >
@@ -107,7 +107,7 @@
                         </view>
                       </view>
                       <view class="mt-2 flex items-center justify-between">
-                        <text class="text-fg-muted">附件 {{ getNoticeAttachmentCount(notice.attachments) }} 个</text>
+                        <text class="text-fg-muted">附件 {{ notice.attachmentCount }} 个</text>
                         <text
                           :class="Number(notice.status) === 1 ? 'text-warning' : 'text-fg-subtle'"
                           @tap.stop="handleAttachmentTap(notice)"
@@ -402,7 +402,7 @@
 
 <script setup>
 import { useThemePage } from '../../composables/useThemePage'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { configAPI } from '../../api/index'
 
@@ -451,7 +451,6 @@ const nodePalette = [
   '#06b6d4',
 ]
 
-const pageLoading = ref(true)
 const activeSection = ref('notice')
 const noticeYearTab = ref('thisYear')
 const majorListTab = ref('thisYear')
@@ -494,8 +493,22 @@ const majorQA = ref([])
 
 const chartWidth = ref(320)
 const chartHeight = ref(620)
-const chartRenderState = ref({ nodes: [], links: [] })
+let chartRenderState = { nodes: [], links: [] }
 const selectedChartItem = ref(null)
+
+const sectionLoading = ref({
+  notice: false,
+  major: false,
+  data: false,
+  qa: false,
+})
+const sectionLoaded = ref({
+  notice: false,
+  major: false,
+  data: false,
+  qa: false,
+})
+const configCache = new Map()
 
 const showToast = (title) => {
   Taro.showToast({
@@ -638,7 +651,14 @@ const currentNoticeSeasons = computed(() => {
   return ['spring', 'autumn'].map((seasonKey) => ({
     key: seasonKey,
     label: seasonLabels[seasonKey],
-    items: Array.isArray(value[seasonKey]) ? value[seasonKey] : [],
+    items: (Array.isArray(value[seasonKey]) ? value[seasonKey] : []).map((notice) => {
+      const normalizedAttachments = normalizeAttachments(notice.attachments)
+      return {
+        ...notice,
+        normalizedAttachments,
+        attachmentCount: normalizedAttachments.length,
+      }
+    }),
   }))
 })
 
@@ -742,7 +762,6 @@ const selectFlow = (flow) => {
     target: flow.target,
     count: Number(flow.count),
   }
-  drawChart()
 }
 
 const createColorMap = (flows) => {
@@ -844,7 +863,7 @@ const buildChartLayout = () => {
   const flows = currentFlowData.value
   if (!Array.isArray(flows) || flows.length === 0 || chartWidth.value <= 0) {
     chartHeight.value = 620
-    chartRenderState.value = { nodes: [], links: [] }
+    chartRenderState = { nodes: [], links: [] }
     return
   }
 
@@ -976,7 +995,7 @@ const buildChartLayout = () => {
     }
   })
 
-  chartRenderState.value = {
+  chartRenderState = {
     nodes: [...leftNodes, ...rightNodes],
     links,
   }
@@ -987,8 +1006,7 @@ const drawChart = () => {
     return
   }
 
-  buildChartLayout()
-  const { nodes, links } = chartRenderState.value
+  const { nodes, links } = chartRenderState
   const ctx = Taro.createCanvasContext('major-sankey-canvas')
 
   ctx.clearRect(0, 0, chartWidth.value, chartHeight.value)
@@ -1077,7 +1095,7 @@ const getTapPosition = (event) => {
 
 const handleChartTap = (event) => {
   const { x, y } = getTapPosition(event)
-  const tappedNode = chartRenderState.value.nodes.find((node) => (
+  const tappedNode = chartRenderState.nodes.find((node) => (
     x >= node.x - 8
     && x <= node.x + node.width + 8
     && y >= node.y - 8
@@ -1095,11 +1113,10 @@ const handleChartTap = (event) => {
       total: tappedNode.total,
       relatedCount: relatedLinks.length,
     }
-    drawChart()
     return
   }
 
-  const tappedLink = chartRenderState.value.links.find((link) => (
+  const tappedLink = chartRenderState.links.find((link) => (
     x >= link.bounds.minX
     && x <= link.bounds.maxX
     && y >= link.bounds.minY
@@ -1114,12 +1131,10 @@ const handleChartTap = (event) => {
       target: tappedLink.target,
       count: tappedLink.count,
     }
-    drawChart()
     return
   }
 
   selectedChartItem.value = null
-  drawChart()
 }
 
 const measureChartWidth = () => new Promise((resolve) => {
@@ -1128,46 +1143,63 @@ const measureChartWidth = () => new Promise((resolve) => {
   query.exec((result) => {
     const rect = result?.[0]
     if (rect?.width) {
-      chartWidth.value = Math.floor(rect.width)
-      resolve(chartWidth.value)
+      resolve(Math.floor(rect.width))
       return
     }
 
     const windowInfo = Taro.getWindowInfo()
-    chartWidth.value = Math.max(280, Math.floor((windowInfo.windowWidth || 375) - 56))
-    resolve(chartWidth.value)
+    resolve(Math.max(280, Math.floor((windowInfo.windowWidth || 375) - 56)))
   })
 })
 
-const refreshChart = async () => {
-  if (activeSection.value !== 'data' || currentFlowData.value.length === 0) {
+// Vue 更新后还需等待小程序视图层完成 canvas 的挂载和尺寸更新。
+const waitForLayout = async () => {
+  await nextTick()
+  await new Promise(resolve => Taro.nextTick(resolve))
+}
+
+const sectionConfigs = {
+  notice: [
+    { key: 'majorNotice', errorKey: 'notice', assign: (value) => { majorNotice.value = normalizeNoticeData(value) } },
+    { key: 'majorExplain', errorKey: 'explain', assign: (value) => { majorExplain.value = normalizeExplainData(value) } },
+  ],
+  major: [
+    { key: 'majorList', errorKey: 'majorList', assign: (value) => { majorList.value = normalizeMajorList(value) } },
+  ],
+  data: [
+    { key: 'majorData', errorKey: 'majorData', assign: (value) => { majorData.value = normalizeMajorData(value) } },
+  ],
+  qa: [
+    { key: 'majorQA', errorKey: 'majorQA', assign: (value) => { majorQA.value = normalizeMajorQA(value) } },
+  ],
+}
+
+const loadSectionData = async (section) => {
+  const configs = sectionConfigs[section]
+  if (!configs || sectionLoaded.value[section] || sectionLoading.value[section]) {
     return
   }
 
-  await nextTick()
-  await measureChartWidth()
-  drawChart()
-}
+  sectionLoading.value[section] = true
 
-const loadPageData = async () => {
-  pageLoading.value = true
+  const results = await Promise.allSettled(
+    configs.map((item) => {
+      if (configCache.has(item.key)) {
+        return Promise.resolve({ cached: true, value: configCache.get(item.key) })
+      }
+      return configAPI.getConfig(item.key)
+    })
+  )
 
-  const configs = [
-    { key: 'majorNotice', errorKey: 'notice', assign: (value) => { majorNotice.value = normalizeNoticeData(value) } },
-    { key: 'majorExplain', errorKey: 'explain', assign: (value) => { majorExplain.value = normalizeExplainData(value) } },
-    { key: 'majorList', errorKey: 'majorList', assign: (value) => { majorList.value = normalizeMajorList(value) } },
-    { key: 'majorData', errorKey: 'majorData', assign: (value) => { majorData.value = normalizeMajorData(value) } },
-    { key: 'majorQA', errorKey: 'majorQA', assign: (value) => { majorQA.value = normalizeMajorQA(value) } },
-  ]
-
-  const results = await Promise.allSettled(configs.map((item) => configAPI.getConfig(item.key)))
   let failedCount = 0
-
   results.forEach((result, index) => {
     const current = configs[index]
     if (result.status === 'fulfilled' && result.value) {
-      const parsed = parseConfigValue(result.value.value, null)
+      const parsed = result.value.cached
+        ? result.value.value
+        : parseConfigValue(result.value.value, null)
       if (parsed !== null) {
+        configCache.set(current.key, parsed)
         current.assign(parsed)
         sectionErrors.value[current.errorKey] = ''
         return
@@ -1178,39 +1210,45 @@ const loadPageData = async () => {
     sectionErrors.value[current.errorKey] = `${current.key} 配置加载失败`
   })
 
-  pageLoading.value = false
+  if (failedCount === 0) {
+    sectionLoaded.value[section] = true
+  }
 
-  if (failedCount > 0) {
+  sectionLoading.value[section] = false
+
+  if (failedCount > 0 && activeSection.value === section) {
     showToast('部分数据加载失败')
   }
 
-  if (majorQA.value.length > 0 && activeQuestionId.value === null) {
+  if (section === 'qa' && majorQA.value.length > 0 && activeQuestionId.value === null) {
     activeQuestionId.value = majorQA.value[0].id
   }
 
-  await refreshChart()
 }
 
-watch(activeSection, async (value) => {
-  if (value === 'data') {
-    await refreshChart()
-  }
-})
+watch(activeSection, loadSectionData, { immediate: true })
 
-watch(dataTab, async () => {
-  if (activeSection.value === 'data') {
-    await refreshChart()
-  }
+let chartReady = false
+watch([activeSection, dataTab, () => sectionLoaded.value.data], async ([section, , loaded], previous, onCleanup) => {
+  chartReady = false
+  if (section !== 'data' || !loaded || !currentFlowData.value.length) return
+
+  let active = true
+  onCleanup(() => { active = false })
+  await waitForLayout()
+  if (!active) return
+  const width = await measureChartWidth()
+  if (!active) return
+  chartWidth.value = width
+  buildChartLayout()
+  await waitForLayout()
+  if (!active) return
+  chartReady = true
+  drawChart()
 })
 
 watch(selectedChartItem, () => {
-  if (activeSection.value === 'data') {
-    drawChart()
-  }
-}, { deep: true })
-
-onMounted(async () => {
-  await loadPageData()
+  if (chartReady) drawChart()
 })
 
 Taro.useShareAppMessage(() => ({

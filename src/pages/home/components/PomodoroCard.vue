@@ -3,10 +3,12 @@
     <view class="flex justify-between items-center mb-2">
       <text class="text-fg font-medium">番茄钟</text>
       <view
-        class="w-7 h-7 rounded-full bg-surface border border-line flex items-center justify-center"
+        class="flex shrink-0 items-center gap-0.5 pl-1 py-1 text-sm text-brand active:opacity-60"
+        role="button"
         @tap="openRankingModal"
       >
-        <text class="i-lucide-trophy w-3.5 h-3.5 text-amber-500"></text>
+        <text class="i-lucide-trophy w-4 h-4"></text>
+        <text>排行榜</text>
       </view>
     </view>
 
@@ -89,82 +91,67 @@
       </view>
     </view>
 
-    <view
-      v-if="showRankingModal"
-      class="fixed inset-0 z-50 flex items-center justify-center px-5"
-      :catch-move="true"
-    >
-      <view class="absolute inset-0 bg-overlay" @tap="showRankingModal = false"></view>
+    <AppModal v-if="showRankingModal" title="专注排行榜" @close="showRankingModal = false">
       <view
-        class="relative bg-surface rounded-2xl w-full max-w-md shadow-2xl overflow-hidden"
-        @tap.stop=""
+        v-if="authStore.isLoggedIn"
+        class="px-4 py-2.5 bg-page border-b border-line flex items-center justify-center shrink-0"
       >
-        <view class="px-4 py-2 border-b border-line flex items-center justify-between shrink-0">
-          <text class="text-base font-semibold text-fg">专注排行榜</text>
-          <view class="w-7 h-7 flex items-center justify-center" @tap="showRankingModal = false">
-            <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-        </view>
-
-        <view
-          v-if="authStore.isLoggedIn"
-          class="px-4 py-2.5 bg-page border-b border-line flex items-center justify-center shrink-0"
-        >
-          <text class="text-sm text-fg-muted">我的累计完成</text>
-          <text class="text-sm font-semibold text-fg ml-2">{{ completedCount }} 次</text>
-        </view>
-
-        <view v-if="!authStore.isLoggedIn" class="flex flex-col items-center justify-center py-10 px-6">
-          <view class="i-lucide-timer-reset text-2xl text-fg-subtle mb-3"></view>
-          <text class="text-base text-fg">登录后查看排行榜与同步进度</text>
-          <text class="text-sm text-fg-muted mt-1">当前仍可使用本地番茄钟</text>
-        </view>
-
-        <view v-else-if="isLoadingRanking && ranking.length === 0" class="flex items-center justify-center py-10">
-          <text class="text-sm text-fg-muted">加载中...</text>
-        </view>
-
-        <view v-else-if="ranking.length === 0" class="flex flex-col items-center justify-center py-10 px-6">
-          <view class="i-lucide-award text-2xl text-fg-subtle mb-3"></view>
-          <text class="text-base text-fg">还没有排行数据</text>
-          <text class="text-sm text-fg-muted mt-1">完成一个番茄后会自动同步</text>
-        </view>
-
-        <scroll-view v-else :scroll-y="true" style="max-height: 52vh;">
-          <view class="px-4 py-2 border-b border-line bg-page grid grid-cols-[44px_1fr_84px] gap-3 text-xs text-fg-muted font-medium">
-            <text></text>
-            <text>昵称</text>
-            <text class="text-right whitespace-nowrap">专注次数</text>
-          </view>
-          <view class="divide-y divide-line">
-            <view
-              v-for="(item, index) in ranking"
-              :key="`${item.nickname || 'rank'}-${index}`"
-              class="px-4 py-2 grid grid-cols-[44px_1fr_84px] gap-3 items-center bg-surface"
-            >
-              <view class="flex items-center">
-                <view
-                  class="w-7 h-7 rounded-md flex items-center justify-center text-xs font-semibold shrink-0"
-                  :class="getRankBadgeClass(index)"
-                >
-                  {{ index + 1 }}
-                </view>
-              </view>
-              <view class="min-w-0">
-                <text class="block text-sm font-medium text-fg truncate">番茄{{ item.nickname }}</text>
-              </view>
-              <text class="text-sm font-semibold text-fg text-right tabular-nums">{{ item.pomodoro_count }}</text>
-            </view>
-          </view>
-        </scroll-view>
+        <text class="text-sm text-fg-muted">我的累计完成</text>
+        <text class="text-sm font-semibold text-fg ml-2">{{ completedCount }} 次</text>
       </view>
-    </view>
+
+      <view v-if="!authStore.isLoggedIn" class="flex flex-col items-center justify-center py-10 px-6">
+        <view class="i-lucide-timer-reset text-2xl text-fg-subtle mb-3"></view>
+        <text class="text-base text-fg">登录后查看排行榜与同步进度</text>
+        <text class="text-sm text-fg-muted mt-1">当前仍可使用本地番茄钟</text>
+      </view>
+
+      <view v-else-if="isLoadingRanking && ranking.length === 0" class="flex items-center justify-center py-10">
+        <text class="text-sm text-fg-muted">加载中...</text>
+      </view>
+
+      <view v-else-if="ranking.length === 0" class="flex flex-col items-center justify-center py-10 px-6">
+        <view class="i-lucide-award text-2xl text-fg-subtle mb-3"></view>
+        <text class="text-base text-fg">还没有排行数据</text>
+        <text class="text-sm text-fg-muted mt-1">完成一个番茄后会自动同步</text>
+      </view>
+
+      <scroll-view v-else :scroll-y="true" style="max-height: 52vh;">
+        <view class="px-4 py-2 border-b border-line bg-page grid grid-cols-[44px_1fr_84px] gap-3 text-xs text-fg-muted font-medium">
+          <text></text>
+          <text>昵称</text>
+          <text class="text-right whitespace-nowrap">专注次数</text>
+        </view>
+        <view class="divide-y divide-line">
+          <view
+            v-for="(item, index) in ranking"
+            :key="`${item.nickname || 'rank'}-${index}`"
+            class="px-4 py-2 grid grid-cols-[44px_1fr_84px] gap-3 items-center bg-surface"
+          >
+            <view class="flex items-center">
+              <view
+                class="w-7 h-7 rounded-md flex items-center justify-center text-xs font-semibold shrink-0"
+                :class="getRankBadgeClass(index)"
+              >
+                {{ index + 1 }}
+              </view>
+            </view>
+            <view class="min-w-0">
+              <text class="block text-sm font-medium text-fg truncate">番茄{{ item.nickname }}</text>
+            </view>
+            <text class="text-sm font-semibold text-fg text-right tabular-nums">{{ item.pomodoro_count }}</text>
+          </view>
+        </view>
+      </scroll-view>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../../components/AppModal.vue'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../../utils/modal'
 import { pomodoroAPI } from '../../../api'
 import { useAuthStore } from '../../../stores/auth'
 
@@ -367,8 +354,6 @@ const startTimer = () => {
     const nextRemaining = syncRemainingFromTimestamp()
     if (nextRemaining <= 0) {
       void handleSessionCompletion()
-    } else {
-      persistState()
     }
   }, 1000)
 }
@@ -478,11 +463,11 @@ const switchMode = async (nextMode) => {
 
   const hasProgress = remainingSeconds.value !== currentPreset.value.duration
   if (hasProgress) {
-    const result = await Taro.showModal({
+    const result = await showNativeModal({
       title: '切换状态',
       content: '切换后会清除当前计时，确定继续吗？',
       confirmText: '切换',
-      confirmColor: '#ef4444'
+      destructive: true
     })
 
     if (!result.confirm) {
@@ -527,11 +512,11 @@ const resetTimer = () => {
 }
 
 const confirmResetTimer = async () => {
-  const result = await Taro.showModal({
+  const result = await showNativeModal({
     title: '重置番茄钟',
     content: '确定要重置当前计时吗？',
     confirmText: '重置',
-    confirmColor: '#ef4444'
+    destructive: true
   })
 
   if (!result.confirm) {

@@ -1,33 +1,12 @@
 <template>
-  <view class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4" :catch-move="true" @tap="handleOverlayClick">
-    <view
-      class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden"
-      @tap.stop
-      style="animation: modal-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
-    >
-      <!-- 头部 -->
-      <view class="flex items-center justify-between px-4 py-3 border-b border-line bg-surface shrink-0">
-        <text class="font-bold text-fg text-base">课程详情</text>
-
-        <view class="flex items-center gap-1.5 shrink-0">
-          <!-- 复制按钮 -->
-          <view
-            @tap="copyInfo"
-            class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line transition-colors cursor-pointer text-xs text-fg-muted"
-          >
-            <text class="i-lucide-copy text-sm"></text>
-            <text>复制</text>
-          </view>
-          <!-- 关闭按钮 -->
-          <view
-            @tap="$emit('close')"
-            class="w-8 h-8 flex items-center justify-center rounded-lg active:bg-surface-muted transition-colors cursor-pointer text-fg-muted"
-          >
-            <text class="i-lucide-x text-lg"></text>
-          </view>
-        </view>
+  <AppModal title="课程详情" @close="$emit('close')">
+    <template #actions>
+      <view class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line text-xs text-fg-muted" @tap="copyInfo">
+        <text class="i-lucide-copy w-3.5 h-3.5"></text>
+        <text>复制</text>
       </view>
-
+    </template>
+    <template #default>
       <!-- 多课程横向切换胶囊（仅在多门课程时展示） -->
       <view
         v-if="course.hasMultipleCourses"
@@ -181,37 +160,35 @@
           </view>
         </view>
       </scroll-view>
-
-      <!-- 底部操作按钮 -->
-      <view class="shrink-0 px-4 pb-4 pt-2 border-t border-line">
-        <view class="flex gap-2">
-          <view
-            @tap="handleAddNew"
-            class="flex-1 bg-surface-muted text-fg text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            新增
-          </view>
-          <view
-            @tap="handleEdit"
-            class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
-          >
-            编辑
-          </view>
-          <view
-            @tap="handleDelete"
-            class="flex-1 bg-danger-soft text-danger text-center py-3 rounded-lg active:bg-danger-soft transition-colors"
-          >
-            删除
-          </view>
-        </view>
+    </template>
+    <template #footer>
+      <view
+        @tap="handleAddNew"
+        class="flex-1 bg-surface-muted text-fg text-center py-3 rounded-lg active:bg-line transition-colors"
+      >
+        新增
       </view>
-    </view>
-  </view>
+      <view
+        @tap="handleEdit"
+        class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
+      >
+        编辑
+      </view>
+      <view
+        @tap="handleDelete"
+        class="flex-1 bg-danger-soft text-danger text-center py-3 rounded-lg active:bg-danger-soft transition-colors"
+      >
+        删除
+      </view>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
+import AppModal from '../../../components/AppModal.vue'
 import { computed, ref } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../../utils/modal'
 import { useScheduleStore } from '../../../stores/schedule'
 
 const props = defineProps({
@@ -268,11 +245,6 @@ const courseTabs = computed(() => {
     }
   })
 })
-
-// 处理遮罩点击
-const handleOverlayClick = () => {
-  emit('close')
-}
 
 // 切换至上一门课程
 const goToPreviousCourse = () => {
@@ -394,8 +366,9 @@ const handleAddNew = () => {
 
 // 处理删除课程
 const handleDelete = () => {
-  Taro.showModal({
+  showNativeModal({
     title: '确认删除',
+    destructive: true,
     content: `确定要删除课程"${currentCourse.value.course}"吗？`,
     success: (res) => {
       if (res.confirm) {
@@ -413,16 +386,3 @@ const handleDelete = () => {
   })
 }
 </script>
-
-<style scoped>
-@keyframes modal-enter {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-</style>

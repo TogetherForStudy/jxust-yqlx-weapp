@@ -1,14 +1,16 @@
 import { defineStore } from 'pinia'
 import { notificationAPI } from '../api'
 
+const HOME_NOTIFICATION_LIMIT = 6
+
 export const useNotificationStore = defineStore('notifications', {
   state: () => ({
     // 通知相关状态
     notifications: [],
-    notificationDetail: null,
+    notificationsLoadedAt: 0,
+    homeRequestId: 0,
     categories: [],
     isLoading: false,
-    loadingCount: 0,
 
     // 通知分页状态
     notificationCurrentPage: 1,
@@ -24,19 +26,11 @@ export const useNotificationStore = defineStore('notifications', {
   },
 
   actions: {
-    beginLoading() {
-      this.loadingCount += 1
-      this.isLoading = true
-    },
-
-    endLoading() {
-      this.loadingCount = Math.max(0, this.loadingCount - 1)
-      this.isLoading = this.loadingCount > 0
-    },
-
     // 获取通知列表
-    async fetchNotifications(params = {}) {
-      this.beginLoading()
+    async fetchNotifications(params = {}, options = {}) {
+      const requestId = ++this.homeRequestId
+      const { silent = false } = options
+      this.isLoading = !silent
       try {
         const defaultParams = {
           page: this.notificationCurrentPage,
@@ -45,10 +39,11 @@ export const useNotificationStore = defineStore('notifications', {
           ...params
         }
 
-        const result = await notificationAPI.getNotifications(defaultParams)
+        const result = await notificationAPI.getNotifications(defaultParams, { silent })
+        if (requestId !== this.homeRequestId) return result
 
         if (params.page === 1 || !params.page) {
-          this.notifications = result.data || []
+          this.notifications = (result.data || []).slice(0, HOME_NOTIFICATION_LIMIT)
         } else {
           this.notifications.push(...(result.data || []))
         }
@@ -56,28 +51,21 @@ export const useNotificationStore = defineStore('notifications', {
         this.notificationTotalCount = result.total || 0
         this.notificationTotalPages = Math.ceil(this.notificationTotalCount / (params.size || 10))
         this.notificationCurrentPage = params.page || 1
+        this.notificationsLoadedAt = Date.now()
         return result
       } catch (error) {
         console.error('获取信息列表失败:', error)
         throw error
       } finally {
-        this.endLoading()
+        if (requestId === this.homeRequestId) this.isLoading = false
       }
     },
 
-    // 获取通知详情
-    async fetchNotificationDetail(id) {
-      this.beginLoading()
-      try {
-        const result = await notificationAPI.getNotificationDetail(id)
-        this.notificationDetail = result
-        return result
-      } catch (error) {
-        console.error('获取信息详情失败:', error)
-        throw error
-      } finally {
-        this.endLoading()
-      }
+    setHomeNotifications(notifications = []) {
+      this.homeRequestId++
+      this.isLoading = false
+      this.notifications = notifications.slice(0, HOME_NOTIFICATION_LIMIT)
+      this.notificationsLoadedAt = Date.now()
     },
 
     // 获取通知分类
@@ -95,7 +83,8 @@ export const useNotificationStore = defineStore('notifications', {
     // 重置状态
     resetState() {
       this.notifications = []
-      this.notificationDetail = null
+      this.notificationsLoadedAt = 0
+      this.homeRequestId++
       this.categories = []
 
       // 重置通知分页状态
@@ -104,7 +93,6 @@ export const useNotificationStore = defineStore('notifications', {
       this.notificationTotalCount = 0
 
       this.isLoading = false
-      this.loadingCount = 0
     }
   }
 })

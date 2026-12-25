@@ -3,11 +3,14 @@
     <view class="flex items-center justify-between mb-2">
       <text class="text-fg font-medium">{{ periodTitles[period] }}</text>
       <view
-        class="flex items-center justify-center text-fg-muted p-1"
+        v-if="authStore.isLoggedIn"
+        class="flex shrink-0 items-center gap-0.5 pl-1 py-1 text-sm text-brand active:opacity-60"
+        role="button"
         aria-label="美食记录"
         @tap="openHistory"
       >
         <text class="i-lucide-history w-4 h-4"></text>
+        <text>历史</text>
       </view>
     </view>
     <view class="bg-surface rounded-xl shadow-sm p-3">
@@ -33,6 +36,7 @@
           </view>
         </view>
       </view>
+      <MealTip v-if="meal" :meal-id="meal.id" />
       <view v-if="errorText" class="mt-3 text-sm text-center text-fg-muted">{{ errorText }}</view>
 
       <view v-if="meal" class="mt-3 flex items-center justify-center gap-1.5 py-2.5 bg-surface-muted rounded-lg text-sm text-fg-muted">
@@ -57,6 +61,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { mealAPI } from '../../../api'
+import MealTip from '../../../components/MealTip.vue'
 import { useAuthStore } from '../../../stores/auth'
 
 const authStore = useAuthStore()
@@ -71,6 +76,7 @@ const errorText = ref('')
 let refreshTimer
 let requestVersion = 0
 let visible = true
+let nextRefreshAt = 0
 
 const buttonEnabled = computed(() => !loading.value && (!status.value || !!campus.value))
 
@@ -79,8 +85,35 @@ const buttonLabel = computed(() => {
   if (loading.value) return loading.value
   if (!status.value) return '重新加载'
   if (!campus.value) return '先选一个校区'
-  return '随机推荐一道 · 每餐一次'
+  return '随机推荐 · 每餐一次'
 })
+
+function getBeijingNow() {
+  return new Date(Date.now() + 8 * 3600000)
+}
+
+function resolvePeriod(beijing) {
+  const hour = beijing.getUTCHours()
+  return hour < 6 || hour >= 21 ? '夜宵' : hour < 16 ? '午餐' : '晚餐'
+}
+
+function getNextPeriodDelay(beijing) {
+  const hour = beijing.getUTCHours()
+  const nextHour = [6, 16, 21, 30].find(start => start > hour)
+  const nextPeriod = new Date(beijing)
+  nextPeriod.setUTCHours(nextHour, 0, 0, 0)
+  return Math.max(100, nextPeriod.getTime() - beijing.getTime())
+}
+
+function scheduleRefresh(delay) {
+  clearTimeout(refreshTimer)
+  nextRefreshAt = Date.now() + delay
+  if (!visible) return
+  refreshTimer = setTimeout(() => {
+    nextRefreshAt = 0
+    refreshPeriod()
+  }, delay)
+}
 
 function restoreCampus(userId, previousUserId) {
   // 游客在首页先选校区，再跳转登录时沿用本次选择。
@@ -128,23 +161,26 @@ function draw() {
 }
 
 function refreshPeriod() {
-  if (!visible || loading.value) return
+  if (!visible) return
   clearTimeout(refreshTimer)
-  const beijing = new Date(Date.now() + 8 * 3600000)
-  const hour = beijing.getUTCHours()
-  period.value = hour < 6 || hour >= 21 ? '夜宵' : hour < 16 ? '午餐' : '晚餐'
-  if (authStore.isLoggedIn) {
-    requestStatus(false)
-    return
+  const beijing = getBeijingNow()
+  const currentPeriod = resolvePeriod(beijing)
+  if (currentPeriod !== period.value) {
+    period.value = currentPeriod
+    requestVersion++
+    loading.value = ''
+    status.value = null
+    errorText.value = ''
   }
-  const now = beijing.getTime()
-  const nextHour = [6, 16, 21, 30].find(start => start > hour)
-  refreshTimer = setTimeout(refreshPeriod, beijing.setUTCHours(nextHour, 0, 0, 0) - now)
+  if (loading.value) return
+  if (authStore.isLoggedIn) requestStatus(false)
+  else scheduleRefresh(getNextPeriodDelay(beijing))
 }
 
 async function requestStatus(isDraw) {
   const version = ++requestVersion
   clearTimeout(refreshTimer)
+  nextRefreshAt = 0
   loading.value = isDraw ? '正在推荐…' : '加载中…'
   errorText.value = ''
   try {
@@ -152,16 +188,19 @@ async function requestStatus(isDraw) {
     if (version !== requestVersion) return
     status.value = result
     period.value = result.period
-    if (visible) refreshTimer = setTimeout(refreshPeriod, Math.max(100, result.refresh_after_ms))
+    const refreshAfterMs = Number(result.refresh_after_ms)
+    scheduleRefresh(Number.isFinite(refreshAfterMs) && refreshAfterMs > 0
+      ? Math.max(100, refreshAfterMs)
+      : getNextPeriodDelay(getBeijingNow()))
   } catch (error) {
     if (version !== requestVersion) return
     if (isDraw && error.businessStatusCode === 10004) {
-      errorText.value = '这个校区暂时没有可选菜品'
+      errorText.value = '这个校区暂时没有可推荐的菜品或店铺'
     } else {
       status.value = null
       errorText.value = '暂时无法获取本餐结果，请重试'
     }
-    if (visible) refreshTimer = setTimeout(refreshPeriod, 60000)
+    scheduleRefresh(60000)
   } finally {
     if (version === requestVersion) loading.value = ''
   }
@@ -172,13 +211,23 @@ watch(() => authStore.userId, (userId, previousUserId) => {
   loading.value = ''
   status.value = null
   errorText.value = ''
+  clearTimeout(refreshTimer)
+  nextRefreshAt = 0
   restoreCampus(userId, previousUserId)
   refreshPeriod()
 }, { immediate: true })
 
 Taro.useDidShow(() => {
   visible = true
-  refreshPeriod()
+  const beijing = getBeijingNow()
+  const currentPeriod = resolvePeriod(beijing)
+  if (currentPeriod !== period.value || !authStore.isLoggedIn) {
+    refreshPeriod()
+    return
+  }
+  const remainingDelay = nextRefreshAt - Date.now()
+  if (remainingDelay <= 0) refreshPeriod()
+  else scheduleRefresh(remainingDelay)
 })
 
 Taro.useDidHide(() => {

@@ -229,7 +229,7 @@ const hashCode = (value) => {
   return hash
 }
 
-// 按周划分并预计算缓存课程单元格映射（包含颜色与文案，消灭模板运行时反复计算）
+// 按周划分并预计算缓存课程单元格映射（先统一排序一次，再按周分发，消灭 20 周重复 localeCompare 开销）
 const cellMapByWeek = computed(() => {
   const byWeek = {}
   const count = Math.max(1, Number(props.maxWeeks) || 20)
@@ -238,7 +238,17 @@ const cellMapByWeek = computed(() => {
     byWeek[w] = {}
   }
 
-  props.offerings.forEach((item) => {
+  const sortedOfferings = [...props.offerings].sort((a, b) => {
+    const course = String(a?.course_name || '').localeCompare(String(b?.course_name || ''), 'zh')
+    if (course !== 0) return course
+    const campus = String(a?.campus || '').localeCompare(String(b?.campus || ''), 'zh')
+    if (campus !== 0) return campus
+    const teacher = String(a?.teacher_text || '').localeCompare(String(b?.teacher_text || ''), 'zh')
+    if (teacher !== 0) return teacher
+    return String(a?.classroom_name || '').localeCompare(String(b?.classroom_name || ''), 'zh')
+  })
+
+  sortedOfferings.forEach((item) => {
     const weekday = Number(item?.weekday) || 0
     const period = Number(item?.period) || 0
     if (!weekday || !period) return
@@ -255,15 +265,6 @@ const cellMapByWeek = computed(() => {
   for (let w = 1; w <= count; w += 1) {
     Object.keys(byWeek[w]).forEach((key) => {
       const items = byWeek[w][key]
-      items.sort((a, b) => {
-        const course = String(a.course_name || '').localeCompare(String(b.course_name || ''), 'zh')
-        if (course !== 0) return course
-        const campus = String(a.campus || '').localeCompare(String(b.campus || ''), 'zh')
-        if (campus !== 0) return campus
-        const teacher = String(a.teacher_text || '').localeCompare(String(b.teacher_text || ''), 'zh')
-        if (teacher !== 0) return teacher
-        return String(a.classroom_name || '').localeCompare(String(b.classroom_name || ''), 'zh')
-      })
       const [weekdayStr, periodStr] = key.split('-')
       const weekday = Number(weekdayStr)
       const period = Number(periodStr)

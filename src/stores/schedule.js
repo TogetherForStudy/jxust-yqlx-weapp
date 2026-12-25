@@ -5,12 +5,17 @@ import { BIZ_STATUS_CODES, COURSE_COLORS } from '../utils/constants'
 import { courseTableCache } from '../utils/courseTableCache'
 import { semesterCache } from '../utils/semesterCache'
 
+const COURSE_CHECK_INTERVAL = 3 * 60 * 1000
+
 export const useScheduleStore = defineStore('schedule', {
   state: () => ({
     courseData: {},
     currentWeek: 1,
     semester: '',
     isLoading: false,
+    lastCheckedAt: 0,
+    courseVersion: null,
+    pendingLoad: null,
     // 当前学期是否存在用户编辑过的个人课表
     hasPersonalSchedule: false,
     // 学期开始时间（默认值，实际会从 API 获取）
@@ -119,42 +124,43 @@ export const useScheduleStore = defineStore('schedule', {
   },
 
   actions: {
-    /**
-     * 初始化课表数据（统一加载入口）
-     * @param {boolean} forceRefresh - 是否强制刷新
-     * @returns {Promise<void>}
-     */
+    invalidateCourseTable() {
+      this.pendingLoad = null
+      this.lastCheckedAt = 0
+      this.courseVersion = null
+      this.isLoading = false
+      this.courseData = {}
+      this.courseColors.clear()
+      this.hasPersonalSchedule = false
+    },
+
+    // 首页和课表页共用一次版本检查。离线回退不延长有效期。
     async initialize(forceRefresh = false) {
-      try {
-        this.isLoading = true
-
-        // 1. 获取学期配置
-        await this.fetchSemesterConfig(forceRefresh)
-
-        // 2. 检查学期是否变更
-        if (!this.hasChanged) {
-          this.hasChanged = this.checkSemesterChange()
-        }
-
-        // 3. 记录学期变更状态（不预写 storage，等用户确认后再持久化）
-        if (this.hasChanged && this.semesterConfig?.current) {
-          this.newSemester = this.semesterConfig.current
-        } else {
-          this.newSemester = ''
-          // 无变更时，同步已确认的当前学期标记
-          if (this.semesterConfig?.current) {
-            semesterCache.saveLastKnownCurrent(this.semesterConfig.current)
-          }
-        }
-
-        // 4. 如果已有学期信息，加载课表
-        if (this.semester) {
-          await this.fetchCourseTable(this.semester, forceRefresh)
-        }
-
+      const auth = useAuthStore()
+      if (!auth.isLoggedIn || !auth.userClass) return
+      const age = Date.now() - this.lastCheckedAt
+      if (!forceRefresh && age >= 0 && age < COURSE_CHECK_INTERVAL && Object.keys(this.courseData).length) {
         return { newSemester: this.semesterConfig?.current }
-      } finally {
-        this.isLoading = false
+      }
+      await this.fetchCourseTable(this.semester, forceRefresh, true)
+      return { newSemester: this.semesterConfig?.current }
+    },
+
+    async prepareSemester(forceRefresh) {
+      if (!forceRefresh && this.semester && this.semesterConfig && !semesterCache.shouldUpdate()) return
+      await this.fetchSemesterConfig(forceRefresh)
+
+      if (!this.hasChanged) {
+        this.hasChanged = this.checkSemesterChange()
+      }
+
+      if (this.hasChanged && this.semesterConfig?.current) {
+        this.newSemester = this.semesterConfig.current
+      } else {
+        this.newSemester = ''
+        if (this.semesterConfig?.current) {
+          semesterCache.saveLastKnownCurrent(this.semesterConfig.current)
+        }
       }
     },
 
@@ -200,7 +206,7 @@ export const useScheduleStore = defineStore('schedule', {
         }
 
         // 从API获取学期配置
-        const response = await configAPI.getConfig('semesters')
+        const response = await configAPI.getConfig('semesters', { silent: !forceRefresh && !!this.semesterConfig })
 
         // 验证响应数据结构
         if (response?.value) {
@@ -260,7 +266,9 @@ export const useScheduleStore = defineStore('schedule', {
 
       // 获取用户手动选择的学期，如果没有则使用配置中的 current
       const userSelected = semesterCache.getUserSelectedSemester()
-      const targetSemesterId = userSelected || this.semesterConfig.current
+      const targetSemesterId = this.semesterConfig.semesters?.some(item => item.id === userSelected)
+        ? userSelected
+        : this.semesterConfig.current
 
       this.updateSemesterInfo(targetSemesterId, true)
     },
@@ -314,30 +322,12 @@ export const useScheduleStore = defineStore('schedule', {
         throw new Error('学期不存在')
       }
 
-      // 保存旧状态，用于失败回滚
-      const prevSemester = this.semester
-      const prevSemesterInfo = this.currentSemesterInfo
-      const prevMaxWeeks = this.maxWeeks
-      const prevStartDate = this.semesterStartDate
-      const prevCurrentWeek = this.currentWeek
-
-      // 更新学期信息并计算当前周数
+      // 拉取成功后再切换，失败时仍显示原学期的周次和课程。
+      const result = await this.fetchCourseTable(semesterId, true)
+      if (!result) return false
       this.updateSemesterInfo(semesterId, true)
-
-      try {
-        courseTableCache.clearCache(semesterId)
-        await this.fetchCourseTable(semesterId, true)
-        // 成功后才持久化用户选择，避免失败时 storage 残留错误学期
-        semesterCache.saveUserSelectedSemester(semesterId)
-      } catch (error) {
-        // 请求失败，回滚 Pinia 状态
-        this.semester = prevSemester
-        this.currentSemesterInfo = prevSemesterInfo
-        this.maxWeeks = prevMaxWeeks
-        this.semesterStartDate = prevStartDate
-        this.currentWeek = prevCurrentWeek
-        throw error
-      }
+      semesterCache.saveUserSelectedSemester(semesterId)
+      return true
     },
 
     /**
@@ -473,33 +463,73 @@ export const useScheduleStore = defineStore('schedule', {
      * @param {boolean} forceRefresh - 是否强制刷新，忽略缓存
      * @returns {Promise} 返回课表数据
      */
-    async fetchCourseTable(semester = this.semester, forceRefresh = false) {
+    async fetchCourseTable(semester = this.semester, forceRefresh = false, prepareSemester = false) {
+      if (this.pendingLoad && !forceRefresh) return this.pendingLoad
+
+      const auth = useAuthStore()
+      const userId = auth.userId
+      const classId = auth.userClass
+      const isCurrent = () => this.pendingLoad === task && auth.userId === userId && auth.userClass === classId
+      const task = Promise.resolve().then(async () => {
+        if (!isCurrent()) return
+        if (prepareSemester) {
+          await this.prepareSemester(forceRefresh)
+          if (!isCurrent()) return
+          semester = this.semester
+        }
+        if (!semester) return
+        return this.requestCourseTable(semester, forceRefresh, isCurrent)
+      })
+      this.pendingLoad = task
+      this.isLoading = forceRefresh || !Object.keys(this.courseData).length
+      this.lastCheckedAt = 0
       try {
-        this.isLoading = true
+        return await task
+      } finally {
+        if (this.pendingLoad === task) {
+          this.pendingLoad = null
+          this.isLoading = false
+        }
+      }
+    },
 
-        const authStore = useAuthStore()
-        const currentClassId = authStore.userClass
-
-        const canUseCache = !forceRefresh && currentClassId && courseTableCache.isCacheValid(semester, currentClassId)
-        if (!canUseCache) courseTableCache.clearCache(semester)
-        const source = canUseCache ? courseTableCache.getCachedSource(semester) : null
-        const lastModified = source === null ? null : courseTableCache.getCachedTimestamp(semester)
-        let result = await courseTableAPI.getCourseTable({ semester, last_modified: lastModified })
+    async requestCourseTable(semester, forceRefresh, isCurrent) {
+      const authStore = useAuthStore()
+      const currentClassId = authStore.userClass
+      let cache = null
+      if (!forceRefresh) {
+        if (semester === this.semester && this.courseVersion && Object.keys(this.courseData).length) {
+          cache = { data: this.courseData, timestamp: this.courseVersion, personal: this.hasPersonalSchedule }
+        } else {
+          cache = courseTableCache.readCourseTable(semester, currentClassId)
+        }
+      }
+      if (semester === this.semester) this.courseVersion = null
+      try {
+        const lastModified = cache && cache.personal !== null ? cache.timestamp : null
+        const options = { silent: !!cache }
+        let result = await courseTableAPI.getCourseTable({ semester, last_modified: lastModified }, options)
+        if (!isCurrent()) return
 
         // 同一秒内个人课表和班级课表的版本可能相同，旧服务也可能在时间戳回退时返回无变化。
-        let cachedData = null
-        if (!result.has_changes) {
-          if (lastModified !== null && result.last_modified === lastModified &&
-              result.has_personal_schedule === source && result.class_id === currentClassId) {
-            cachedData = courseTableCache.getCachedData(semester)
-          }
-          if (!cachedData) {
-            courseTableCache.clearCache(semester)
-            result = await courseTableAPI.getCourseTable({ semester })
-          }
+        const matchesCache = lastModified !== null && result.last_modified === lastModified &&
+          result.has_personal_schedule === cache.personal && result.class_id === currentClassId
+        if (!result.has_changes && !matchesCache) {
+          cache = null
+          courseTableCache.clearCache(semester)
+          result = await courseTableAPI.getCourseTable({ semester })
+          if (!isCurrent()) return
         }
 
-        this.courseData = cachedData || result.course_data || {}
+        if (result.class_id && result.class_id !== currentClassId) {
+          authStore.setBoundClass(result.class_id)
+        }
+        const data = result.has_changes ? result.course_data : cache?.data
+        if (data !== this.courseData) {
+          this.courseData = data || {}
+          this.assignCourseColors()
+        }
+        this.courseVersion = result.last_modified
         this.semester = result.semester || semester || this.semester
         this.hasPersonalSchedule = result.has_personal_schedule === true
         if (result.has_changes) {
@@ -512,32 +542,34 @@ export const useScheduleStore = defineStore('schedule', {
           )
         }
 
-        this.assignCourseColors()
+        this.lastCheckedAt = Date.now()
         return result
       } catch (error) {
+        if (!isCurrent()) return
         if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND) {
           console.warn('该学期暂无课表:', semester)
-        } else {
-          console.error('获取课程表失败:', error)
+          courseTableCache.clearCache(semester)
+          if (this.semester === semester) this.invalidateCourseTable()
+          throw error
         }
 
-        const cachedData = courseTableCache.getCachedData(semester)
-        if (cachedData) {
-          this.courseData = cachedData
-          this.hasPersonalSchedule = courseTableCache.getCachedSource(semester) === true
+        if (cache) {
+          if (cache.data !== this.courseData) {
+            this.courseData = cache.data
+            this.assignCourseColors()
+          }
+          this.courseVersion = cache.personal === null ? null : cache.timestamp
+          this.hasPersonalSchedule = cache.personal === true
           this.semester = semester || this.semester
-          this.assignCourseColors()
           // 不抛出错误，使用缓存数据
           return {
-            course_data: cachedData,
+            course_data: cache.data,
             semester: semester,
             from_cache: true
           }
         }
 
         throw error
-      } finally {
-        this.isLoading = false
       }
     },
 
@@ -562,32 +594,26 @@ export const useScheduleStore = defineStore('schedule', {
      * @param {string} classId - 班级ID
      */
     async updateClass(classId) {
-      // 调用后端 API 更新班级绑定
+      const auth = useAuthStore()
+      const userId = auth.userId
       await courseTableAPI.updateClass({ class_id: classId })
-
-      // 切换班级后，清除所有缓存（因为班级变了）
-      courseTableCache.clearAllCache()
-      this.hasPersonalSchedule = false
-
-      // 确保 semester 与配置中的当前学期保持一致
-      if (!this.semester) {
-        // 优先从已加载的 semesterConfig 中取
-        if (this.semesterConfig?.current) {
-          this.initializeSemester()
-        } else {
-          // 如果配置也没有，主动获取一次
-          await this.fetchSemesterConfig(true)
-        }
+      if (auth.userId !== userId) return
+      if (auth.userClass === classId) {
+        this.invalidateCourseTable()
+        courseTableCache.clearAllCache()
+      } else {
+        auth.setBoundClass(classId)
       }
+    },
 
-      // 尝试刷新课程表，但不阻断绑定流程
-      try {
-        if (this.semester) {
-          await this.fetchCourseTable(this.semester, true)
-        }
-      } catch (error) {
-        console.warn('绑定班级成功，刷新课表失败', error)
-      }
+    async resetPersonalSchedule() {
+      const semester = this.semester
+      const auth = useAuthStore()
+      const userId = auth.userId
+      await courseTableAPI.deleteSchedule(semester)
+      if (userId !== auth.userId) return
+      courseTableCache.clearCache(semester)
+      if (semester === this.semester) this.invalidateCourseTable()
     },
 
     // 设置当前周
@@ -610,6 +636,10 @@ export const useScheduleStore = defineStore('schedule', {
      * @param {object} originalCourse - 原始课程数据（编辑和删除时需要）
      */
     async editCourseCell(semester, index, courseData, operationType = 'add', originalCourse = null) {
+      const auth = useAuthStore()
+      const userId = auth.userId
+      const classId = auth.userClass
+      const targetSemester = semester || this.semester
       try {
         // 获取当前格子的所有课程数据
         const currentCourses = this.courseData[index.toString()] || []
@@ -636,16 +666,17 @@ export const useScheduleStore = defineStore('schedule', {
         }
 
         await courseTableAPI.editCourseCell({
-          semester: semester || this.semester,
+          semester: targetSemester,
           index: index.toString(),
           value: updatedCourses
         })
 
         // 编辑后清除缓存，确保下次获取最新数据
-        courseTableCache.clearCache(semester || this.semester)
+        if (auth.userId !== userId || auth.userClass !== classId) return
+        courseTableCache.clearCache(targetSemester)
 
         // 强制刷新课程表数据
-        await this.fetchCourseTable(semester, true)
+        if (this.semester === targetSemester) await this.fetchCourseTable(targetSemester, true)
       } catch (error) {
         console.error('编辑课程格子失败:', error)
         throw error

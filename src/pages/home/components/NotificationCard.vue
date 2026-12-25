@@ -69,7 +69,7 @@
 </template>
 
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { computed, onBeforeUnmount, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { useNotificationStore } from '../../../stores/notifications'
 import { useAuthStore } from '../../../stores/auth'
@@ -78,35 +78,63 @@ import { formatDateTime } from '../../../utils/time'
 const notificationStore = useNotificationStore()
 const authStore = useAuthStore()
 
+let cardVisible = false
+let pendingRequest = null
+let backgroundedAt = 0
+
 // 计算属性
 const notifications = computed(() => {
   return notificationStore.notifications.slice(0, 6)
 })
 
-// 页面初始化
-onMounted(async () => {
-  if (authStore.isLoggedIn && notificationStore.notifications.length === 0) {
-    await loadNotifications()
-  }
-})
-
 // 加载通知
-const loadNotifications = async () => {
-  // 未登录时不发起请求
-  if (!authStore.isLoggedIn) {
-    return
-  }
-
+const loadNotifications = async ({ background = false } = {}) => {
+  if (!authStore.isLoggedIn || pendingRequest) return
+  const task = notificationStore.fetchNotifications({
+    page: 1,
+    size: 6,
+    status: 3
+  }, { silent: background })
+  pendingRequest = task
   try {
-    await notificationStore.fetchNotifications({
-      page: 1,
-      size: 10,
-      status: 3 // 只获取已发布的通知
-    })
+    await task
   } catch (error) {
     console.error('加载信息失败:', error)
+  } finally {
+    if (pendingRequest === task) pendingRequest = null
   }
 }
+
+const activateCard = async () => {
+  cardVisible = true
+  if (!authStore.isLoggedIn) return
+  const loadedAt = notificationStore.notificationsLoadedAt
+  const refresh = backgroundedAt > loadedAt
+  backgroundedAt = 0
+  if (!loadedAt) {
+    await loadNotifications()
+  } else if (refresh) {
+    await loadNotifications({ background: true })
+  }
+}
+
+const deactivateCard = () => {
+  cardVisible = false
+}
+
+const handleAppHide = () => {
+  backgroundedAt = Date.now()
+}
+
+const handleAppShow = () => {
+  if (cardVisible && backgroundedAt) activateCard()
+}
+
+onMounted(() => {
+  Taro.onAppHide(handleAppHide)
+  Taro.onAppShow(handleAppShow)
+  activateCard()
+})
 
 // 页面跳转
 const goToNotifications = () => {
@@ -159,11 +187,22 @@ const hasScheduleData = (notification) => {
   return notification.schedule?.time_slots && Array.isArray(notification.schedule.time_slots) && notification.schedule.time_slots.length > 0
 }
 
-// 页面显示时检查并加载数据（处理首次登录场景）
-Taro.useDidShow(async () => {
-  if (authStore.isLoggedIn && notificationStore.notifications.length === 0) {
-    await loadNotifications()
+Taro.useDidShow(activateCard)
+
+Taro.useDidHide(deactivateCard)
+
+watch(() => authStore.isLoggedIn ? authStore.userId : undefined, (userId) => {
+  pendingRequest = null
+  notificationStore.resetState()
+  if (cardVisible && userId != null) {
+    activateCard()
   }
+}, { flush: 'sync' })
+
+onBeforeUnmount(() => {
+  Taro.offAppHide(handleAppHide)
+  Taro.offAppShow(handleAppShow)
+  deactivateCard()
 })
 
 </script>

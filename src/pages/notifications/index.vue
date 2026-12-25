@@ -159,6 +159,8 @@ const selectedCategories = ref([]);
 const searchTimer = ref(null);
 const isFirstLoad = ref(true); // 标志位，用于控制首次加载
 const isSearchPending = ref(false);
+let lastRefreshAt = 0;
+const REFRESH_TTL_MS = 60 * 1000;
 
 const createPagedListState = () => ({
   items: ref([]),
@@ -226,17 +228,25 @@ const resetSearchState = () => {
 
 onBeforeUnmount(() => {
   resetSearchState();
+  defaultList.requestId++;
 });
 
-// 页面显示时刷新数据
+// 页面显示时按需刷新数据（已翻页或 60s 内不重置列表）
 useDidShow(async () => {
   // 只在非首次加载时刷新数据，避免与 onMounted 冲突
   if (!isFirstLoad.value) {
+    if (isSearchPending.value && !searchTimer.value) {
+      await applyFilters();
+      return;
+    }
     if (isSearchMode.value) {
       return;
     }
+    if (defaultList.isLoading.value || defaultList.currentPage.value > 1 || Date.now() - lastRefreshAt < REFRESH_TTL_MS) {
+      return;
+    }
 
-    await refreshPageData();
+    await fetchNotificationPage(defaultList, { page: 1, syncStore: true });
   }
 });
 
@@ -247,22 +257,13 @@ useDidHide(() => {
 // 初始化页面数据
 const initPage = async () => {
   try {
-    await Promise.all([
-      notificationStore.fetchCategories(),
-      fetchNotificationPage(defaultList, { page: 1 }),
-    ]);
+    const tasks = [fetchNotificationPage(defaultList, { page: 1, syncStore: true })];
+    if (notificationStore.categories.length === 0) {
+      tasks.push(notificationStore.fetchCategories());
+    }
+    await Promise.all(tasks);
   } catch (error) {
     console.error("初始化页面失败:", error);
-  }
-};
-
-// 刷新页面数据（用于页面显示时自动刷新）
-const refreshPageData = async () => {
-  try {
-    await fetchNotificationPage(defaultList, { page: 1 });
-  } catch (error) {
-    console.error("刷新页面数据失败:", error);
-    // 静默失败，不显示错误提示，避免影响用户体验
   }
 };
 
@@ -299,6 +300,7 @@ const getSearchParams = () => {
 };
 
 const onSearchInput = () => {
+  resetPagedList(searchList);
   isSearchPending.value = true;
   clearSearchTimer();
   searchTimer.value = setTimeout(() => {
@@ -314,14 +316,16 @@ const clearSearch = () => {
 
 // 应用筛选条件
 const applyFilters = async () => {
+  clearSearchTimer();
   if (!isSearchMode.value) {
     isSearchPending.value = false;
     resetPagedList(searchList);
-    await fetchNotificationPage(defaultList, { page: 1 });
+    await fetchNotificationPage(defaultList, { page: 1, syncStore: true });
     return;
   }
 
   isSearchPending.value = true;
+  resetPagedList(searchList);
   await fetchNotificationPage(searchList, {
     page: 1,
     extraParams: getSearchParams(),
@@ -333,7 +337,7 @@ const applyFilters = async () => {
 
 const fetchNotificationPage = async (
   list,
-  { page = 1, extraParams = {}, onBefore, onError } = {}
+  { page = 1, extraParams = {}, onBefore, onError, syncStore = false } = {}
 ) => {
   const requestId = ++list.requestId;
 
@@ -353,6 +357,10 @@ const fetchNotificationPage = async (
     const items = result.data || [];
     if (page === 1) {
       list.items.value = items;
+      if (syncStore) {
+        notificationStore.setHomeNotifications(items);
+        lastRefreshAt = Date.now();
+      }
     } else {
       list.items.value.push(...items);
     }
@@ -363,6 +371,7 @@ const fetchNotificationPage = async (
   } catch (error) {
     if (requestId !== list.requestId) return;
 
+    if (syncStore && page === 1) lastRefreshAt = 0;
     console.error("获取信息列表失败:", error);
     onError?.(error);
   } finally {

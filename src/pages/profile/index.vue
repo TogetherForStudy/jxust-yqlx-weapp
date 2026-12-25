@@ -148,82 +148,74 @@
       </view>
     </view>
 
-    <!-- 用户等级弹窗 -->
-    <view v-if="loginDaysModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-6" :catch-move="true" @tap.self="loginDaysModal = false">
-      <view class="bg-surface rounded-2xl w-full max-w-sm shadow-xl overflow-hidden relative">
-        <scroll-view :scroll-y="true" class="shrink" style="max-height: 72vh;">
-          <!-- 活跃等级进度 -->
-          <view class="px-6 pt-7 pb-1">
-            <view class="bg-page rounded-xl p-4">
-              <view class="flex items-center justify-between mb-1">
-                <text class="text-sm font-medium text-fg">{{ progressHint.title }}</text>
-                <text class="text-sm font-semibold" :class="progressHint.isDone ? 'text-success' : 'text-brand'">
-                  {{ Math.min(loginDaysData.loginDays, 25) }}/25
-                </text>
-              </view>
-              <text class="text-xs text-fg-subtle block mb-3">{{ progressHint.subtitle }}</text>
-              <view class="w-full bg-line rounded-full h-2 overflow-hidden">
-                <view
-                  class="h-2 rounded-full transition-all duration-300"
-                  :class="progressHint.isDone ? 'bg-success' : 'bg-brand'"
-                  :style="{ width: Math.min(100, (loginDaysData.loginDays / 25) * 100) + '%' }"
-                />
-              </view>
-              <view class="flex items-center justify-between mt-2">
-                <text class="text-xs text-fg-subtle">过去 {{ loginDaysData.pastDays }} 天</text>
-                <text class="text-xs text-fg-subtle">满 25 天升级活跃用户</text>
-              </view>
-            </view>
-          </view>
-
-          <!-- 等级体系说明 -->
-          <view class="px-6 pt-4 pb-6">
-            <text class="text-xs text-fg-subtle">等级体系</text>
-            <view class="mt-2 rounded-xl overflow-hidden border border-line">
-              <view
-                v-for="(level, index) in levelList"
-                :key="level.key"
-                class="px-3 py-2.5"
-                :class="[index !== levelList.length - 1 ? 'border-b border-line' : '', level.isCurrent ? 'bg-brand-soft' : 'bg-surface']"
-              >
-                <view class="flex items-center gap-2">
-                  <text class="w-4 h-4 shrink-0" :class="[level.icon, level.isCurrent ? level.iconClass : 'text-fg-subtle']"></text>
-                  <text class="text-sm flex-1" :class="level.isCurrent ? 'text-fg font-medium' : 'text-fg-muted'">{{ level.text }}</text>
-                  <text v-if="level.isCurrent" class="text-xs px-1.5 py-0.5 rounded-full bg-brand text-white">当前</text>
-                </view>
-                <view class="mt-1.5 flex flex-col gap-1">
-                  <view class="flex items-start gap-1">
-                    <text class="text-xs text-fg-subtle shrink-0">权益</text>
-                    <view class="flex-1 flex flex-col gap-0.5">
-                      <text v-for="(item, i) in level.benefit" :key="i" class="text-xs text-fg-muted">· {{ item }}</text>
-                      <text v-if="!level.benefit.length" class="text-xs text-fg-subtle">暂无</text>
-                    </view>
-                  </view>
-                  <view class="flex items-start gap-1">
-                    <text class="text-xs text-fg-subtle shrink-0">获取</text>
-                    <text class="text-xs text-fg-subtle flex-1">{{ level.requirement }}</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-        </scroll-view>
-
-        <!-- 关闭 -->
-        <view class="absolute top-3 right-3 w-7 h-7 rounded-full bg-surface-muted flex items-center justify-center" @tap="loginDaysModal = false">
-          <text class="i-lucide-x w-4 h-4 text-fg-muted"></text>
+    <AppModal v-if="loginDaysModal" sheet title="用户等级" @close="loginDaysModal = false">
+      <template #actions>
+        <view class="flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium" :class="roleBadge.class">
+          <text class="w-3.5 h-3.5" :class="roleBadge.icon"></text>
+          <text>{{ roleBadge.text }}</text>
         </view>
-      </view>
-    </view>
+      </template>
+      <scroll-view :scroll-y="true" style="max-height: 70vh;">
+        <view class="p-4">
+          <view v-if="loginDaysLoaded" class="p-4 rounded-xl" :class="activeDaysLeft ? 'bg-brand-soft' : 'bg-success-soft'">
+            <view class="flex justify-between items-center gap-3 text-sm">
+              <text class="font-medium">近 {{ loginDaysData.pastDays }} 天登录</text>
+              <text class="text-xs" :class="activeDaysLeft ? 'text-brand' : 'text-success'">
+                {{ activeDaysLeft ? `再登录 ${activeDaysLeft} 天达标` : '活跃登录已达标' }}
+              </text>
+            </view>
+            <view class="flex items-baseline gap-1 mt-2 mb-3">
+              <text class="text-3xl leading-tight font-semibold tabular-nums">{{ loginDaysData.loginDays }}</text>
+              <text class="text-sm text-fg-muted">天 · 活跃目标 {{ activeTargetDays }} 天</text>
+            </view>
+            <view class="h-1.5 rounded-full bg-surface overflow-hidden">
+              <view
+                class="level-progress h-full rounded-full"
+                :class="activeDaysLeft ? 'bg-brand' : 'bg-success'"
+                :style="{ width: (1 - activeDaysLeft / activeTargetDays) * 100 + '%' }"
+              ></view>
+            </view>
+          </view>
+          <view v-else-if="loginDaysLoading" class="py-5 text-center text-sm text-fg-muted">正在加载登录进度…</view>
+          <view v-else class="py-5 text-center text-sm text-brand" @tap="fetchLoginDays(true)">登录进度加载失败，点击重试</view>
+
+          <text class="block mt-5 mb-1 font-semibold">等级与权益</text>
+          <view
+            v-for="(level, index) in levelList"
+            :key="level.key"
+            class="flex gap-3 py-3"
+            :class="{ 'border-t border-line': index > 0 }"
+          >
+            <view class="w-9 h-9 flex items-center justify-center rounded-full shrink-0" :class="level.badgeClass">
+              <text class="w-5 h-5" :class="level.icon"></text>
+            </view>
+            <view class="flex-1 min-w-0">
+              <view class="flex items-center gap-2 mb-1">
+                <text class="text-sm font-semibold">{{ level.text }}</text>
+                <text v-if="level.isCurrent" class="rounded-full px-2 py-0.5 text-xs text-brand bg-brand-soft">当前等级</text>
+              </view>
+              <text class="block text-xs leading-relaxed text-fg-muted">{{ level.requirement }}</text>
+              <view v-for="(item, i) in level.benefit" :key="i" class="flex items-start gap-1 mt-1.5">
+                <text class="i-lucide-check w-3.5 h-3.5 mt-0.5 shrink-0 text-success"></text>
+                <text class="flex-1 text-sm">{{ item }}</text>
+              </view>
+              <text v-if="!level.benefit.length" class="mt-1 block text-xs text-fg-muted">暂无权益</text>
+            </view>
+          </view>
+        </view>
+      </scroll-view>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed } from "vue";
 import { useAuthStore } from "../../stores/auth";
 import Taro from "@tarojs/taro";
-import { courseTableAPI, pointsAPI, userAPI } from "../../api/index";
+import { showNativeModal } from "../../utils/modal";
+import { pointsAPI, userAPI } from "../../api/index";
 import { FEATURE_KEYS } from "../../utils/constants";
 import { DEFAULT_USER_LEVELS, loadUserLevels } from "../../utils/userLevels";
 
@@ -236,9 +228,17 @@ const pointsLoadFailed = ref(false);
 const loginDaysModal = ref(false);
 const loginDaysData = ref({ loginDays: 0, pastDays: 100 });
 const loginDaysLoaded = ref(false);
+const loginDaysLoading = ref(false);
 const activeTargetDays = 25;
 // 等级体系文案来自系统配置 userLevels，加载失败时回落到内置默认值
 const userLevels = ref(DEFAULT_USER_LEVELS);
+const LOGIN_DAYS_TTL_MS = 10 * 60 * 1000;
+const FEATURES_TTL_MS = 5 * 60 * 1000;
+const POINTS_DEBOUNCE_MS = 3 * 1000;
+let lastFetchedUserId = null;
+let lastLoginDaysAt = 0;
+let lastFeaturesAt = 0;
+let lastPointsAt = 0;
 
 // 计算属性
 const userInfo = computed(() => authStore.userInfo);
@@ -251,11 +251,11 @@ const showMcpEntry = computed(() => {
 // 角色标签映射：优先级 admin > operator > user_verified > user_active > user_basic
 // 只放标签样式，等级体系文案（名称/权益/获取方式）来自系统配置 userLevels
 const roleTagMap = {
-  admin: { text: '管理员', class: 'bg-danger-soft text-danger', iconClass: 'text-danger', icon: 'i-lucide-shield-check' },
-  operator: { text: '运营', class: 'bg-warning-soft text-warning', iconClass: 'text-warning', icon: 'i-lucide-settings-2' },
-  user_verified: { text: '认证用户', class: 'bg-success-soft text-success', iconClass: 'text-success', icon: 'i-lucide-badge-check' },
-  user_active: { text: '活跃用户', class: 'bg-brand-soft text-brand', iconClass: 'text-brand', icon: 'i-lucide-flame' },
-  user_basic: { text: '基本用户', class: 'bg-surface-muted text-fg-muted', iconClass: 'text-fg-muted', icon: 'i-lucide-user' }
+  admin: { text: '管理员', class: 'bg-danger-soft text-danger', icon: 'i-lucide-shield-check' },
+  operator: { text: '运营', class: 'bg-warning-soft text-warning', icon: 'i-lucide-settings-2' },
+  user_verified: { text: '认证用户', class: 'bg-success-soft text-success', icon: 'i-lucide-badge-check' },
+  user_active: { text: '活跃用户', class: 'bg-brand-soft text-brand', icon: 'i-lucide-flame' },
+  user_basic: { text: '基本用户', class: 'bg-surface-muted text-fg-muted', icon: 'i-lucide-user' }
 };
 
 const roleTagPriority = ['admin', 'operator', 'user_verified', 'user_active', 'user_basic'];
@@ -271,19 +271,7 @@ const currentRoleKey = computed(() => {
 
 const roleBadge = computed(() => roleTagMap[currentRoleKey.value]);
 
-// 登录进度激励文案
-const progressHint = computed(() => {
-  const days = loginDaysData.value.loginDays;
-  const past = loginDaysData.value.pastDays;
-  const isDone = days >= activeTargetDays;
-  return {
-    title: isDone ? '活跃登录已达成' : '活跃登录进度',
-    subtitle: isDone
-      ? `过去 ${past} 天内已登录满 ${activeTargetDays} 天`
-      : `过去 ${past} 天内再登录 ${activeTargetDays - days} 天即可成为活跃用户`,
-    isDone
-  };
-});
+const activeDaysLeft = computed(() => Math.max(0, activeTargetDays - loginDaysData.value.loginDays));
 
 // 等级体系列表（面向普通用户，不列运营与管理员）
 const levelList = computed(() => {
@@ -295,7 +283,7 @@ const levelList = computed(() => {
       benefit: level.benefit,
       requirement: level.requirement,
       icon: style.icon || 'i-lucide-user',
-      iconClass: style.iconClass || 'text-fg-muted',
+      badgeClass: style.class || 'bg-surface-muted text-fg-muted',
       isCurrent: level.key === currentRoleKey.value
     };
   });
@@ -311,8 +299,9 @@ const goToMyPoints = () => {
 };
 
 const handleLogout = () => {
-  Taro.showModal({
+  showNativeModal({
     title: "提示",
+    destructive: true,
     content: "确定要退出登录吗？",
     success: (res) => {
       if (res.confirm) {
@@ -337,40 +326,53 @@ const fetchUserLevels = async () => {
   userLevels.value = levels;
 };
 
-// 拉取登录活跃天数：卡片胶囊和弹窗共用，避免每次点击都请求
-const fetchLoginDays = async () => {
+// 拉取登录活跃天数：按 userId 隔离 10 分钟 TTL 缓存
+const fetchLoginDays = async (force = false) => {
   if (!authStore.isLoggedIn) {
     loginDaysData.value = { loginDays: 0, pastDays: 100 };
     loginDaysLoaded.value = false;
+    lastLoginDaysAt = 0;
     return;
   }
+  if (!force && loginDaysLoaded.value && Date.now() - lastLoginDaysAt < LOGIN_DAYS_TTL_MS) {
+    return;
+  }
+  if (loginDaysLoading.value) return;
+  const userId = authStore.userId;
+  loginDaysLoading.value = true;
   try {
-    const res = await userAPI.getLoginDays()
+    const res = await userAPI.getLoginDays();
+    if (authStore.userId !== userId) return;
     loginDaysData.value = {
       loginDays: res.login_days || 0,
       pastDays: res.past_days || 100
     }
     loginDaysLoaded.value = true;
+    lastLoginDaysAt = Date.now();
   } catch (error) {
     console.error("获取活跃天数失败:", error);
+  } finally {
+    if (authStore.userId === userId) loginDaysLoading.value = false;
   }
 };
 
 // 显示登录活跃度进度
-const showLoginDaysProgress = async () => {
-  if (!loginDaysLoaded.value) {
-    await fetchLoginDays();
-  }
+const showLoginDaysProgress = () => {
   loginDaysModal.value = true;
+  fetchLoginDays();
 };
 
 
-// 获取用户积分
-const fetchUserPoints = async () => {
+// 获取用户积分（3s 防抖避免极短时间重复进入双发）
+const fetchUserPoints = async (force = false) => {
   if (!authStore.isLoggedIn) {
     userPoints.value = 0;
     pointsLoaded.value = false;
     pointsLoadFailed.value = false;
+    lastPointsAt = 0;
+    return;
+  }
+  if (!force && pointsLoaded.value && Date.now() - lastPointsAt < POINTS_DEBOUNCE_MS) {
     return;
   }
   try {
@@ -378,6 +380,7 @@ const fetchUserPoints = async () => {
     userPoints.value = res.points || 0;
     pointsLoaded.value = true;
     pointsLoadFailed.value = false;
+    lastPointsAt = Date.now();
   } catch (error) {
     console.error("获取积分失败:", error);
     if (!pointsLoaded.value) {
@@ -386,12 +389,27 @@ const fetchUserPoints = async () => {
   }
 };
 
-// 每次页面显示时刷新积分（tab 页面切换不会触发 onMounted，需用 useDidShow）
+// 每次页面显示时按 TTL 刷新（tab 页面切换不会触发 onMounted，需用 useDidShow）
 Taro.useDidShow(() => {
+  const currentUid = authStore.isLoggedIn ? authStore.userId : null;
+  if (currentUid !== lastFetchedUserId) {
+    lastFetchedUserId = currentUid;
+    lastLoginDaysAt = 0;
+    lastFeaturesAt = 0;
+    lastPointsAt = 0;
+    loginDaysLoaded.value = false;
+    loginDaysLoading.value = false;
+    loginDaysModal.value = false;
+    pointsLoaded.value = false;
+  }
+
   fetchUserPoints();
   fetchLoginDays();
   fetchUserLevels();
-  authStore.fetchFeatures();
+  if (authStore.isLoggedIn && (!authStore.featuresLoaded || Date.now() - lastFeaturesAt >= FEATURES_TTL_MS)) {
+    lastFeaturesAt = Date.now();
+    authStore.fetchFeatures();
+  }
 });
 
 Taro.useShareAppMessage((res) => {

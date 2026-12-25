@@ -57,16 +57,17 @@
     </view>
 
     <!-- 加载提示 -->
-    <view v-if="isLoading" class="fixed inset-0 bg-overlay flex items-center justify-center z-50" :catch-move="true">
-      <view class="bg-surface rounded-lg p-6 flex flex-col items-center">
+    <AppModal v-if="isLoading" compact :closable="false">
+      <view class="p-6 flex flex-col items-center">
         <view class="w-8 h-8 border-4 border-brand border-t-transparent rounded-full animate-spin mb-4"></view>
         <text class="text-fg">正在登录...</text>
       </view>
-    </view>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed } from 'vue'
 import { useAuthStore } from '../../stores/auth'

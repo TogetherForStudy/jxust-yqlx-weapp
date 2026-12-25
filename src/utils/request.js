@@ -1,5 +1,6 @@
 /* global API_BASE_URL */
 import Taro from '@tarojs/taro'
+import { showNativeModal } from './modal'
 import { useAuthStore } from '../stores/auth'
 import { getSafeRequestErrorMessage } from './errorMessage'
 
@@ -186,7 +187,7 @@ const showRequestErrorModal = async (error) => {
   isRequestErrorModalVisible = true
 
   try {
-    await Taro.showModal({
+    await showNativeModal({
       title: '操作失败',
       content,
       showCancel: false,

@@ -117,26 +117,35 @@ export function calculateSemesterWeek(semester, targetDate = new Date()) {
  * @returns {Promise<{ isOpen: boolean, currentSemester: Object|null, config: Object|null, weekNumber: number }>}
  */
 export async function checkCurrentSemesterOpen(options = {}) {
-  const { date = new Date() } = options
+  const { date = new Date(), forceRefresh = false } = options
   let config = null
   let fetchError = null
 
-  try {
-    const response = await configAPI.getConfig('semesters')
-    config = parseSemesterConfig(response)
-    if (config?.semesters && config?.current) {
-      semesterCache.save(config)
-    }
-  } catch (error) {
-    fetchError = error
-    console.warn('获取 semesters 配置失败，尝试降级读取本地缓存:', error?.message || error)
-  }
-
-  // 降级使用本地缓存
-  if (!config?.semesters || !config?.current) {
+  if (!forceRefresh && !semesterCache.shouldUpdate()) {
     const cached = semesterCache.get()
     if (cached?.semesters && cached?.current) {
       config = cached
+    }
+  }
+
+  if (!config) {
+    try {
+      const response = await configAPI.getConfig('semesters')
+      config = parseSemesterConfig(response)
+      if (config?.semesters && config?.current) {
+        semesterCache.save(config)
+      }
+    } catch (error) {
+      fetchError = error
+      console.warn('获取 semesters 配置失败，尝试降级读取本地缓存:', error?.message || error)
+    }
+
+    // 降级使用本地缓存
+    if (!config?.semesters || !config?.current) {
+      const cached = semesterCache.get()
+      if (cached?.semesters && cached?.current) {
+        config = cached
+      }
     }
   }
 

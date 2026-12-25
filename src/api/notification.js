@@ -1,8 +1,8 @@
 import { get } from '../utils/request'
 
 export const notificationAPI = {
-  getNotifications(params) {
-    return get('/api/v0/notifications', params)
+  getNotifications(params, options = {}) {
+    return get('/api/v0/notifications', params, options)
   },
 
   getNotificationDetail(id) {

@@ -1,17 +1,6 @@
 <template>
-  <view class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4" :catch-move="true" @tap="handleOverlayClick">
-    <view class="bg-surface rounded-xl shadow-xl max-w-sm w-full overflow-hidden" @tap.stop style="animation: modal-enter 0.3s ease-out;">
-      <!-- 头部 -->
-      <view class="flex items-center justify-between px-4 py-2 border-b border-line">
-        <view class="font-semibold text-fg">
-          {{ isEditMode ? '编辑课程' : '添加课程' }}
-        </view>
-        <view @tap="$emit('close')" class="w-8 h-8 flex items-center justify-center rounded-full hover:bg-surface-muted transition-colors">
-          <view class="i-lucide-x-circle text-xl text-fg-muted"></view>
-        </view>
-      </view>
-
-      <!-- 内容 -->
+  <AppModal :title="isEditMode ? '编辑课程' : '添加课程'" @close="$emit('close')">
+    <template #default>
       <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
         <view class="p-4">
           <view class="space-y-4">
@@ -78,30 +67,27 @@
           </view>
         </view>
       </scroll-view>
-
-      <!-- 底部按钮 -->
-      <view class="shrink-0 px-4 pb-4 pt-2 border-t border-line">
-        <view class="flex gap-2">
-          <view
-            @tap="handleCancel"
-            class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
-          >
-            取消
-          </view>
-          <view
-            @tap="handleSubmit"
-            class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
-            :class="{ 'opacity-50': !canSubmit }"
-          >
-            {{ isEditMode ? '保存' : '添加' }}
-          </view>
-        </view>
+    </template>
+    <template #footer>
+      <view
+        @tap="handleCancel"
+        class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
+      >
+        取消
       </view>
-    </view>
-  </view>
+      <view
+        @tap="handleSubmit"
+        class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
+        :class="{ 'opacity-50': !canSubmit }"
+      >
+        {{ isEditMode ? '保存' : '添加' }}
+      </view>
+    </template>
+  </AppModal>
 </template>
 
 <script setup>
+import AppModal from '../../../components/AppModal.vue'
 import { ref, computed, onMounted } from 'vue'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
@@ -262,11 +248,6 @@ const initFormData = () => {
   }
 }
 
-// 处理遮罩点击
-const handleOverlayClick = () => {
-  emit('close')
-}
-
 // 处理取消
 const handleCancel = () => {
   emit('close')
@@ -301,17 +282,6 @@ onMounted(() => {
 </script>
 
 <style scoped>
-@keyframes modal-enter {
-  from {
-    opacity: 0;
-    transform: scale(0.9) translateY(20px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-
 /* 输入框样式 */
 input {
   -webkit-appearance: none;

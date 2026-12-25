@@ -6,11 +6,12 @@
       <!-- 非空状态时显示在右上角 -->
       <view
         v-if="authStore.isLoggedIn && countdowns.length > 0"
+        class="flex shrink-0 items-center gap-0.5 pl-1 py-1 text-sm text-brand active:opacity-60"
+        role="button"
         @tap="showAddModal = true"
-        class="bg-brand text-white px-2 py-1 rounded-lg text-xs"
       >
-        <text class="i-lucide-plus w-3 h-3 mr-1"></text>
-        添加
+        <text class="i-lucide-plus w-4 h-4"></text>
+        <text>添加</text>
       </view>
     </view>
 
@@ -100,25 +101,8 @@
     </view>
 
     <!-- 添加倒数日弹窗 -->
-    <view
-      v-if="showAddModal"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
-      :catch-move="true"
-      @tap="hideAddModal"
-    >
-      <view
-        @tap.stop=""
-        class="bg-surface rounded-2xl w-full max-w-md overflow-hidden"
-      >
-        <!-- 弹窗头部 -->
-        <view class="flex justify-between items-center px-4 py-2 border-b border-line">
-          <text class="text-lg font-semibold">添加倒数日</text>
-          <view @tap="hideAddModal" class="p-1">
-            <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-        </view>
-
-        <!-- 弹窗内容 -->
+    <AppModal v-if="showAddModal" title="添加倒数日" @close="hideAddModal">
+      <template #default>
         <scroll-view :scroll-y="true" class="shrink" style="max-height: 52vh;">
           <view class="p-4 space-y-4">
             <!-- 标题 -->
@@ -161,53 +145,34 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 弹窗底部 -->
-        <view class="p-4 border-t border-line flex space-x-3">
-          <view
-            @tap="hideAddModal"
-            class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
-          >
-            取消
-          </view>
-          <view
-            @tap="submitCountdown"
-            :class="[
-              'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
-              canSubmit ? 'bg-brand' : 'bg-line',
-            ]"
-          >
-            {{ submitting ? '提交中...' : '添加' }}
-          </view>
+      </template>
+      <template #footer>
+        <view
+          @tap="hideAddModal"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+        >
+          取消
         </view>
-      </view>
-    </view>
+        <view
+          @tap="submitCountdown"
+          :class="[
+            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            canSubmit ? 'bg-brand' : 'bg-line',
+          ]"
+        >
+          {{ submitting ? '提交中...' : '添加' }}
+        </view>
+      </template>
+    </AppModal>
 
     <!-- 编辑倒数日弹窗 -->
-    <view
-      v-if="showEditModal && currentCountdown"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
-      :catch-move="true"
-      @tap="hideEditModal"
-    >
-      <view
-        @tap.stop=""
-        class="bg-surface rounded-2xl w-full max-w-md overflow-hidden"
-      >
-        <!-- 弹窗头部 -->
-        <view class="flex justify-between items-center px-4 py-2 border-b border-line">
-          <text class="text-lg font-semibold">编辑倒数日</text>
-          <view class="flex space-x-2">
-            <view @tap="deleteCountdown" class="p-1">
-              <text class="i-lucide-trash-2 w-5 h-5 text-red-400"></text>
-            </view>
-            <view @tap="hideEditModal" class="p-1">
-              <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-            </view>
-          </view>
+    <AppModal v-if="showEditModal && currentCountdown" title="编辑倒数日" @close="hideEditModal">
+      <template #actions>
+        <view class="w-10 h-10 flex items-center justify-center rounded-full active:bg-danger-soft" role="button" aria-label="删除" @tap="deleteCountdown">
+          <text class="i-lucide-trash-2 w-5 h-5 text-danger"></text>
         </view>
-
-        <!-- 弹窗内容 -->
+      </template>
+      <template #default>
         <scroll-view :scroll-y="true" class="shrink" style="max-height: 52vh;">
           <view class="p-4 space-y-4">
             <!-- 标题 -->
@@ -250,33 +215,33 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 弹窗底部 -->
-        <view class="p-4 border-t border-line flex space-x-3">
-          <view
-            @tap="hideEditModal"
-            class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
-          >
-            取消
-          </view>
-          <view
-            @tap="updateCountdown"
-            :class="[
-              'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
-              canEditSubmit ? 'bg-brand' : 'bg-line',
-            ]"
-          >
-            {{ submitting ? '更新中...' : '更新' }}
-          </view>
+      </template>
+      <template #footer>
+        <view
+          @tap="hideEditModal"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+        >
+          取消
         </view>
-      </view>
-    </view>
+        <view
+          @tap="updateCountdown"
+          :class="[
+            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            canEditSubmit ? 'bg-brand' : 'bg-line',
+          ]"
+        >
+          {{ submitting ? '更新中...' : '更新' }}
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
-import { computed, ref, onMounted } from 'vue'
+import AppModal from '../../../components/AppModal.vue'
+import { computed, ref, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../../utils/modal'
 import { useAuthStore } from '../../../stores/auth'
 import { useCountdownStore } from '../../../stores/countdown'
 
@@ -285,6 +250,7 @@ defineOptions({
   name: 'CountdownCard'
 })
 
+const emit = defineEmits(['modal-visibility-change'])
 const authStore = useAuthStore()
 const countdownStore = useCountdownStore()
 
@@ -294,6 +260,8 @@ const showEditModal = ref(false)
 const showAllCountdowns = ref(false)
 const submitting = ref(false)
 const currentCountdown = ref(null)
+
+watch(() => showAddModal.value || showEditModal.value, visible => emit('modal-visibility-change', visible))
 
 // 新增倒数日数据
 const newCountdown = ref({
@@ -506,11 +474,11 @@ const updateCountdown = async () => {
 const deleteCountdown = async () => {
   if (!currentCountdown.value) return
 
-  const res = await Taro.showModal({
+  const res = await showNativeModal({
     title: '删除倒数日',
     content: '确定要删除这个倒数日吗？',
     confirmText: '删除',
-    confirmColor: '#ef4444'
+    destructive: true
   })
 
   if (res.confirm) {

@@ -143,10 +143,10 @@
             @change="onBuildingSwiperChange"
           >
             <swiper-item
-              v-for="item in buildings"
+              v-for="(item, idx) in buildings"
               :key="item.key"
             >
-              <scroll-view :scroll-y="true" class="h-full">
+              <scroll-view v-if="Math.abs(idx - buildingPage) <= 1" :scroll-y="true" class="h-full">
                 <view class="p-4 space-y-4">
                   <view v-if="isHoliday" class="bg-warning-soft rounded-lg px-4 py-3">
                     <text class="text-warning text-sm">当前不在学期周内，结果按所选周次显示</text>
@@ -202,31 +202,15 @@
       </view>
     </view>
 
-    <view
-      v-if="selectedRoom"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
-      :catch-move="true"
-      @tap="selectedRoom = null"
-    >
-      <view class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden" @tap.stop>
-        <view class="flex items-center justify-between px-4 py-3 border-b border-line shrink-0">
-          <view class="flex-1 min-w-0 pr-2">
-            <text class="font-semibold text-fg block truncate">
-              {{ selectedRoom.campus ? `${selectedRoom.campus} · ` : '' }}{{ selectedRoom.name }}
-            </text>
-          </view>
-          <view
-            class="flex items-center px-2 py-1 rounded bg-surface-muted text-xs text-fg-muted mr-1 active:opacity-75 cursor-pointer"
-            @tap="copyText(selectedRoom.name, '教室名')"
-          >
-            <text class="i-lucide-copy w-3.5 h-3.5 mr-1"></text>
-            <text>复制</text>
-          </view>
-          <view class="w-8 h-8 flex items-center justify-center rounded-full active:bg-surface-muted cursor-pointer" @tap="selectedRoom = null">
-            <text class="i-lucide-x text-fg-muted w-5 h-5"></text>
-          </view>
+    <AppModal v-if="selectedRoom" :title="selectedRoom.campus ? `${selectedRoom.campus} · ${selectedRoom.name}` : selectedRoom.name"
+      @close="selectedRoom = null">
+      <template #actions>
+        <view class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line text-xs text-fg-muted" @tap="copyText(selectedRoom.name, '教室名')">
+          <text class="i-lucide-copy w-3.5 h-3.5"></text>
+          <text>复制</text>
         </view>
-
+      </template>
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 70vh;" :enhanced="true" :show-scrollbar="false">
           <view v-if="selectedRoom.is_empty" class="p-4 space-y-4">
             <view class="flex items-start">
@@ -364,27 +348,12 @@
             </view>
           </view>
         </scroll-view>
-      </view>
-    </view>
+      </template>
+    </AppModal>
 
     <!-- 节次范围选择面板 (BottomSheet) -->
-    <view
-      v-if="showPeriodModal"
-      class="fixed inset-0 bg-overlay flex flex-col justify-end z-50"
-      :catch-move="true"
-      @tap="showPeriodModal = false"
-    >
-      <view class="bg-surface rounded-t-2xl shadow-2xl w-full overflow-hidden" @tap.stop>
-        <view class="flex items-center justify-between px-4 pt-4 pb-3 border-b border-line shrink-0">
-          <view>
-            <text class="text-base font-semibold text-fg block">选择节次范围</text>
-            <text class="text-xs text-fg-muted mt-0.5">支持跨节次连续空闲查询</text>
-          </view>
-          <view class="w-8 h-8 flex items-center justify-center rounded-full active:bg-surface-muted" @tap="showPeriodModal = false">
-            <text class="i-lucide-x text-fg-muted w-5 h-5"></text>
-          </view>
-        </view>
-
+    <AppModal v-if="showPeriodModal" sheet title="选择节次范围" subtitle="支持跨节次连续空闲查询" @close="showPeriodModal = false">
+      <template #default>
         <!-- 5大节可视化区间选择 -->
         <scroll-view :scroll-y="true" style="max-height: 60vh;">
           <view class="px-4 py-3">
@@ -467,29 +436,28 @@
             </view>
           </view>
         </scroll-view>
-
-        <!-- 底部确定栏 -->
-        <view class="px-4 pb-4 pt-3 border-t border-line flex items-center justify-between shrink-0">
-          <view class="min-w-0 pr-3">
-            <text class="block text-xs text-fg-muted">已选范围</text>
-            <text class="block text-sm font-semibold text-fg mt-0.5 truncate">
-              {{ tempPeriodSummary }}
-            </text>
-          </view>
-          <view
-            class="px-6 py-2.5 rounded-xl bg-brand text-white text-sm font-medium shrink-0 active:opacity-90 shadow-sm cursor-pointer"
-            @tap="confirmPeriodRange"
-          >
-            确定查询
-          </view>
+      </template>
+      <template #footer>
+        <view class="min-w-0 pr-3">
+          <text class="block text-xs text-fg-muted">已选范围</text>
+          <text class="block text-sm font-semibold text-fg mt-0.5 truncate">
+            {{ tempPeriodSummary }}
+          </text>
         </view>
-      </view>
-    </view>
+        <view
+          class="px-6 py-2.5 rounded-xl bg-brand text-white text-sm font-medium shrink-0 active:opacity-90 shadow-sm cursor-pointer"
+          @tap="confirmPeriodRange"
+        >
+          确定查询
+        </view>
+      </template>
+    </AppModal>
     </template>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import ScheduleNotOpen from '../../components/ScheduleNotOpen.vue'
 import {
@@ -501,7 +469,7 @@ import {
   useScheduleIndex,
 } from '../../composables/useScheduleIndex'
 import { TIME_SLOTS } from '../../utils/constants'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import Taro from '@tarojs/taro'
 import { scheduleIndexAPI } from '../../api'
 
@@ -547,7 +515,7 @@ const {
 
 const pageLoading = ref(true)
 const pageError = ref('')
-const rooms = ref([])
+const rooms = shallowRef([])
 const emptyCount = ref(0)
 const occupiedCount = ref(0)
 const buildingPage = ref(0)
@@ -791,12 +759,14 @@ const reloadPage = async () => {
   pageLoading.value = true
   pageError.value = ''
   try {
-    const status = await checkSemesterStatus()
+    const [status] = await Promise.all([
+      checkSemesterStatus(),
+      loadMeta(),
+    ])
     if (!status?.isOpen) {
       pageLoading.value = false
       return
     }
-    await loadMeta()
     await fetchRooms()
   } catch (error) {
     pageError.value = error?.statusMessage || error?.message || '课表信息加载失败'

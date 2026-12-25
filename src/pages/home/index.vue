@@ -6,12 +6,13 @@
     :background-text-style="themeStore.nativeTheme.backgroundTextStyle"
   />
   <view
-    class="min-h-screen bg-page flex flex-col text-fg"
+    class="relative min-h-screen bg-page flex flex-col text-fg"
     :class="themeStore.rootClass"
   >
+    <view id="home-top-sentinel" class="absolute top-0 left-0 right-0 h-[12px] pointer-events-none"></view>
     <!-- 顶部栏 -->
-    <view v-if="authStore.isLoggedIn" class="flex items-center justify-between px-4 py-1 bg-surface border-b border-line">
-      <view class="flex items-center gap-1.5 flex-1 min-w-0 mr-2" @tap="handleWordTap">
+    <view v-if="authStore.isLoggedIn" class="flex items-center bg-surface border-b border-line">
+      <view class="flex items-center gap-1.5 flex-1 min-w-0 min-h-11 pl-4 pr-1 active:bg-page" role="button" @tap="handleWordTap">
         <text class="i-lucide-book w-4 h-4 text-brand shrink-0"></text>
         <template v-if="dailyCard">
           <text class="text-sm text-fg font-medium truncate">{{ dailyCard.cue }}</text>
@@ -20,7 +21,9 @@
         </template>
         <text v-else class="text-sm text-fg-subtle">{{ loadingWord ? '加载中...' : '每日一词 · 点击重试' }}</text>
       </view>
-      <view @tap="showSettingsModal" class="i-lucide-settings w-4.5 h-4.5 text-fg-muted"></view>
+      <view @tap="showSettingsModal" class="flex items-center justify-center w-11 h-11 shrink-0 mr-1 active:opacity-60" role="button" aria-label="设置卡片顺序">
+        <view class="i-lucide-settings w-4.5 h-4.5 text-fg-muted"></view>
+      </view>
     </view>
 
     <!-- 卡片区域 -->
@@ -34,137 +37,95 @@
     </view>
 
     <!-- 每日一词详情弹窗 -->
-    <view
-      v-if="isWordDetailVisible && dailyWord"
-      class="fixed inset-0 z-50 flex items-center justify-center px-4"
-      :catch-move="true"
-      @tap.self="hideWordDetail"
-    >
-      <view class="absolute inset-0 bg-overlay" @tap="hideWordDetail"></view>
-      <view
-        class="relative bg-surface rounded-xl w-full max-w-md shadow-xl overflow-hidden"
+    <AppModal v-if="isWordDetailVisible && dailyWord" :title="dailyWord.word" icon="i-lucide-book"
+      :subtitle="isRefreshingWord ? '加载新词中...' : '左右滑动切换单词'" @close="hideWordDetail">
+      <!-- 用原生 scroll-view 承载滚动：滚到边界后剩余手势由外层 catch-move 截断，不会传给页面 -->
+      <scroll-view
+        :scroll-y="true"
+        style="max-height: 64vh;"
+        @touchstart="handleWordTouchStart"
+        @touchend="handleWordTouchEnd"
       >
-        <view class="px-5 pt-4 pb-3 shrink-0 border-b border-line">
-          <view class="flex items-center justify-between mb-2">
-            <view class="flex items-center gap-2">
-              <text class="i-lucide-book w-5 h-5 text-brand"></text>
-              <text class="text-lg font-semibold text-fg">{{ dailyWord.word }}</text>
+        <view class="px-5 py-4">
+          <view v-if="dailyWord" class="space-y-4">
+            <view v-if="dailyCard && dailyWord === dailyCard.entry && dailyCard.cue !== dailyWord.word" class="text-sm">
+              <text class="text-brand font-medium">{{ dailyCard.cue }}</text>
+              <text class="text-fg ml-2">{{ dailyCard.meaning }}</text>
             </view>
-            <text @tap="hideWordDetail" class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-
-          <view class="flex items-center justify-between text-xs text-fg-subtle">
-            <text>左右滑动切换单词</text>
-            <text>{{ isRefreshingWord ? '加载新词中...' : '' }}</text>
-          </view>
-        </view>
-
-        <!-- 用原生 scroll-view 承载滚动：滚到边界后剩余手势由外层 catch-move 截断，不会传给页面 -->
-        <scroll-view
-          :scroll-y="true"
-          style="max-height: 64vh;"
-          @touchstart="handleWordTouchStart"
-          @touchend="handleWordTouchEnd"
-        >
-          <view class="px-5 py-4">
-            <view v-if="dailyWord" class="space-y-4">
-              <view v-if="dailyCard && dailyWord === dailyCard.entry && dailyCard.cue !== dailyWord.word" class="text-sm">
-                <text class="text-brand font-medium">{{ dailyCard.cue }}</text>
-                <text class="text-fg ml-2">{{ dailyCard.meaning }}</text>
+            <!-- 单词 -->
+            <view class="border-b border-line pb-3">
+              <view v-if="dailyWord.phonetic_uk" class="mt-1 flex items-center gap-2">
+                <text class="text-sm text-fg-muted">英 /{{ dailyWord.phonetic_uk }}/</text>
+                <text v-if="dailyWord.phonetic_us" class="text-sm text-fg-muted">美 /{{ dailyWord.phonetic_us }}/</text>
               </view>
-              <!-- 单词 -->
-              <view class="border-b border-line pb-3">
-                <view v-if="dailyWord.phonetic_uk" class="mt-1 flex items-center gap-2">
-                  <text class="text-sm text-fg-muted">英 /{{ dailyWord.phonetic_uk }}/</text>
-                  <text v-if="dailyWord.phonetic_us" class="text-sm text-fg-muted">美 /{{ dailyWord.phonetic_us }}/</text>
-                </view>
-              </view>
+            </view>
 
-              <!-- 翻译 -->
-              <view v-if="dailyWord.trans && dailyWord.trans.length > 0" class="space-y-2">
-                <text class="text-sm font-semibold text-fg">释义</text>
-                <view v-for="(item, index) in dailyWord.trans" :key="index" class="text-sm">
-                  <text v-if="item.pos" class="text-brand font-medium">{{ item.pos }} </text>
-                  <text class="text-fg">{{ item.cn }}</text>
-                </view>
+            <!-- 翻译 -->
+            <view v-if="dailyWord.trans && dailyWord.trans.length > 0" class="space-y-2">
+              <text class="text-sm font-semibold text-fg">释义</text>
+              <view v-for="(item, index) in dailyWord.trans" :key="index" class="text-sm">
+                <text v-if="item.pos" class="text-brand font-medium">{{ item.pos }} </text>
+                <text class="text-fg">{{ item.cn }}</text>
               </view>
+            </view>
 
-              <!-- 例句 -->
-              <view v-if="dailyWord.sentences && dailyWord.sentences.length > 0" class="space-y-2">
-                <text class="text-sm font-semibold text-fg">例句</text>
-                <view v-for="(item, index) in dailyWord.sentences" :key="index" class="space-y-1">
-                  <text class="text-sm text-fg block">{{ item.c }}</text>
-                  <text class="text-sm text-fg-muted block">{{ item.cn }}</text>
-                </view>
+            <!-- 例句 -->
+            <view v-if="dailyWord.sentences && dailyWord.sentences.length > 0" class="space-y-2">
+              <text class="text-sm font-semibold text-fg">例句</text>
+              <view v-for="(item, index) in dailyWord.sentences" :key="index" class="space-y-1">
+                <text class="text-sm text-fg block">{{ item.c }}</text>
+                <text class="text-sm text-fg-muted block">{{ item.cn }}</text>
               </view>
+            </view>
 
-              <!-- 短语 -->
-              <view v-if="dailyWord.phrases && dailyWord.phrases.length > 0" class="space-y-2">
-                <text class="text-sm font-semibold text-fg">常用短语</text>
-                <view v-for="(item, index) in dailyWord.phrases" :key="index" class="space-y-1">
-                  <text class="text-sm text-fg block">{{ item.c }}</text>
-                  <text class="text-sm text-fg-muted block">{{ item.cn }}</text>
-                </view>
+            <!-- 短语 -->
+            <view v-if="dailyWord.phrases && dailyWord.phrases.length > 0" class="space-y-2">
+              <text class="text-sm font-semibold text-fg">常用短语</text>
+              <view v-for="(item, index) in dailyWord.phrases" :key="index" class="space-y-1">
+                <text class="text-sm text-fg block">{{ item.c }}</text>
+                <text class="text-sm text-fg-muted block">{{ item.cn }}</text>
               </view>
+            </view>
 
-              <!-- 同义词 -->
-              <view v-if="dailyWord.synos && dailyWord.synos.length > 0" class="space-y-2">
-                <text class="text-sm font-semibold text-fg">同义词</text>
-                <view v-for="(item, index) in dailyWord.synos" :key="index" class="space-y-1">
-                  <text v-if="item.pos" class="text-sm text-brand font-medium block">{{ item.pos }}</text>
-                  <text class="text-sm text-fg block">{{ item.cn }}</text>
-                  <text v-if="item.ws" class="text-sm text-fg-muted block">{{ item.ws.join(', ') }}</text>
-                </view>
+            <!-- 同义词 -->
+            <view v-if="dailyWord.synos && dailyWord.synos.length > 0" class="space-y-2">
+              <text class="text-sm font-semibold text-fg">同义词</text>
+              <view v-for="(item, index) in dailyWord.synos" :key="index" class="space-y-1">
+                <text v-if="item.pos" class="text-sm text-brand font-medium block">{{ item.pos }}</text>
+                <text class="text-sm text-fg block">{{ item.cn }}</text>
+                <text v-if="item.ws" class="text-sm text-fg-muted block">{{ item.ws.join(', ') }}</text>
               </view>
+            </view>
 
-              <!-- 相关词 -->
-              <view v-if="dailyWord.rel_words && dailyWord.rel_words.rels && dailyWord.rel_words.rels.length > 0" class="space-y-2">
-                <text class="text-sm font-semibold text-fg">相关词</text>
-                <view class="text-sm text-fg-muted mb-1">词根: {{ dailyWord.rel_words.root }}</view>
-                <view v-for="(rel, index) in dailyWord.rel_words.rels" :key="index" class="space-y-1">
-                  <text v-if="rel.pos" class="text-sm text-brand font-medium block">{{ rel.pos }}</text>
-                  <view v-if="rel.words" class="space-y-1">
-                    <view v-for="(word, wIndex) in rel.words" :key="wIndex" class="pl-2">
-                      <text class="text-sm text-fg">{{ word.c }}</text>
-                      <text class="text-sm text-fg-muted"> - {{ word.cn }}</text>
-                    </view>
+            <!-- 相关词 -->
+            <view v-if="dailyWord.rel_words && dailyWord.rel_words.rels && dailyWord.rel_words.rels.length > 0" class="space-y-2">
+              <text class="text-sm font-semibold text-fg">相关词</text>
+              <view class="text-sm text-fg-muted mb-1">词根: {{ dailyWord.rel_words.root }}</view>
+              <view v-for="(rel, index) in dailyWord.rel_words.rels" :key="index" class="space-y-1">
+                <text v-if="rel.pos" class="text-sm text-brand font-medium block">{{ rel.pos }}</text>
+                <view v-if="rel.words" class="space-y-1">
+                  <view v-for="(word, wIndex) in rel.words" :key="wIndex" class="pl-2">
+                    <text class="text-sm text-fg">{{ word.c }}</text>
+                    <text class="text-sm text-fg-muted"> - {{ word.cn }}</text>
                   </view>
                 </view>
               </view>
             </view>
-
-            <view v-else class="text-center py-8 text-fg-subtle">
-              加载中...
-            </view>
           </view>
-        </scroll-view>
-      </view>
-    </view>
+
+          <view v-else class="text-center py-8 text-fg-subtle">
+            加载中...
+          </view>
+        </view>
+      </scroll-view>
+    </AppModal>
 
     <!-- 设置弹窗 -->
-    <view
-      v-if="isSettingsVisible"
-      class="fixed inset-0 z-50 flex items-center justify-center px-4"
-      :catch-move="true"
-      @tap.self="hideSettingsModal"
-    >
-      <view class="absolute inset-0 bg-overlay"></view>
-      <view class="relative bg-surface rounded-xl w-full max-w-md shadow-xl overflow-hidden">
-        <view class="px-5 pt-4 pb-2 shrink-0">
-          <view class="flex items-center justify-between mb-3">
-            <view class="flex items-center gap-2">
-              <text class="i-lucide-grip-vertical w-4 h-4 text-fg-subtle"></text>
-              <text class="text-base font-medium text-fg">卡片顺序</text>
-            </view>
-            <text @tap="hideSettingsModal" class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-
-          <view class="text-xs text-fg-subtle">点击箭头调整顺序</view>
-        </view>
-
+    <AppModal v-if="isSettingsVisible" title="卡片顺序" icon="i-lucide-grip-vertical" subtitle="点击箭头调整顺序" @close="hideSettingsModal">
+      <template #default>
         <!-- 卡片列表 -->
         <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
-          <view class="px-5 pb-1 space-y-2">
+          <view class="p-4 space-y-2">
             <view
               v-for="(card, index) in sortableCards"
               :key="card.name"
@@ -194,31 +155,32 @@
             </view>
           </view>
         </scroll-view>
-
-        <view class="px-5 pt-4 pb-5 shrink-0 flex gap-2.5">
-          <view
-            @tap="resetOrder"
-            class="flex-1 py-2.5 bg-surface-muted rounded-lg text-center text-sm text-fg-muted font-medium"
-          >
-            恢复默认
-          </view>
-          <view
-            @tap="saveOrder"
-            class="flex-1 py-2.5 bg-brand rounded-lg text-center text-sm text-white font-medium"
-          >
-            保存
-          </view>
+      </template>
+      <template #footer>
+        <view
+          @tap="resetOrder"
+          class="flex-1 py-2.5 bg-surface-muted rounded-lg text-center text-sm text-fg-muted font-medium"
+        >
+          恢复默认
         </view>
-      </view>
-    </view>
+        <view
+          @tap="saveOrder"
+          class="flex-1 py-2.5 bg-brand rounded-lg text-center text-sm text-white font-medium"
+        >
+          保存
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { useDailyWord } from '../../composables/useDailyWord'
 import { ref, shallowRef, computed, onMounted, watch } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../utils/modal'
 import TodayCourse from './components/TodayCourse.vue'
 import CountdownCard from './components/CountdownCard.vue'
 import MealCard from './components/MealCard.vue'
@@ -270,7 +232,7 @@ const defaultCards = [
   { name: 'TodayCourse', label: '今日课程', iconClass: 'i-lucide-book-open text-brand', component: TodayCourse },
   { name: 'NotificationCard', label: '通知公告', iconClass: 'i-lucide-bell text-warning', component: NotificationCard },
   { name: 'MealCard', label: '今天吃什么', iconClass: 'i-lucide-utensils text-warning', component: MealCard },
-  { name: 'StudyTaskCard', label: '学习任务', iconClass: 'i-lucide-clipboard-check text-success', component: StudyTaskCard },
+  { name: 'StudyTaskCard', label: '学习清单', iconClass: 'i-lucide-clipboard-check text-success', component: StudyTaskCard },
   { name: 'PomodoroCard', label: '番茄钟', iconClass: 'i-lucide-timer-reset text-danger', component: PomodoroCard },
   { name: 'CountdownCard', label: '倒数日', iconClass: 'i-lucide-timer text-purple-500', component: CountdownCard }
 ]
@@ -314,7 +276,12 @@ const initCardOrder = () => {
     const savedOrder = Taro.getStorageSync('homeCardOrder')
     const normalizedOrder = normalizeCardOrder(savedOrder)
     cardOrder.value = normalizedOrder
-    Taro.setStorageSync('homeCardOrder', normalizedOrder)
+    const orderChanged = !Array.isArray(savedOrder)
+      || savedOrder.length !== normalizedOrder.length
+      || savedOrder.some((name, index) => name !== normalizedOrder[index])
+    if (orderChanged) {
+      Taro.setStorageSync('homeCardOrder', normalizedOrder)
+    }
   } catch (error) {
     console.error('加载卡片顺序失败:', error)
     cardOrder.value = defaultCards.map(card => card.name)
@@ -501,7 +468,7 @@ onMounted(() => {
 watch(dailyCard, hideWordDetail)
 
 updateManager.onUpdateReady(function () {
-  wx.showModal({
+  showNativeModal({
     title: '更新提示',
     content: '重新启动小程序以使用新版本',
     success: function (res) {

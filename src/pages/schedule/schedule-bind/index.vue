@@ -79,31 +79,29 @@
     </view>
 
     <!-- 确认绑定弹窗 -->
-    <view v-if="selectedClass" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true">
-      <view class="bg-surface rounded-lg p-6 w-full max-w-sm max-h-[80vh] overflow-y-auto">
-        <view class="text-lg font-semibold text-fg mb-2 text-center">确认绑定班级</view>
-        <view class="text-fg-muted mb-4 text-center">
-          班级：{{ selectedClass.class_id }}
-        </view>
-
-        <view class="flex space-x-3">
-          <view @tap="cancelSelect" class="flex-1 px-4 py-2 bg-surface-muted text-fg-muted rounded-lg font-medium text-center active:bg-line transition-colors">
-            取消
-          </view>
-          <view @tap="confirmBind" :disabled="isBinding"
-            class="flex-1 px-4 py-2 bg-brand text-white rounded-lg font-medium text-center">
-            {{ isBinding ? '绑定中...' : '确认绑定' }}
-          </view>
-        </view>
+    <AppModal v-if="selectedClass" title="确认绑定班级" :closable="false">
+      <view class="text-fg-muted p-4">
+        班级：{{ selectedClass.class_id }}
       </view>
-    </view>
+      <template #footer>
+        <view @tap="cancelSelect" class="flex-1 px-4 py-2 bg-surface-muted text-fg-muted rounded-lg font-medium text-center active:bg-line transition-colors">
+          取消
+        </view>
+        <view @tap="confirmBind" :disabled="isBinding"
+          class="flex-1 px-4 py-2 bg-brand text-white rounded-lg font-medium text-center">
+          {{ isBinding ? '绑定中...' : '确认绑定' }}
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../../components/AppModal.vue'
 import { useThemePage } from '../../../composables/useThemePage'
 import { ref, computed, onBeforeUnmount } from 'vue'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../../../utils/modal'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
 import { courseTableAPI } from '../../../api/index'
@@ -278,11 +276,6 @@ const confirmBind = async () => {
     // 调用后端更新班级绑定
     await scheduleStore.updateClass(selectedClass.value.class_id)
 
-    // 绑定成功后，仅更新本地用户信息（不再调用 updateProfile API）
-    const updatedUserInfo = { ...authStore.userInfo, class_id: selectedClass.value.class_id }
-    authStore.userInfo = updatedUserInfo
-    Taro.setStorageSync('userInfo', updatedUserInfo)
-
     Taro.showToast({
       title: '绑定成功',
       icon: 'success'
@@ -312,15 +305,14 @@ const handleResetSchedule = () => {
     return
   }
 
-  Taro.showModal({
+  showNativeModal({
     title: '重置个人课表',
     content: `确定要重置「${currentSemester}」的课表吗？重置后，当前学期课表将恢复为班级初始课表，手动编辑的内容会被清除。`,
-    confirmColor: '#ef4444',
+    destructive: true,
     success: async (res) => {
       if (res.confirm) {
         try {
-          await courseTableAPI.deleteSchedule(currentSemester)
-          scheduleStore.fetchCourseTable(currentSemester, true)
+          await scheduleStore.resetPersonalSchedule()
           Taro.showToast({ title: '重置成功', icon: 'success' })
           setTimeout(() => {
             // 传递消息通知课表页刷新

@@ -9,8 +9,8 @@ export const questionsAPI = {
     return get('/api/v0/questions/list', params)
   },
 
-  getQuestionDetail(id) {
-    return get(`/api/v0/questions/${id}`)
+  getQuestionDetail(id, options = {}) {
+    return get(`/api/v0/questions/${id}`, null, options)
   },
 
   recordStudy(data) {

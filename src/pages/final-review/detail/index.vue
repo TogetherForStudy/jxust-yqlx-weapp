@@ -223,6 +223,13 @@
       >
         暂无题目，稍后再试
       </view>
+      <view
+        v-if="mode && !currentQuestion && !loadingQuestion && failedIndex !== null"
+        class="bg-surface rounded-2xl p-8 shadow-sm text-center text-brand"
+        @tap="loadQuestionDetail(failedIndex)"
+      >
+        题目加载失败，点击重试
+      </view>
 
       <view
         v-if="sessionFinished"
@@ -420,6 +427,7 @@
 import { useThemePage } from '../../../composables/useThemePage'
 import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick } from "vue";
 import Taro from "@tarojs/taro";
+import { showNativeModal } from "../../../utils/modal";
 import { questionsAPI, statAPI } from "../../../api";
 
 const themeStore = useThemePage()
@@ -461,6 +469,7 @@ const randomOrder = ref(false);
 const useWrongBook = ref(false); // false: 全部题, true: 错题本
 const loadingList = ref(false);
 const loadingQuestion = ref(false);
+const failedIndex = ref(null);
 const questionIds = ref([]);
 const currentIndex = ref(-1);
 const sliderIndex = ref(0);
@@ -473,6 +482,14 @@ const wrongBookIds = ref([]);
 const showAnswer = ref(true); // 学习模式下控制答案显示/隐藏
 const onlineCount = ref(null); // 在线人数
 const onlineCountTimer = ref(null); // 在线人数轮询定时器ID
+let lastOnlineFetchAt = 0;
+let saveProgressTimer = null;
+let autoNextTimer = null;
+let sessionId = 0;
+let questionRequestId = 0;
+const QUESTION_CACHE_LIMIT = 40;
+const questionCache = new Map();
+const questionInflight = new Map();
 const sessionVersion = ref(null); // 当前会话使用的version（新建会话时使用URL的version，恢复进度时使用记录中的version）
 
 const answerState = reactive({
@@ -679,6 +696,7 @@ const startSession = async (selectedMode) => {
     return;
   }
   if (loadingList.value) return;
+  const session = sessionId;
 
   // 检查是否有已存在的对应记录
   let storageKey;
@@ -695,25 +713,25 @@ const startSession = async (selectedMode) => {
     if (existingProgress && Number(existingProgress.projectId) === projectId && existingProgress.questionIds?.length) {
       // 如果是错题本，先提示是否覆盖
       if (useWrongBook.value) {
-        const res = await Taro.showModal({
+        const res = await showNativeModal({
           title: "覆盖已存在的记录",
           content: "检测到已存在的错题本记录，是否覆盖并重新开始？",
           confirmText: "覆盖",
           cancelText: "取消",
-          confirmColor: "#ef4444",
+          destructive: true,
         });
 
+        if (session !== sessionId) return;
         if (!res.confirm) {
           // 用户选择不覆盖，检测是否有变化
           const hasUpdate = checkWrongBookUpdate();
           if (hasUpdate) {
             // 有变化，提示用户
-            await Taro.showModal({
+            await showNativeModal({
               title: "错题本数据已更新",
               content: "错题本内容有变化，建议重新开始",
               confirmText: "知道了",
               showCancel: false,
-              confirmColor: "#6366F1",
             });
           }
           // 用户取消，不开始
@@ -725,14 +743,15 @@ const startSession = async (selectedMode) => {
       } else {
         // 非错题本，提示是否覆盖
         const progressType = selectedMode === 'study' ? '学习模式' : '考试模式';
-        const res = await Taro.showModal({
+        const res = await showNativeModal({
           title: "覆盖已存在的记录",
           content: `检测到已存在的${progressType}记录，是否覆盖并重新开始？`,
           confirmText: "覆盖",
           cancelText: "取消",
-          confirmColor: "#ef4444",
+          destructive: true,
         });
 
+        if (session !== sessionId) return;
         if (!res.confirm) {
           // 用户取消，不开始
           return;
@@ -748,29 +767,54 @@ const startSession = async (selectedMode) => {
 
   // 不清除进度，保留所有类型的暂存记录
   // 用户可以通过返回选择界面来暂存当前进度
+  if (session !== sessionId) return;
   mode.value = selectedMode;
   // 新建会话时，使用URL中的最新version
   sessionVersion.value = projectInfo.value.version;
   await loadQuestionIds();
 };
 
-const resetSessionState = () => {
-  questionIds.value = [];
-  currentIndex.value = -1;
-  sliderIndex.value = 0;
-  isSliding.value = false;
-  currentQuestion.value = null;
+const resetAnswers = () => {
   hasSubmitted.value = false;
   resultStatus.value = null;
   answerState.optionKey = "";
   answerState.textAnswer = "";
   answerState.subAnswers = {};
   Object.keys(subJudgeState).forEach((key) => delete subJudgeState[key]);
+  showAnswer.value = true;
+};
+
+const cancelQuestionLoad = () => {
+  questionRequestId++;
+  clearTimeout(autoNextTimer);
+  loadingQuestion.value = false;
+  isSliding.value = false;
+};
+
+const endSession = () => {
+  sessionId++;
+  cancelQuestionLoad();
+  clearTimeout(saveProgressTimer);
+  saveProgressTimer = null;
+  loadingList.value = false;
+  failedIndex.value = null;
+  questionCache.clear();
+  questionInflight.clear();
+};
+
+const resetSessionState = () => {
+  endSession();
+  questionIds.value = [];
+  currentIndex.value = -1;
+  sliderIndex.value = 0;
+  currentQuestion.value = null;
+  resetAnswers();
   sessionFinished.value = false;
 };
 
 const loadQuestionIds = async () => {
   resetSessionState();
+  const session = sessionId;
   loadingList.value = true;
   try {
     let list = [];
@@ -792,6 +836,7 @@ const loadQuestionIds = async () => {
       list = extractQuestionIds(res);
     }
 
+    if (session !== sessionId) return;
     questionIds.value = list;
     if (list.length) {
       await loadQuestionDetail(0);
@@ -801,7 +846,7 @@ const loadQuestionIds = async () => {
   } catch (error) {
     console.error("loadQuestionIds error", error);
   } finally {
-    loadingList.value = false;
+    if (session === sessionId) loadingList.value = false;
   }
 };
 
@@ -814,40 +859,81 @@ const extractQuestionIds = (res) => {
   return [];
 };
 
+const fetchQuestionCached = async (questionId, prefetch = false) => {
+  if (questionCache.has(questionId)) {
+    const cached = questionCache.get(questionId);
+    questionCache.delete(questionId);
+    questionCache.set(questionId, cached);
+    return cached;
+  }
+  const pending = questionInflight.get(questionId);
+  if (pending) return pending.task;
+  const session = sessionId;
+  const task = questionsAPI
+    .getQuestionDetail(questionId, { silent: prefetch })
+    .then((res) => {
+      const normalized = normalizeQuestion(res);
+      if (session !== sessionId || !normalized) return null;
+      questionCache.set(questionId, normalized);
+      if (questionCache.size > QUESTION_CACHE_LIMIT) {
+        questionCache.delete(questionCache.keys().next().value);
+      }
+      return normalized;
+    })
+    .finally(() => {
+      if (session === sessionId) questionInflight.delete(questionId);
+    });
+  questionInflight.set(questionId, { task, prefetch });
+  return task;
+};
+
+const prefetchQuestion = (index) => {
+  if (index < 0 || index >= questionIds.value.length) return;
+  const nextId = questionIds.value[index];
+  if (!nextId || questionCache.has(nextId) || questionInflight.has(nextId)) return;
+  fetchQuestionCached(nextId, true).catch(() => {});
+};
+
 const loadQuestionDetail = async (index, shouldScroll = false) => {
-  if (index < 0 || index >= questionIds.value.length) {
-    currentQuestion.value = null;
-    return;
-  }
-  loadingQuestion.value = true;
-  hasSubmitted.value = false;
-  resultStatus.value = null;
-  answerState.optionKey = "";
-  answerState.textAnswer = "";
-  answerState.subAnswers = {};
-  Object.keys(subJudgeState).forEach((key) => delete subJudgeState[key]);
-  // 学习模式下切换题目时重置答案显示状态为显示
-  if (mode.value === "study") {
-    showAnswer.value = true;
-  }
+  if (index < 0 || index >= questionIds.value.length) return;
+  clearTimeout(autoNextTimer);
+  const requestId = ++questionRequestId;
+  const questionId = questionIds.value[index];
+  const joiningPrefetch = questionInflight.get(questionId)?.prefetch;
+  failedIndex.value = null;
+  loadingQuestion.value = !questionCache.has(questionId);
   try {
-    const questionId = questionIds.value[index];
-    const res = await questionsAPI.getQuestionDetail(questionId);
+    const normalized = await fetchQuestionCached(questionId);
+    if (requestId !== questionRequestId) return;
+    if (!normalized) throw new Error('题目数据为空');
+    resetAnswers();
     currentIndex.value = index;
     sliderIndex.value = index;
     isSliding.value = false;
-    currentQuestion.value = normalizeQuestion(res);
-    saveProgress();
+    currentQuestion.value = normalized;
+    loadingQuestion.value = false;
+    scheduleSaveProgress();
+    // 后台静默预取下一题
+    prefetchQuestion(index + 1);
 
     // 只有通过按钮切换时才自动滚动到题目
     if (shouldScroll) {
       await nextTick();
-      scrollToQuestion();
+      if (requestId === questionRequestId) scrollToQuestion();
     }
+    return true;
   } catch (error) {
+    if (requestId !== questionRequestId) return;
+    // 用户已经切到预取中的题目时，静默请求失败后按正常方式重试一次。
+    if (joiningPrefetch) return loadQuestionDetail(index, shouldScroll);
+    failedIndex.value = index;
     console.error("loadQuestionDetail error", error);
   } finally {
-    loadingQuestion.value = false;
+    if (requestId === questionRequestId) {
+      loadingQuestion.value = false;
+      isSliding.value = false;
+      sliderIndex.value = Math.max(currentIndex.value, 0);
+    }
   }
 };
 
@@ -855,6 +941,7 @@ const loadQuestionDetail = async (index, shouldScroll = false) => {
  * 检查题目是否在可视区域内，如果不在则自动滚动到题目位置
  */
 const scrollToQuestion = () => {
+  const requestId = questionRequestId;
   try {
     // 获取系统信息
     const windowInfo = Taro.getWindowInfo();
@@ -870,7 +957,7 @@ const scrollToQuestion = () => {
     query.selectViewport().scrollOffset();
 
     query.exec((res) => {
-      if (!res || res.length < 2) {
+      if (requestId !== questionRequestId || !res || res.length < 2) {
         return;
       }
 
@@ -1010,7 +1097,8 @@ const getCorrectText = (question) => {
 };
 
 const handleOptionTap = (optionKey, question, subId = null) => {
-  if (!question) return;
+  if (!question || loadingQuestion.value) return;
+  clearTimeout(autoNextTimer);
   const isPractice = mode.value === "practice";
   const hasSubQuestions = !!question.sub_questions?.length;
   const isEssay = Number(question.type) === 2;
@@ -1103,9 +1191,7 @@ const handleOptionTap = (optionKey, question, subId = null) => {
   if (mode.value === "study") {
     const correctKey = getCorrectKey(question);
     if (optionKey === correctKey) {
-      setTimeout(() => {
-        goNextQuestion();
-      }, 220);
+      autoNextTimer = setTimeout(goNextQuestion, 220);
     }
   }
 };
@@ -1183,7 +1269,7 @@ const checkSubQuestionCompletion = () => {
 };
 
 const handleSubmit = async ({ skipScroll = false } = {}) => {
-  if (!canSubmit.value || !currentQuestion.value) return;
+  if (!canSubmit.value || !currentQuestion.value || loadingQuestion.value) return;
   const question = currentQuestion.value;
 
   if (question.sub_questions?.length) {
@@ -1231,8 +1317,9 @@ const handleSubmit = async ({ skipScroll = false } = {}) => {
 
   // 手动提交后滚动到题目位置，确保答案解析完全可见
   if (!skipScroll) {
+    const requestId = questionRequestId;
     await nextTick();
-    scrollToQuestion();
+    if (requestId === questionRequestId) scrollToQuestion();
   }
 };
 
@@ -1241,16 +1328,20 @@ const onTextAnswerInput = (event) => {
 };
 
 const goNextQuestion = async () => {
-  if (!currentQuestion.value || !questionIds.value.length) return;
+  if (!currentQuestion.value || !questionIds.value.length || loadingQuestion.value) return;
   if (mode.value === "practice" && !hasSubmitted.value) {
     Taro.showToast({ title: "请先提交答案", icon: "none" });
     return;
   }
 
-  await recordProgress();
+  const currentQId = currentQuestion.value.id;
+  const currentMode = mode.value;
+  // 异步上报刷题记录，不阻塞切题
+  void recordProgress(currentQId, currentMode);
 
   const nextIndex = currentIndex.value + 1;
   if (nextIndex >= questionIds.value.length) {
+    endSession();
     sessionFinished.value = true;
     currentQuestion.value = null;
     // 完成时清除当前类型的进度，保留其他类型的暂存记录
@@ -1274,6 +1365,7 @@ const goPrevQuestion = async () => {
 
 const handleSliderChanging = (event) => {
   if (!questionIds.value.length) return;
+  if (!isSliding.value || loadingQuestion.value) cancelQuestionLoad();
   const rawValue = Number(event.detail?.value || 1);
   const target = Math.min(
     Math.max(rawValue - 1, 0),
@@ -1290,24 +1382,27 @@ const handleSliderChange = async (event) => {
     Math.max(rawValue - 1, 0),
     questionIds.value.length - 1
   );
-  if (target === currentIndex.value) {
-    isSliding.value = false;
+  if (target === currentIndex.value && currentQuestion.value) {
+    cancelQuestionLoad();
+    sliderIndex.value = target;
     return;
   }
   sessionFinished.value = false;
   await loadQuestionDetail(target);
 };
 
-const recordProgress = async () => {
-  if (!currentQuestion.value) return;
+const recordProgress = async (questionId, targetMode) => {
+  const qid = questionId ?? currentQuestion.value?.id;
+  const m = targetMode ?? mode.value;
+  if (!qid) return;
   try {
     const payload = {
       project_id: projectId,
-      question_id: currentQuestion.value.id,
+      question_id: qid,
     };
-    if (mode.value === "study") {
+    if (m === "study") {
       await questionsAPI.recordStudy(payload);
-    } else if (mode.value === "practice") {
+    } else if (m === "practice") {
       await questionsAPI.recordPractice(payload);
     }
   } catch (error) {
@@ -1325,6 +1420,7 @@ const fetchOnlineCount = async () => {
   if (!projectId) return;
   try {
     const res = await statAPI.getProjectOnline(projectId);
+    lastOnlineFetchAt = Date.now();
     // 处理不同的响应格式
     if (typeof res === 'object' && res !== null) {
       onlineCount.value = res.online_count ?? res.onlineCount ?? null;
@@ -1337,24 +1433,42 @@ const fetchOnlineCount = async () => {
   }
 };
 
-onMounted(() => {
-  // 不再自动恢复进度，让用户主动选择接续进度
-  loadWrongBook();
-  // 立即获取一次在线人数
-  fetchOnlineCount();
-  // 每 60 秒轮询一次在线人数
-  if (!onlineCountTimer.value) {
-    onlineCountTimer.value = setInterval(() => {
-      fetchOnlineCount();
-    }, 60000);
-  }
-});
+const startOnlineCountPolling = () => {
+  if (onlineCountTimer.value) return;
+  onlineCountTimer.value = setInterval(() => {
+    fetchOnlineCount();
+  }, 60000);
+};
 
-onBeforeUnmount(() => {
+const stopOnlineCountPolling = () => {
   if (onlineCountTimer.value) {
     clearInterval(onlineCountTimer.value);
     onlineCountTimer.value = null;
   }
+};
+
+onMounted(() => {
+  // 不再自动恢复进度，让用户主动选择接续进度
+  loadWrongBook();
+});
+
+Taro.useDidShow(() => {
+  if (Date.now() - lastOnlineFetchAt >= 30000) {
+    fetchOnlineCount();
+  }
+  startOnlineCountPolling();
+});
+
+Taro.useDidHide(() => {
+  stopOnlineCountPolling();
+  clearTimeout(autoNextTimer);
+  flushSaveProgress();
+});
+
+onBeforeUnmount(() => {
+  stopOnlineCountPolling();
+  flushSaveProgress();
+  endSession();
 });
 
 const loadWrongBook = () => {
@@ -1417,12 +1531,12 @@ const clearWrongBook = async () => {
   }
 
   try {
-    const res = await Taro.showModal({
+    const res = await showNativeModal({
       title: "清空错题本",
       content: `确定要清空错题本吗？将删除 ${wrongBookIds.value.length} 道题目和错题本的学习与考试记录`,
       confirmText: "清空",
       cancelText: "取消",
-      confirmColor: "#ef4444",
+      destructive: true,
     });
 
     if (res.confirm) {
@@ -1440,8 +1554,26 @@ const clearWrongBook = async () => {
   }
 };
 
+const scheduleSaveProgress = () => {
+  if (saveProgressTimer) {
+    clearTimeout(saveProgressTimer);
+  }
+  saveProgressTimer = setTimeout(() => {
+    saveProgressTimer = null;
+    saveProgress();
+  }, 1500);
+};
+
+const flushSaveProgress = () => {
+  if (saveProgressTimer) {
+    clearTimeout(saveProgressTimer);
+    saveProgressTimer = null;
+    saveProgress();
+  }
+};
+
 const saveProgress = () => {
-  if (!mode.value || !questionIds.value.length || currentIndex.value < 0) return;
+  if (!mode.value || !currentQuestion.value || currentIndex.value < 0) return;
   try {
     const progressData = {
       projectId,
@@ -1476,6 +1608,10 @@ const saveProgress = () => {
 };
 
 const clearProgress = (type = null) => {
+  if (saveProgressTimer) {
+    clearTimeout(saveProgressTimer);
+    saveProgressTimer = null;
+  }
   try {
     if (type === 'study') {
       Taro.removeStorageSync(STORAGE_KEY_STUDY);
@@ -1529,8 +1665,12 @@ const handleBackToSelection = async () => {
     return;
   }
 
-  // 暂存当前进度
+  // 暂存当前进度（立即落盘）
   if (mode.value && questionIds.value.length && currentIndex.value >= 0) {
+    if (saveProgressTimer) {
+      clearTimeout(saveProgressTimer);
+      saveProgressTimer = null;
+    }
     saveProgress();
     // 返回选择界面
     resetSession();
@@ -1545,6 +1685,7 @@ const handleBackToSelection = async () => {
 };
 
 const resumeProgress = async (progress) => {
+  const session = sessionId;
   if (!progress) {
     Taro.showToast({ title: "未找到保存的进度", icon: "none" });
     return;
@@ -1560,33 +1701,30 @@ const resumeProgress = async (progress) => {
     if (progress.type === 'wrongbook' || progress.useWrongBook) {
       const hasUpdate = checkWrongBookUpdate();
       if (hasUpdate) {
-        const res = await Taro.showModal({
+        const res = await showNativeModal({
           title: "错题本数据已更新",
           content: "错题本内容有变化，是否仍要恢复之前的进度？",
           confirmText: "恢复进度",
           cancelText: "取消",
-          confirmColor: "#6366F1",
         });
 
-        if (!res.confirm) {
+        if (session !== sessionId || !res.confirm) {
           // 用户取消，不恢复
           return;
         }
       }
     }
-    console.log("Resuming progress:", progress);
-    console.log("Current project version:", projectInfo.value);
     // 检查项目版本是否有更新
     if (progress.version && projectInfo.value.version && progress.version !== projectInfo.value.version) {
       const modeText = progress.type === 'study' ? '学习模式' : progress.type === 'practice' ? '考试模式' : '错题本';
-      const res = await Taro.showModal({
+      const res = await showNativeModal({
         title: "题库已更新",
         content: `题库内容已更新，暂存的${modeText}记录可能已过期。建议重新进入${progress.type === 'study' ? '学习' : '考试'}模式。`,
         confirmText: "重新开始",
         cancelText: "仍要恢复",
-        confirmColor: "#6366F1",
       });
 
+      if (session !== sessionId) return;
       if (res.confirm) {
         // 用户选择重新开始，删除旧的暂存记录
         deleteProgress(progress.type, progress.isOldVersion);
@@ -1600,6 +1738,7 @@ const resumeProgress = async (progress) => {
       migrateOldProgress(progress);
     }
 
+    resetSessionState();
     // 恢复记录中的version，如果记录中没有version则使用当前最新的version
     sessionVersion.value = progress.version !== undefined ? progress.version : projectInfo.value.version;
 
@@ -1632,7 +1771,7 @@ const resumeProgress = async (progress) => {
       Taro.showToast({ title: "进度数据无效", icon: "none" });
       return;
     }
-    await loadQuestionDetail(resumeIndex);
+    if (!await loadQuestionDetail(resumeIndex)) return;
     Taro.showToast({ title: "已恢复进度", icon: "success", duration: 1000 });
   } catch (error) {
     console.error("resume progress failed", error);
@@ -1677,10 +1816,10 @@ const migrateOldProgress = (oldProgress) => {
 const deleteProgress = (type, isOldVersion = false) => {
   if (!type && !isOldVersion) return;
 
-  Taro.showModal({
+  showNativeModal({
     title: "删除暂存记录",
     content: "确定要删除这条暂存记录吗？",
-    confirmColor: "#ef4444",
+    destructive: true,
     success(res) {
       if (res.confirm) {
         if (isOldVersion) {

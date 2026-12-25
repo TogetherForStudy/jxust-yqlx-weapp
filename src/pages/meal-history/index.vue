@@ -10,14 +10,14 @@
       <view class="relative mb-3 px-4 py-3 bg-surface rounded-xl shadow-sm flex items-center justify-between active:bg-page">
         <view class="flex items-center gap-2 text-sm text-fg-muted">
           <text class="i-lucide-headset w-4 h-4"></text>
-          <text>点击推荐新品或纠错</text>
+          <text>推荐菜品、店铺或纠错</text>
         </view>
         <text class="i-lucide-chevron-right w-4 h-4 text-fg-subtle"></text>
         <button
           class="absolute inset-0 w-full h-full opacity-0 p-0 m-0 border-none after:border-none"
           open-type="contact"
           hover-class="none"
-          aria-label="点击推荐新品或纠错"
+          aria-label="推荐菜品、店铺或纠错"
         />
       </view>
       <view v-if="records.length" class="mb-3 text-xs text-fg-muted">每次推荐只计一票，再点一次可撤回。</view>
@@ -31,6 +31,7 @@
           <text class="i-lucide-map-pin w-3.5 h-3.5 shrink-0"></text>
           <text class="break-all">{{ item.location }}</text>
         </view>
+        <MealTip :meal-id="item.meal_id" />
         <view class="flex gap-2 mt-3 text-sm" :class="saving[item.meal_id] ? 'opacity-50' : ''">
           <view
             class="flex flex-1 justify-center items-center gap-2 py-2 rounded-lg"
@@ -65,6 +66,7 @@
 <script setup>
 import { ref, reactive } from 'vue'
 import Taro, { useLoad, useReachBottom } from '@tarojs/taro'
+import MealTip from '../../components/MealTip.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { formatDateTime } from '../../utils/time'
 import { mealAPI } from '../../api'

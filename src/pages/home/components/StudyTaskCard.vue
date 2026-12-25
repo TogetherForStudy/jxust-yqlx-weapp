@@ -1,14 +1,53 @@
 <template>
   <!-- 学习清单卡片 -->
   <view class="px-4">
-    <view class="flex justify-between items-center mb-2">
-      <text class="text-fg font-medium">学习清单</text>
-      <!-- 非空状态时显示在右上角 -->
-      <view v-if="authStore.isLoggedIn && (stats.total_count > 0)" @tap="showAddModal = true"
-        class="bg-success text-white px-2 py-1 rounded-lg text-xs">
-        <text class="i-lucide-plus w-3 h-3 mr-1"></text>
-        添加
-      </view>
+    <view class="flex items-center gap-2 mb-2">
+      <text class="shrink-0 text-fg font-medium">学习清单</text>
+      <template v-if="authStore.isLoggedIn && stats.total_count > 0">
+        <view
+          class="flex shrink-0 items-center gap-1 text-xs text-fg-muted tabular-nums"
+          role="progressbar"
+          aria-label="任务完成进度"
+          :aria-valuenow="stats.completed_count"
+          :aria-valuemax="stats.total_count"
+        >
+          <view class="w-4 h-4 rounded-full p-0.5 box-border" :style="progressStyle" aria-hidden="true">
+            <view class="rounded-full bg-page w-full h-full"></view>
+          </view>
+          <text v-if="stats.total_count < 100">{{ stats.completed_count }}/{{ stats.total_count }}</text>
+        </view>
+        <view class="relative ml-auto -my-1 grid grid-cols-2 text-xs tabular-nums whitespace-nowrap" role="tablist" aria-label="任务状态">
+          <view
+            class="flex h-9 items-center justify-center px-2 transition-colors"
+            :class="activeTab === 'pending' ? 'font-medium text-fg' : 'text-fg-muted'"
+            role="tab"
+            :aria-selected="activeTab === 'pending'"
+            @tap="switchToPendingTab"
+          >
+            未完成 {{ stats.pending_count }}
+          </view>
+          <view
+            class="flex h-9 items-center justify-center px-2 transition-colors"
+            :class="activeTab === 'completed' ? 'font-medium text-fg' : 'text-fg-muted'"
+            role="tab"
+            :aria-selected="activeTab === 'completed'"
+            @tap="switchToCompletedTab"
+          >
+            已完成 {{ stats.completed_count }}
+          </view>
+          <view
+            class="absolute bottom-1 left-0 w-1/2 flex justify-center pointer-events-none transition-transform duration-200"
+            :style="{ transform: activeTab === 'completed' ? 'translateX(100%)' : 'translateX(0)' }"
+            aria-hidden="true"
+          >
+            <view class="h-0.5 w-4 rounded-full bg-success"></view>
+          </view>
+        </view>
+        <view class="flex shrink-0 items-center gap-0.5 pl-1 py-1 text-sm text-brand active:opacity-60" role="button" @tap="showAddModal = true">
+          <text class="i-lucide-plus w-4 h-4"></text>
+          <text>添加</text>
+        </view>
+      </template>
     </view>
 
     <!-- 学习任务内容 -->
@@ -37,342 +76,222 @@
         </view>
       </view>
 
-      <!-- 学习任务列表 -->
-      <view v-else class="p-3">
-        <!-- Tab 切换（按钮组样式） -->
-        <view class="flex gap-0 mb-3 p-1 bg-surface-muted rounded-lg">
-          <view
-            @tap="switchToCompletedTab"
-            class="flex-1 text-center py-1 text-sm font-medium rounded-md transition-all"
-            :class="activeTab === 'completed'
-              ? 'bg-surface text-success shadow-sm'
-              : 'text-fg-muted'"
-          >
-            已完成({{ stats.completed_count }})
+      <view v-else class="px-3">
+        <scroll-view
+          :key="activeTab"
+          :scroll-y="true"
+          class="max-h-72 study-task-list"
+          :lower-threshold="100"
+          @scrolltolower="loadMoreTasks"
+        >
+          <view v-if="activeTab === 'completed' && !completedLoaded && stats.completed_count > 0" class="text-center py-8 text-sm">
+            <text v-if="isLoadingMoreCompleted" class="text-fg-muted">加载中...</text>
+            <text v-else class="text-brand" @tap="switchToCompletedTab">加载失败，点击重试</text>
           </view>
-          <view
-            @tap="switchToPendingTab"
-            class="flex-1 text-center py-1 text-sm font-medium rounded-md transition-all"
-            :class="activeTab === 'pending'
-              ? 'bg-surface text-success shadow-sm'
-              : 'text-fg-muted'"
-          >
-            待完成({{ stats.pending_count }})
+          <view v-else-if="!taskViews.length" class="py-7 text-center text-sm text-fg-muted">
+            {{ activeTab === 'pending' ? '暂无未完成任务' : '还没有完成的任务' }}
           </view>
-
-        </view>
-
-          <!-- 待完成任务列表 -->
-          <scroll-view
-            v-show="activeTab === 'pending'"
-            :scroll-y="true"
-          class="max-h-72"
-            @scrolltolower="loadMorePendingTasks"
-            :lower-threshold="100"
-          >
-            <view v-if="pendingTasks.length === 0" class="flex flex-col items-center justify-center py-8">
-              <view class="i-lucide-clipboard text-2xl text-fg-subtle mb-2"></view>
-              <text class="text-fg-muted text-sm">劳逸结合 · 爱自己</text>
-            </view>
-
-            <view v-else class="space-y-2">
-              <view v-for="task in pendingTasks" :key="`pending-${task.id}`"
-                class="relative p-3 border rounded-lg" :class="getTaskBorderClass(task)"
-                @tap="showEditTaskModal(task)">
-                <!-- 任务内容 -->
-                <view class="flex items-start gap-3">
-                  <!-- 优先级指示器 -->
-                  <view class="w-1 h-4 rounded-full shrink-0 mt-0.5" :class="getPriorityColorClass(task.priority)">
-                  </view>
-
-                  <view class="flex-1 min-w-0">
-                    <!-- 任务标题和右上角操作区 -->
-                    <view class="flex items-start justify-between gap-2">
-                      <text class="text-sm font-medium text-fg line-clamp-2 flex-1">
-                        {{ task.title }}
-                      </text>
-
-                      <!-- 右上角操作区 -->
-                      <view class="flex items-center gap-2 shrink-0">
-                        <!-- 天数提醒 -->
-                        <view v-if="getDaysLeftBadge(task.due_date, task.status)"
-                          class="px-1.5 py-0.5 rounded text-xs font-medium" :class="getDaysLeftBadgeClass(task.due_date, task.status)
-                            ">
-                          {{ getDaysLeftBadge(task.due_date, task.status) }}
-                        </view>
-
-                        <!-- 完成按钮 -->
-                        <view @tap.stop="toggleTaskStatus(task.id)"
-                          class="shrink-0 w-5 h-5 border-2 border-line rounded-full flex items-center justify-center active:bg-surface-muted">
-                          <text v-if="task.status === 2" class="i-lucide-check w-3 h-3 text-success"></text>
-                        </view>
-                      </view>
-                    </view>
-
-                    <!-- 任务描述 -->
-                    <text v-if="task.description" class="text-xs text-fg-muted line-clamp-1 mt-1">
-                      {{ task.description }}
-                    </text>
-                  </view>
+          <view v-else class="py-1">
+            <view
+              v-for="(task, index) in taskViews"
+              :key="task.id"
+              class="flex items-center active:bg-page"
+              @tap="showEditTaskModal(task)"
+            >
+              <view
+                class="flex w-10 min-h-11 shrink-0 items-center justify-center self-stretch -ml-1.5"
+                role="checkbox"
+                :aria-checked="task.checked"
+                :aria-label="task.title"
+                @tap.stop="toggleTaskStatus(task)"
+              >
+                <view
+                  class="w-5 h-5 box-border rounded-md flex items-center justify-center border-2 transition-colors"
+                  :class="[task.checked ? 'bg-success border-success' : task.priorityColorClass, { 'study-check': updatingIds.has(task.id) }]"
+                >
+                  <text v-if="task.checked" class="i-lucide-check w-3.5 h-3.5 text-white"></text>
                 </view>
               </view>
-            </view>
-
-            <!-- 加载更多指示器 -->
-            <view v-if="pendingTasks.length > 0" class="text-center py-2">
-              <text v-if="isLoadingMorePending" class="text-fg-muted text-sm">加载中...</text>
-              <text v-else-if="!hasMorePendingData" class="text-fg-subtle text-xs">已加载全部</text>
-            </view>
-          </scroll-view>
-
-          <!-- 已完成任务列表 -->
-          <scroll-view
-            v-show="activeTab === 'completed'"
-            :scroll-y="true"
-          class="max-h-72"
-            @scrolltolower="loadMoreCompletedTasks"
-            :lower-threshold="100"
-          >
-            <view v-if="completedTasks.length === 0" class="flex flex-col items-center justify-center py-8">
-              <view class="i-lucide-check-circle text-2xl text-fg-subtle mb-2"></view>
-              <text class="text-fg-muted text-sm">还没有完成的任务</text>
-            </view>
-
-            <view v-else class="space-y-2">
-              <view v-for="task in completedTasks" :key="`completed-${task.id}`"
-                class="relative p-3 border border-line rounded-lg bg-surface" @tap="showEditTaskModal(task)">
-                <!-- 任务内容 -->
-                <view class="flex items-start gap-3">
-                  <!-- 完成指示器 -->
-                  <view class="w-1 h-4 rounded-full bg-success shrink-0 mt-0.5"></view>
-
-                  <view class="flex-1 min-w-0">
-                    <!-- 任务标题和右上角操作区 -->
-                    <view class="flex items-start justify-between gap-2">
-                      <text class="text-sm font-medium text-fg line-clamp-2 flex-1">
-                        {{ task.title }}
-                      </text>
-
-                      <!-- 完成按钮 -->
-                      <view @tap.stop="toggleTaskStatus(task.id)"
-                        class="shrink-0 w-5 h-5 border-2 border-success rounded-full flex items-center justify-center bg-success active:bg-success">
-                        <text class="i-lucide-check w-3 h-3 text-white"></text>
-                      </view>
-                    </view>
-
-                    <!-- 完成时间 -->
-                    <view class="flex items-center gap-1 mt-1">
-                      <text class="i-lucide-check-circle w-3 h-3 text-fg-muted"></text>
-                      <text class="text-xs text-fg-muted">
-                        {{
-                          formatCompletedTime(
-                            task.completed_at || task.updated_at
-                          )
-                        }}
-                      </text>
-                    </view>
-                  </view>
+              <view class="flex-1 min-w-0 flex items-center gap-2 py-3 pr-1" :class="{ 'border-t border-line': index > 0 }">
+                <view class="flex-1 min-w-0">
+                  <text class="text-sm line-clamp-2 break-all" :class="task.checked ? 'line-through text-fg-subtle' : 'text-fg'">
+                    {{ task.title }}
+                  </text>
+                  <text v-if="task.description" class="text-xs text-fg-muted block truncate mt-1">{{ task.description }}</text>
                 </view>
+                <text v-if="task.timeLabel" class="text-xs shrink-0" :class="task.timeClass">{{ task.timeLabel }}</text>
               </view>
             </view>
-
-            <!-- 加载更多指示器 -->
-            <view v-if="completedTasks.length > 0" class="text-center py-2">
-              <text v-if="isLoadingMoreCompleted" class="text-fg-muted text-sm">加载中...</text>
-              <text v-else-if="!hasMoreCompletedData" class="text-fg-subtle text-xs">已加载全部</text>
+            <view v-if="loadingMore || hasMore" class="py-2 text-center text-xs text-fg-muted" @tap="loadMoreTasks">
+              {{ loadingMore ? '加载中...' : '加载更多' }}
             </view>
-          </scroll-view>
-        </view>
+          </view>
+        </scroll-view>
       </view>
+    </view>
 
     <!-- 添加学习任务弹窗 -->
-    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
-      :catch-move="true"
-      @tap="hideAddModal">
-      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
-        <!-- 弹窗头部 -->
-        <view class="flex justify-between items-center px-4 py-2 border-b border-line">
-          <text class="text-lg font-semibold">添加学习任务</text>
-          <view @tap="hideAddModal" class="p-1">
-            <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-        </view>
-
-        <!-- 弹窗内容 -->
+    <AppModal v-if="showAddModal" title="添加学习任务" @close="hideAddModal">
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 60vh;">
-            <view class="p-4 space-y-4">
-              <!-- 标题 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">任务标题 *</text>
-                <input v-model="newTask.title" placeholder="请输入学习任务标题"
-                  class="border-solid border-[1px] border-line rounded-lg p-2" />
-              </view>
+          <view class="p-4 space-y-4">
+            <!-- 标题 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务标题 *</text>
+              <input v-model="newTask.title" placeholder="请输入学习任务标题"
+                class="border-solid border-[1px] border-line rounded-lg p-2" />
+            </view>
 
-              <!-- 描述 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">任务描述（可选）</text>
-                <textarea v-model="newTask.description" placeholder="添加一些描述信息"
-                  class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
-                <text class="text-xs text-fg-subtle">{{ newTask.description.length }}/500</text>
-              </view>
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
+              <textarea v-model="newTask.description" placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
+              <text class="text-xs text-fg-subtle">{{ newTask.description.length }}/500</text>
+            </view>
 
-              <!-- 截止日期 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">截止时间</text>
-                <view class="grid grid-cols-2 gap-2">
-                  <picker mode="date" :value="newTask.due_date" @change="onDateChange">
-                    <view class="flex items-center justify-between border border-line rounded-lg p-3">
-                      <text :class="newTask.due_date ? 'text-fg' : 'text-fg-subtle'
-                        ">
-                        {{ newTask.due_date || "日期" }}
-                      </text>
-                      <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
-                    </view>
-                  </picker>
-                  <picker mode="time" :value="newTask.due_time" @change="onTimeChange">
-                    <view class="flex items-center justify-between border border-line rounded-lg p-3">
-                      <text :class="newTask.due_time ? 'text-fg' : 'text-fg-subtle'
-                        ">
-                        {{ newTask.due_time || "时间" }}
-                      </text>
-                      <text class="i-lucide-clock w-4 h-4 text-fg-subtle"></text>
-                    </view>
-                  </picker>
-                </view>
-              </view>
-
-              <!-- 优先级 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">优先级</text>
-                <view class="flex gap-2">
-                  <view v-for="priority in priorityOptions" :key="priority.value"
-                    @tap="newTask.priority = priority.value"
-                    class="flex-1 py-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-sm font-medium" :class="newTask.priority === priority.value
-                        ? priority.activeClass
-                        : 'border-line text-fg-muted bg-surface'
-                      ">
-                    <view class="w-2 h-2 rounded-full" :class="priority.dotClass"></view>
-                    <text>{{ priority.label }}</text>
+            <!-- 截止日期 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">截止时间</text>
+              <view class="grid grid-cols-2 gap-2 text-sm whitespace-nowrap">
+                <picker mode="date" :value="newTask.due_date" @change="onDateChange">
+                  <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                    <text :class="newTask.due_date ? 'text-fg' : 'text-fg-subtle'">
+                      {{ newTask.due_date || "日期" }}
+                    </text>
+                    <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
                   </view>
+                </picker>
+                <picker mode="time" :value="newTask.due_time" @change="onTimeChange">
+                  <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                    <text :class="newTask.due_time ? 'text-fg' : 'text-fg-subtle'">
+                      {{ newTask.due_time || "时间" }}
+                    </text>
+                    <text class="i-lucide-clock w-4 h-4 text-fg-subtle"></text>
+                  </view>
+                </picker>
+              </view>
+            </view>
+
+            <!-- 优先级 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">优先级</text>
+              <view class="flex gap-2">
+                <view v-for="priority in priorityOptions" :key="priority.value"
+                  @tap="newTask.priority = priority.value"
+                  class="flex-1 py-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-sm font-medium" :class="newTask.priority === priority.value
+                      ? priority.activeClass
+                      : 'border-line text-fg-muted bg-surface'
+                    ">
+                  <view class="w-2 h-2 rounded-full" :class="priority.dotClass"></view>
+                  <text>{{ priority.label }}</text>
                 </view>
               </view>
             </view>
-          </scroll-view>
-        <!-- 弹窗底部 -->
-        <view class="p-4 border-t border-line flex space-x-3 shrink-0">
-          <view @tap="hideAddModal"
-            class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
-            取消
           </view>
-          <view @tap="submitTask" :class="[
-            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
-            canSubmit ? 'bg-success' : 'bg-line',
-          ]">
-            {{ submitting ? "添加中..." : "添加" }}
-          </view>
+        </scroll-view>
+      </template>
+      <template #footer>
+        <view @tap="hideAddModal"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
+          取消
         </view>
-      </view>
-    </view>
+        <view @tap="submitTask" :class="[
+          'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+          canSubmit ? 'bg-success' : 'bg-line',
+        ]">
+          {{ submitting ? "添加中..." : "添加" }}
+        </view>
+      </template>
+    </AppModal>
 
     <!-- 编辑学习任务弹窗 -->
-    <view v-if="showEditModal && currentTask"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4" :catch-move="true" @tap="hideEditModal">
-      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
-        <!-- 弹窗头部 -->
-        <view class="flex justify-between items-center px-4 py-2 border-b border-line">
-          <text class="text-lg font-semibold">编辑学习任务</text>
-          <view class="flex space-x-2">
-            <view @tap="deleteTask" class="p-1">
-              <text class="i-lucide-trash-2 w-5 h-5 text-red-400"></text>
-            </view>
-            <view @tap="hideEditModal" class="p-1">
-              <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-            </view>
-          </view>
+    <AppModal v-if="showEditModal && currentTask" title="编辑学习任务" @close="hideEditModal">
+      <template #actions>
+        <view class="w-10 h-10 flex items-center justify-center rounded-full active:bg-danger-soft" role="button" aria-label="删除" @tap="deleteTask">
+          <text class="i-lucide-trash-2 w-5 h-5 text-danger"></text>
         </view>
-
-        <!-- 弹窗内容 -->
+      </template>
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 60vh;">
-            <view class="p-4 space-y-4">
-              <!-- 标题 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">任务标题 *</text>
-                <input v-model="editTask.title" placeholder="请输入学习任务标题"
-                  class="border-solid border-[1px] border-line rounded-lg p-2" />
-              </view>
+          <view class="p-4 space-y-4">
+            <!-- 标题 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务标题 *</text>
+              <input v-model="editTask.title" placeholder="请输入学习任务标题"
+                class="border-solid border-[1px] border-line rounded-lg p-2" />
+            </view>
 
-              <!-- 描述 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">任务描述（可选）</text>
-                <textarea v-model="editTask.description" placeholder="添加一些描述信息"
-                  class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
-                <text class="text-xs text-fg-subtle">{{ editTask.description.length }}/500</text>
-              </view>
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
+              <textarea v-model="editTask.description" placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
+              <text class="text-xs text-fg-subtle">{{ editTask.description.length }}/500</text>
+            </view>
 
-              <!-- 截止日期 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">截止日期</text>
-                <view class="grid grid-cols-2 gap-2">
-                  <picker mode="date" :value="editTask.due_date" @change="onEditDateChange">
-                    <view class="flex items-center justify-between border border-line rounded-lg p-3">
-                      <text :class="editTask.due_date ? 'text-fg' : 'text-fg-subtle'
-                        ">
-                        {{ editTask.due_date || "日期" }}
-                      </text>
-                      <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
-                    </view>
-                  </picker>
-                  <picker mode="time" :value="editTask.due_time" @change="onEditTimeChange">
-                    <view class="flex items-center justify-between border border-line rounded-lg p-3">
-                      <text :class="editTask.due_time ? 'text-fg' : 'text-fg-subtle'
-                        ">
-                        {{ editTask.due_time || "时间" }}
-                      </text>
-                      <text class="i-lucide-clock w-4 h-4 text-fg-subtle"></text>
-                    </view>
-                  </picker>
-                </view>
-              </view>
-
-              <!-- 优先级 -->
-              <view class="flex flex-col gap-2">
-                <text class="text-sm font-medium text-fg">优先级</text>
-                <view class="flex gap-2">
-                  <view v-for="priority in priorityOptions" :key="priority.value"
-                    @tap="editTask.priority = priority.value"
-                    class="flex-1 py-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-sm font-medium" :class="editTask.priority === priority.value
-                        ? priority.activeClass
-                        : 'border-line text-fg-muted bg-surface'
-                      ">
-                    <view class="w-2 h-2 rounded-full" :class="priority.dotClass"></view>
-                    <text>{{ priority.label }}</text>
+            <!-- 截止日期 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">截止日期</text>
+              <view class="grid grid-cols-2 gap-2 text-sm whitespace-nowrap">
+                <picker mode="date" :value="editTask.due_date" @change="onEditDateChange">
+                  <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                    <text :class="editTask.due_date ? 'text-fg' : 'text-fg-subtle'">
+                      {{ editTask.due_date || "日期" }}
+                    </text>
+                    <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
                   </view>
+                </picker>
+                <picker mode="time" :value="editTask.due_time" @change="onEditTimeChange">
+                  <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                    <text :class="editTask.due_time ? 'text-fg' : 'text-fg-subtle'">
+                      {{ editTask.due_time || "时间" }}
+                    </text>
+                    <text class="i-lucide-clock w-4 h-4 text-fg-subtle"></text>
+                  </view>
+                </picker>
+              </view>
+            </view>
+
+            <!-- 优先级 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">优先级</text>
+              <view class="flex gap-2">
+                <view v-for="priority in priorityOptions" :key="priority.value"
+                  @tap="editTask.priority = priority.value"
+                  class="flex-1 py-2.5 rounded-lg border flex items-center justify-center gap-1.5 text-sm font-medium" :class="editTask.priority === priority.value
+                      ? priority.activeClass
+                      : 'border-line text-fg-muted bg-surface'
+                    ">
+                  <view class="w-2 h-2 rounded-full" :class="priority.dotClass"></view>
+                  <text>{{ priority.label }}</text>
                 </view>
               </view>
             </view>
-          </scroll-view>
-
-        <!-- 弹窗底部 -->
-        <view class="p-4 border-t border-line flex space-x-3 shrink-0">
-          <view @tap="hideEditModal"
-            class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
-            取消
           </view>
-          <view @tap="updateTask" :class="[
-            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
-            canEditSubmit ? 'bg-success' : 'bg-line',
-          ]">
-            {{ submitting ? "更新中..." : "更新" }}
-          </view>
+        </scroll-view>
+      </template>
+      <template #footer>
+        <view @tap="hideEditModal"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
+          取消
         </view>
-      </view>
-    </view>
+        <view @tap="updateTask" :class="[
+          'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+          canEditSubmit ? 'bg-success' : 'bg-line',
+        ]">
+          {{ submitting ? "更新中..." : "更新" }}
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
-import { computed, ref } from "vue";
+import AppModal from "../../../components/AppModal.vue";
+import { computed, onMounted, ref, watch } from "vue";
 import Taro from "@tarojs/taro";
+import { showNativeModal } from "../../../utils/modal";
 import { useAuthStore } from "../../../stores/auth";
 import { useStudyTaskStore } from "../../../stores/study-tasks";
 import { formatDateTime } from "../../../utils/time";
@@ -382,6 +301,7 @@ defineOptions({
   name: "StudyTaskCard",
 });
 
+const emit = defineEmits(['modal-visibility-change']);
 const authStore = useAuthStore();
 const studyTaskStore = useStudyTaskStore();
 
@@ -391,6 +311,9 @@ const showEditModal = ref(false);
 const activeTab = ref('pending'); // 当前激活的tab: 'pending' 或 'completed'
 const submitting = ref(false);
 const currentTask = ref(null);
+const updatingIds = ref(new Set());
+
+watch(() => showAddModal.value || showEditModal.value, visible => emit('modal-visibility-change', visible));
 
 // 待完成任务分页相关
 const pendingCurrentPage = ref(1);
@@ -403,6 +326,7 @@ const completedCurrentPage = ref(1);
 const completedPageSize = ref(10);
 const isLoadingMoreCompleted = ref(false);
 const hasMoreCompletedData = ref(true);
+const completedLoaded = ref(false);
 
 // 新增任务数据
 const newTask = ref({
@@ -446,10 +370,41 @@ const priorityOptions = [
 ];
 
 // 计算属性
-const isLoading = computed(() => studyTaskStore.isLoading);
+const visible = ref(false);
+const now = ref(Date.now());
+const initializing = ref(false);
+const isLoading = computed(() => initializing.value || studyTaskStore.isLoading);
 const pendingTasks = computed(() => studyTaskStore.sortedPendingTasks);
 const completedTasks = computed(() => studyTaskStore.completedTasksList);
 const stats = computed(() => studyTaskStore.stats);
+const progressStyle = computed(() => {
+  const { total_count, completed_count } = stats.value;
+  const percent = total_count ? Math.min(100, completed_count / total_count * 100) : 0;
+  return { background: `conic-gradient(var(--theme-success) ${percent}%, var(--theme-line) 0)` };
+});
+const loadingMore = computed(() => activeTab.value === 'pending' ? isLoadingMorePending.value : isLoadingMoreCompleted.value);
+const hasMore = computed(() => activeTab.value === 'pending'
+  ? hasMorePendingData.value && pendingTasks.value.length < stats.value.pending_count
+  : hasMoreCompletedData.value && completedTasks.value.length < stats.value.completed_count);
+const taskViews = computed(() => {
+  const completed = activeTab.value === 'completed';
+  const tasks = completed ? completedTasks.value : pendingTasks.value;
+  return tasks.map(task => ({
+    ...task,
+    checked: updatingIds.value.has(task.id) ? !completed : completed,
+    priorityColorClass: getPriorityColorClass(task.priority),
+    ...(completed
+      ? { timeLabel: formatCompletedTime(task.completed_at || task.updated_at), timeClass: 'text-fg-muted' }
+      : getDeadlineBadge(task.due_date, now.value)),
+  }));
+});
+
+watch([visible, activeTab, () => pendingTasks.value.some(task => task.due_date)], ([shown, tab, hasDeadline], previous, onCleanup) => {
+  if (!shown || tab !== 'pending' || !hasDeadline) return;
+  now.value = Date.now();
+  const timer = setInterval(() => { now.value = Date.now(); }, 60000);
+  onCleanup(() => clearInterval(timer));
+});
 
 const canSubmit = computed(() => {
   return newTask.value.title.trim() && !submitting.value;
@@ -488,97 +443,36 @@ const formatCompletedTime = (dateStr) => {
 };
 
 const getPriorityColorClass = (priority) => {
-  const map = {
-    1: "bg-danger",
-    2: "bg-warning",
-    3: "bg-success",
+  if (priority === 1) return 'border-danger';
+  if (priority === 3) return 'border-success/60';
+  return 'border-fg-subtle/60';
+};
+
+const getDeadlineBadge = (dueDate, timestamp) => {
+  const target = parseDate(dueDate);
+  if (!target || isNaN(target.getTime())) return {};
+
+  const hasTime = target.getHours() !== 0 || target.getMinutes() !== 0;
+  const days = studyTaskStore.calculateDaysLeft(dueDate);
+  const remaining = target.getTime() - timestamp;
+  // 只有日期的任务在当天结束后才过期。
+  if (days < 0 || (hasTime && remaining <= 0)) return { timeLabel: '已过期', timeClass: 'text-danger' };
+  if (hasTime) {
+    const hours = Math.ceil(remaining / 3600000);
+    if (hours <= 1) return { timeLabel: '1小时内', timeClass: 'text-danger' };
+    if (hours <= 6) return { timeLabel: `${hours}小时`, timeClass: 'text-warning' };
+  }
+  if (days > 3) return {};
+  const day = ['今天', '明天', '后天', '3 天后'][days];
+  return {
+    timeLabel: hasTime ? `${day} ${formatDateTime(target, 'HH:mm')}` : day,
+    timeClass: days === 0 ? 'text-warning' : 'text-fg-muted',
   };
-  return map[priority] || "bg-warning";
-};
-
-const getTaskBorderClass = (task) => {
-  return "border-line";
-};
-
-const getDaysLeftBadge = (dueDate, status) => {
-  if (status === 2) return null;
-
-  // 如果没有截止日期，不显示任何提醒
-  if (!dueDate) return null;
-
-  const now = new Date();
-  const target = parseDate(dueDate);
-  if (!target || isNaN(target.getTime())) return null;
-
-  // 检查是否有具体时间（不是00:00）
-  const hasTime = target.getHours() !== 0 || target.getMinutes() !== 0;
-
-  if (hasTime) {
-    // 有具体时间的情况，精确到小时
-    if (target < now) return "已过期";
-
-    const diffTime = target - now;
-    const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-
-    if (diffHours <= 24) {
-      if (diffHours <= 1) return "1小时内";
-      if (diffHours <= 6) return `${diffHours}小时`;
-      return "今天";
-    }
-
-    if (diffDays <= 3) return `${diffDays}天`;
-    return null;
-  }
-
-  // 没有具体时间的情况，按天计算
-  const daysLeft = studyTaskStore.calculateDaysLeft(dueDate);
-  if (daysLeft < 0) return "已过期";
-  if (daysLeft === 0) return "今天";
-  if (daysLeft <= 3) return `${daysLeft}天`;
-  return null;
-};
-
-const getDaysLeftBadgeClass = (dueDate, status) => {
-  if (status === 2) return "";
-
-  // 如果没有截止日期，返回空字符串
-  if (!dueDate) return "";
-
-  const now = new Date();
-  const target = parseDate(dueDate);
-  if (!target || isNaN(target.getTime())) return "";
-
-  // 检查是否有具体时间（不是00:00）
-  const hasTime = target.getHours() !== 0 || target.getMinutes() !== 0;
-
-  if (hasTime) {
-    // 有具体时间的情况，精确到小时
-    if (target < now) return "bg-danger-soft text-danger";
-
-    const diffTime = target - now;
-    const diffHours = Math.ceil(diffTime / (1000 * 60 * 60));
-
-    if (diffHours <= 1) return "bg-danger-soft text-danger"; // 1小时内，红色
-    if (diffHours <= 6) return "bg-warning-soft text-warning"; // 6小时内，橙色
-    if (diffHours <= 24) return "bg-warning-soft text-warning"; // 今天，琥珀色
-
-    const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-    if (diffDays <= 3) return "bg-warning-soft text-warning";
-    return "bg-brand-soft text-brand";
-  }
-
-  // 没有具体时间的情况，按天计算
-  const daysLeft = studyTaskStore.calculateDaysLeft(dueDate);
-  if (daysLeft < 0) return "bg-danger-soft text-danger";
-  if (daysLeft === 0) return "bg-warning-soft text-warning";
-  if (daysLeft <= 3) return "bg-warning-soft text-warning";
-  return "bg-brand-soft text-brand";
 };
 
 // 显示编辑弹窗
 const showEditTaskModal = (task) => {
-  if (!authStore.requireAuth()) return;
+  if (updatingIds.value.has(task.id) || !authStore.requireAuth()) return;
 
   currentTask.value = task;
 
@@ -595,8 +489,6 @@ const showEditTaskModal = (task) => {
   };
   showEditModal.value = true;
 };
-
-
 
 // 分离日期和时间
 const separateDateAndTime = (dateTimeStr) => {
@@ -766,11 +658,11 @@ const updateTask = async () => {
 const deleteTask = async () => {
   if (!currentTask.value) return;
 
-  const res = await Taro.showModal({
+  const res = await showNativeModal({
     title: "删除任务",
     content: "确定要删除这个学习任务吗？",
     confirmText: "删除",
-    confirmColor: "#ef4444",
+    destructive: true,
   });
 
   if (res.confirm) {
@@ -790,210 +682,131 @@ const deleteTask = async () => {
 };
 
 // 切换任务完成状态
-const toggleTaskStatus = async (taskId) => {
+const toggleTaskStatus = async (task) => {
+  if (updatingIds.value.has(task.id)) return;
+  const version = studyTaskStore.version;
+  const updateData = { status: task.status === 1 ? 2 : 1 };
+  if (updateData.status === 2) updateData.completed_at = new Date().toISOString();
+
+  updatingIds.value.add(task.id);
   try {
-    const task =
-      pendingTasks.value.find((t) => t.id === taskId) ||
-      completedTasks.value.find((t) => t.id === taskId);
-    if (!task) return;
-
-    const newStatus = task.status === 1 ? 2 : 1;
-    const updateData = {
-      status: newStatus,
-    };
-
-    // 如果是标记为完成，设置完成时间
-    if (newStatus === 2) {
-      updateData.completed_at = new Date().toISOString();
-    }
-
-    await studyTaskStore.updateStudyTask(taskId, updateData);
-
-    Taro.showToast({
-      title: "已更新",
-      icon: "success",
-      duration: 1000,
-    });
+    await studyTaskStore.updateStudyTask(task.id, updateData);
+    if (version !== studyTaskStore.version) return;
+    Taro.showToast({ title: '已更新', icon: 'success', duration: 1000 });
   } catch (error) {
-
+    console.error('更新学习任务状态失败:', error);
+  } finally {
+    if (version === studyTaskStore.version) updatingIds.value.delete(task.id);
   }
 };
 
-// 加载数据
-const loadData = async (reset = true) => {
-  // 未登录时不发起请求
-  if (!authStore.isLoggedIn) {
-    return
-  }
-
-  if (!isLoading.value) {
-    try {
-      if (reset) {
-        pendingCurrentPage.value = 1;
-        completedCurrentPage.value = 1;
-        hasMorePendingData.value = true;
-        hasMoreCompletedData.value = true;
-      }
-
-      // 并行请求：待完成任务、已完成任务、统计数据
-      const [pendingResponse, completedResponse] = await Promise.all([
-        studyTaskStore.fetchStudyTasks({
-          page: pendingCurrentPage.value,
-          size: pendingPageSize.value,
-          status: 1,
-        }),
-        studyTaskStore.fetchCompletedStudyTasks({
-          page: completedCurrentPage.value,
-          size: completedPageSize.value,
-          status: 2,
-        }),
-        studyTaskStore.fetchStudyTaskStats(),
-      ]);
-
-      // 判断待完成任务是否还有更多数据
-      if (pendingResponse && pendingResponse.data) {
-        const returnedCount = pendingResponse.data.length;
-        const currentPendingCount = pendingTasks.value.length;
-        hasMorePendingData.value = returnedCount === pendingPageSize.value &&
-                           currentPendingCount < stats.value.pending_count;
-      } else {
-        hasMorePendingData.value = false;
-      }
-
-      // 判断已完成任务是否还有更多数据
-      if (completedResponse && completedResponse.data) {
-        const returnedCount = completedResponse.data.length;
-        const currentCompletedCount = completedTasks.value.length;
-        hasMoreCompletedData.value = returnedCount === completedPageSize.value &&
-                           currentCompletedCount < stats.value.completed_count;
-      } else {
-        hasMoreCompletedData.value = false;
-      }
-    } catch (error) {
-      console.error("获取学习任务列表失败:", error);
-      hasMorePendingData.value = false;
-      hasMoreCompletedData.value = false;
-    }
-  }
+// 首屏并行获取待完成任务和统计，已完成列表在首次打开时获取。
+const loadData = async () => {
+  if (!authStore.isLoggedIn || isLoading.value) return;
+  const version = studyTaskStore.version;
+  initializing.value = true;
+  const [pending, counts] = await Promise.allSettled([
+    studyTaskStore.fetchStudyTasks({ page: 1, size: pendingPageSize.value, status: 1 }),
+    studyTaskStore.fetchStudyTaskStats(),
+  ]);
+  if (version !== studyTaskStore.version) return;
+  initializing.value = false;
+  studyTaskStore.isFetchData = pending.status === 'fulfilled' && counts.status === 'fulfilled';
+  pendingCurrentPage.value = 1;
+  hasMorePendingData.value = pending.value?.data?.length === pendingPageSize.value &&
+    pendingTasks.value.length < stats.value.pending_count;
 };
 
-// 加载更多待完成任务
 const loadMorePendingTasks = async () => {
-  if (isLoadingMorePending.value || !authStore.isLoggedIn || !hasMorePendingData.value) {
-    return;
-  }
-
+  if (isLoadingMorePending.value || !authStore.isLoggedIn || !hasMorePendingData.value) return;
+  const version = studyTaskStore.version;
+  const page = pendingCurrentPage.value + 1;
   isLoadingMorePending.value = true;
   try {
-    pendingCurrentPage.value++;
-    // 只请求未完成的任务（status=1）
     const response = await studyTaskStore.fetchStudyTasks({
-      page: pendingCurrentPage.value,
+      page,
       size: pendingPageSize.value,
-      status: 1, // 只获取待完成的任务
-      append: true, // 标记为追加数据，不替换现有数据
+      status: 1,
+      append: true,
     });
-
-    // 判断是否还有更多数据
-    if (response && response.data) {
-      const returnedCount = response.data.length;
-      const currentPendingCount = pendingTasks.value.length;
-      hasMorePendingData.value = returnedCount === pendingPageSize.value &&
-                         currentPendingCount < stats.value.pending_count;
-    } else {
-      hasMorePendingData.value = false;
-    }
+    if (version !== studyTaskStore.version) return;
+    pendingCurrentPage.value = page;
+    hasMorePendingData.value = response?.data?.length === pendingPageSize.value &&
+      pendingTasks.value.length < stats.value.pending_count;
   } catch (error) {
     console.error("加载更多待完成任务失败:", error);
-    pendingCurrentPage.value--; // 回退页码
-    hasMorePendingData.value = false;
   } finally {
-    isLoadingMorePending.value = false;
+    if (version === studyTaskStore.version) isLoadingMorePending.value = false;
   }
 };
 
-// 加载更多已完成任务
 const loadMoreCompletedTasks = async () => {
-  if (isLoadingMoreCompleted.value || !authStore.isLoggedIn || !hasMoreCompletedData.value) {
+  if (isLoadingMoreCompleted.value || !authStore.isLoggedIn || !hasMoreCompletedData.value) return;
+  if (!stats.value.completed_count) {
+    // 先切到空列表、再收到勾选结果时，直接展示本地移入的任务。
+    completedLoaded.value = true;
+    hasMoreCompletedData.value = false;
     return;
   }
-
+  const version = studyTaskStore.version;
+  const page = completedLoaded.value ? completedCurrentPage.value + 1 : 1;
   isLoadingMoreCompleted.value = true;
   try {
-    completedCurrentPage.value++;
     const response = await studyTaskStore.fetchCompletedStudyTasks({
       status: 2,
-      page: completedCurrentPage.value,
+      page,
       size: completedPageSize.value,
-      append: true, // 标记为追加数据
+      append: page > 1,
     });
-
-    // 判断是否还有更多已完成任务
-    if (response && response.data) {
-      const returnedCount = response.data.length;
-      const currentCompletedCount = completedTasks.value.length;
-      hasMoreCompletedData.value = returnedCount === completedPageSize.value &&
-                                     currentCompletedCount < stats.value.completed_count;
-    } else {
-      hasMoreCompletedData.value = false;
-    }
+    if (version !== studyTaskStore.version) return;
+    completedCurrentPage.value = page;
+    completedLoaded.value = true;
+    hasMoreCompletedData.value = response?.data?.length === completedPageSize.value &&
+      completedTasks.value.length < stats.value.completed_count;
   } catch (error) {
-    console.error("加载更多已完成任务失败:", error);
-    completedCurrentPage.value--;
-    hasMoreCompletedData.value = false;
+    console.error("加载已完成任务失败:", error);
   } finally {
-    isLoadingMoreCompleted.value = false;
+    if (version === studyTaskStore.version) isLoadingMoreCompleted.value = false;
   }
 };
 
-// 切换到待完成Tab
-const switchToPendingTab = async () => {
-  // 如果当前已经是待完成tab，不需要切换
-  if (activeTab.value === 'pending') return;
+const loadMoreTasks = () => {
+  if (activeTab.value === 'pending') return loadMorePendingTasks();
+  return loadMoreCompletedTasks();
+};
 
-  // 先加载数据（如果需要的话）
-  if (pendingTasks.value.length === 0 && stats.value.pending_count > 0 && !isLoading.value) {
-    try {
-      await loadData(true);
-    } catch (error) {
-      console.error("加载待完成任务失败:", error);
-    }
-  }
-
-  // 数据准备好后再切换视图
+const switchToPendingTab = () => {
   activeTab.value = 'pending';
+  now.value = Date.now();
+  if (!pendingTasks.value.length && stats.value.pending_count > 0) return loadData();
 };
 
-// 切换到已完成Tab
-const switchToCompletedTab = async () => {
-  if (activeTab.value === 'completed') return;
-
-  // 数据已在 loadData 中预加载，仅在数据为空且确实有数据时补充请求
-  if (completedTasks.value.length === 0 && stats.value.completed_count > 0) {
-    try {
-      completedCurrentPage.value = 1;
-      hasMoreCompletedData.value = true;
-      await studyTaskStore.fetchCompletedStudyTasks({
-        status: 2,
-        page: completedCurrentPage.value,
-        size: completedPageSize.value,
-      });
-    } catch (error) {
-      console.error("加载已完成任务失败:", error);
-    }
-  }
-
+const switchToCompletedTab = () => {
   activeTab.value = 'completed';
+  if (!completedLoaded.value) return loadMoreCompletedTasks();
 };
 
-// 页面显示时刷新数据
-Taro.useDidShow(() => {
-  if (
-    authStore.isLoggedIn &&
-    studyTaskStore.pendingTasks.length === 0 &&
-    studyTaskStore.isFetchData == false
-  ) {
-    loadData();
-  }
-});
+watch(() => authStore.isLoggedIn ? authStore.userId : undefined, (userId) => {
+  studyTaskStore.clearStudyTasks();
+  updatingIds.value.clear();
+  activeTab.value = 'pending';
+  initializing.value = false;
+  isLoadingMorePending.value = false;
+  isLoadingMoreCompleted.value = false;
+  completedLoaded.value = false;
+  hasMoreCompletedData.value = true;
+  hideAddModal();
+  hideEditModal();
+  if (visible.value && userId != null) loadData();
+}, { flush: 'sync' });
+
+const activateCard = () => {
+  visible.value = true;
+  now.value = Date.now();
+  if (!studyTaskStore.isFetchData) return loadData();
+};
+
+onMounted(activateCard);
+Taro.useDidShow(activateCard);
+Taro.useDidHide(() => { visible.value = false; });
 </script>

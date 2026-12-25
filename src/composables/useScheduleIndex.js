@@ -271,25 +271,48 @@ export const groupBuildingFloors = (list = []) => {
   return buildings
 }
 
-export async function fetchAllOfferings(request, params, { pageSize = 500, maxPages = 20, isStale } = {}) {
-  const collected = []
-  let page = 1
-  let total = Infinity
+export async function fetchAllOfferings(request, params, { pageSize = 500, maxPages = 20, concurrency = 3, isStale } = {}) {
+  if (isStale?.()) return null
 
-  while (collected.length < total) {
+  const firstResult = await request({
+    ...params,
+    page: 1,
+    size: pageSize,
+  })
+  if (isStale?.()) return null
+
+  const firstItems = Array.isArray(firstResult?.list) ? firstResult.list : []
+  const total = Number(firstResult?.total) || firstItems.length
+  const collected = [...firstItems]
+
+  if (!firstItems.length || collected.length >= total || maxPages <= 1) {
+    return collected
+  }
+
+  const totalPages = Math.min(maxPages, Math.ceil(total / pageSize))
+  const remainingPages = []
+  for (let p = 2; p <= totalPages; p += 1) {
+    remainingPages.push(p)
+  }
+
+  for (let i = 0; i < remainingPages.length; i += concurrency) {
     if (isStale?.()) return null
-    const result = await request({
-      ...params,
-      page,
-      size: pageSize,
-    })
+    const batch = remainingPages.slice(i, i + concurrency)
+    const batchResults = await Promise.all(
+      batch.map((page) => request({ ...params, page, size: pageSize }))
+    )
     if (isStale?.()) return null
 
-    const items = Array.isArray(result?.list) ? result.list : []
-    total = Number(result?.total) || collected.length + items.length
-    collected.push(...items)
-    if (!items.length || page >= maxPages) break
-    page += 1
+    let shouldStop = false
+    for (const res of batchResults) {
+      const items = Array.isArray(res?.list) ? res.list : []
+      if (!items.length) {
+        shouldStop = true
+        break
+      }
+      collected.push(...items)
+    }
+    if (shouldStop || collected.length >= total) break
   }
 
   return collected

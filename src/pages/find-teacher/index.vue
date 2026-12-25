@@ -122,67 +122,35 @@
       </view>
     </view>
 
-    <view v-if="showWeekSelector" class="fixed inset-0 z-50 flex items-center justify-center px-8" :catch-move="true">
-      <view class="absolute inset-0 bg-overlay" @tap="showWeekSelector = false"></view>
-      <view class="relative bg-surface rounded-lg max-w-xs w-full overflow-hidden">
-        <view class="px-4 py-3 border-b border-line shrink-0">
-          <view class="text-base font-semibold text-center">选择周数</view>
-        </view>
-        <scroll-view :scroll-y="true" style="max-height: 296px;">
-          <view class="px-4 py-4">
-            <view class="grid grid-cols-4 gap-2">
-              <view
-                v-for="option in weekOptions"
-                :key="option.value"
-                @tap="selectWeek(option.value)"
-                class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
-                :class="{
-                  'bg-brand-soft text-brand': option.value === week,
-                  'ring-2 ring-blue-600': option.isCurrentWeek
-                }"
-              >
-                {{ option.label }}
-              </view>
-            </view>
-          </view>
-        </scroll-view>
-      </view>
-    </view>
-
-    <view
-      v-if="selectedCourse"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 p-4"
-      :catch-move="true"
-      @tap="selectedCourse = null"
-    >
-      <view
-        class="bg-surface rounded-2xl shadow-2xl max-w-sm w-full overflow-hidden"
-        style="animation: modal-enter 0.25s cubic-bezier(0.16, 1, 0.3, 1);"
-        @tap.stop
-      >
-        <!-- 头部 -->
-        <view class="flex items-center justify-between px-4 py-3 border-b border-line bg-surface shrink-0">
-          <text class="font-bold text-fg text-base">课程详情</text>
-
-          <view class="flex items-center gap-1.5 shrink-0">
-            <!-- 复制按钮 -->
+    <AppModal v-if="showWeekSelector" title="选择周数" @close="showWeekSelector = false">
+      <scroll-view :scroll-y="true" style="max-height: 296px;">
+        <view class="px-4 py-4">
+          <view class="grid grid-cols-4 gap-2">
             <view
-              @tap="copyCourseInfo"
-              class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line transition-colors cursor-pointer text-xs text-fg-muted"
+              v-for="option in weekOptions"
+              :key="option.value"
+              @tap="selectWeek(option.value)"
+              class="rounded-lg bg-surface-muted text-center py-3 active:bg-line text-base"
+              :class="{
+                'bg-brand-soft text-brand': option.value === week,
+                'ring-2 ring-blue-600': option.isCurrentWeek
+              }"
             >
-              <text class="i-lucide-copy text-sm"></text>
-              <text>复制</text>
-            </view>
-            <!-- 关闭按钮 -->
-            <view
-              @tap="selectedCourse = null"
-              class="w-8 h-8 flex items-center justify-center rounded-lg active:bg-surface-muted transition-colors cursor-pointer text-fg-muted"
-            >
-              <text class="i-lucide-x text-lg"></text>
+              {{ option.label }}
             </view>
           </view>
         </view>
+      </scroll-view>
+    </AppModal>
 
+    <AppModal v-if="selectedCourse" title="课程详情" @close="selectedCourse = null">
+      <template #actions>
+        <view class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line text-xs text-fg-muted" @tap="copyCourseInfo">
+          <text class="i-lucide-copy w-3.5 h-3.5"></text>
+          <text>复制</text>
+        </view>
+      </template>
+      <template #default>
         <!-- 多课程横向切换胶囊（仅在多门课程时展示） -->
         <view
           v-if="selectedCourse.hasMultipleCourses"
@@ -338,13 +306,14 @@
             </view>
           </view>
         </scroll-view>
-      </view>
-    </view>
+      </template>
+    </AppModal>
     </template>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import ScheduleNotOpen from '../../components/ScheduleNotOpen.vue'
 import {
@@ -355,7 +324,7 @@ import {
   useScheduleIndex,
 } from '../../composables/useScheduleIndex'
 import OfferingScheduleGrid from '../../components/OfferingScheduleGrid.vue'
-import { computed, onMounted, ref } from 'vue'
+import { computed, onMounted, ref, shallowRef } from 'vue'
 import Taro from '@tarojs/taro'
 import { scheduleIndexAPI } from '../../api'
 
@@ -376,7 +345,7 @@ const initialLoading = ref(true)
 const initialError = ref('')
 const searchKeyword = ref('')
 const activeTeacher = ref('')
-const offerings = ref([])
+const offerings = shallowRef([])
 const hasSearched = ref(false)
 const pageLoading = ref(false)
 const pageError = ref('')
@@ -632,16 +601,3 @@ Taro.useShareTimeline(() => ({
   path: '/pages/find-teacher/index',
 }))
 </script>
-
-<style scoped>
-@keyframes modal-enter {
-  from {
-    opacity: 0;
-    transform: scale(0.95) translateY(12px);
-  }
-  to {
-    opacity: 1;
-    transform: scale(1) translateY(0);
-  }
-}
-</style>

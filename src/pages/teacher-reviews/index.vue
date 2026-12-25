@@ -208,21 +208,10 @@
     </view>
 
     <!-- 新增评价弹窗 -->
-    <view v-if="showAddModal" class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
-      :catch-move="true"
-      @tap="hideAddReviewModal">
-      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
-        <!-- 弹窗头部 -->
-        <view class="flex justify-between items-center px-4 py-2 border-b border-line">
-          <text class="text-lg font-semibold">写评价</text>
-          <view @tap="hideAddReviewModal" class="p-1">
-            <text class="i-lucide-x w-5 h-5 text-fg-subtle"></text>
-          </view>
-        </view>
-
-        <!-- 弹窗内容 -->
+    <AppModal v-if="showAddModal" title="写评价" @close="hideAddReviewModal">
+      <template #default>
         <scroll-view :scroll-y="true" style="max-height: 60vh;">
-            <view class="p-4 space-y-4">
+          <view class="p-4 space-y-4">
             <!-- 教师姓名 -->
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">教师姓名</text>
@@ -297,33 +286,32 @@
               />
               <text class="text-xs text-fg-subtle">{{ newReview.content.length }}/500</text>
             </view>
-            </view>
-          </scroll-view>
-
-        <!-- 弹窗底部 -->
-        <view class="p-4 border-t border-line flex space-x-3 shrink-0">
-          <view
-            @tap="hideAddReviewModal"
-            class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
-          >
-            取消
           </view>
-          <view
-            @tap="submitReview"
-            :class="[
-              'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
-              canSubmit ? 'bg-brand' : 'bg-line',
-            ]"
-          >
-            {{ submitting ? "提交中..." : "提交评价" }}
-          </view>
+        </scroll-view>
+      </template>
+      <template #footer>
+        <view
+          @tap="hideAddReviewModal"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+        >
+          取消
         </view>
-      </view>
-    </view>
+        <view
+          @tap="submitReview"
+          :class="[
+            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            canSubmit ? 'bg-brand' : 'bg-line',
+          ]"
+        >
+          {{ submitting ? "提交中..." : "提交评价" }}
+        </view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed } from "vue";
 import Taro from "@tarojs/taro";
@@ -347,6 +335,7 @@ const submitting = ref(false);
 const campusIndex = ref(0);
 const hasSearched = ref(false);
 const searchResult = ref(null);
+let cachedSearchResponse = null;
 
 // 新评价数据
 const newReview = ref({
@@ -443,6 +432,7 @@ const onSearchInput = (e) => {
   // 清空搜索状态
   hasSearched.value = false;
   searchResult.value = null;
+  cachedSearchResponse = null;
 
   // 清空当前教师，回到搜索状态
   if (currentTeacher.value) {
@@ -455,9 +445,10 @@ const handleSearch = async () => {
   if (searchKeyword.value.trim()) {
     hasSearched.value = true;
     searchResult.value = null;
+    cachedSearchResponse = null;
 
     try {
-      // 搜索教师评价，但不直接进入详情页
+      // 搜索教师评价，缓存首屏结果避免进入详情页重复请求
       const teacherName = searchKeyword.value.trim();
       const result = await reviewsStore.fetchTeacherReviews(teacherName);
 
@@ -470,6 +461,12 @@ const handleSearch = async () => {
         reviews.length > 0
           ? Math.round((recommendCount / reviews.length) * 100)
           : 0;
+
+      cachedSearchResponse = {
+        teacherName,
+        data: reviews,
+        total: result.total || 0,
+      };
 
       // 保存搜索结果，但不切换到教师详情
       searchResult.value = {
@@ -497,10 +494,19 @@ const clearSearch = () => {
   currentTeacher.value = "";
   hasSearched.value = false;
   searchResult.value = null;
+  cachedSearchResponse = null;
   reviewsStore.clearTeacherReviews();
 };
 
 const selectTeacher = async (teacherName) => {
+  if (cachedSearchResponse && cachedSearchResponse.teacherName === teacherName) {
+    reviewsStore.teacherReviews = [...cachedSearchResponse.data];
+    reviewsStore.teacherReviewsTotal = cachedSearchResponse.total;
+    reviewsStore.currentTeacher = teacherName;
+    currentTeacher.value = teacherName;
+    return;
+  }
+
   try {
     currentTeacher.value = teacherName;
     await reviewsStore.fetchTeacherReviews(teacherName);

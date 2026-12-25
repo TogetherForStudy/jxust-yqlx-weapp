@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import Taro from '@tarojs/taro'
+import { showNativeModal } from '../utils/modal'
 import { authAPI, userAPI } from '../api'
 import { getSafeErrorMessage, isTechnicalErrorMessage } from '../utils/errorMessage'
 
@@ -118,7 +119,7 @@ export const useAuthStore = defineStore('auth', {
       } catch (error) {
         console.error('微信登录失败:', error)
 
-        await Taro.showModal({
+        await showNativeModal({
           title: '登录失败',
           content: getSafeErrorMessage(error, '登录失败，请稍后重试'),
           showCancel: false,
@@ -326,6 +327,16 @@ export const useAuthStore = defineStore('auth', {
         }
       } catch (error) {
         console.error('expireToken处理失败:', error)
+      }
+    },
+
+    // 绑定接口或课表接口已返回的班级，仅同步本机登录信息。
+    setBoundClass(classId) {
+      this.userInfo = { ...this.userInfo, class_id: classId }
+      try {
+        Taro.setStorageSync(STORAGE_KEYS.userInfo, this.userInfo)
+      } catch (error) {
+        console.error('保存班级信息失败:', error)
       }
     },
 

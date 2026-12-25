@@ -132,23 +132,18 @@ class CourseTableCache {
   }
 
   /**
-   * 检查缓存是否有效（时间戳和班级ID都存在且匹配）
+   * 读取班级匹配的完整缓存，避免校验和使用时重复同步读取课表。
    * @param {string} semester - 学期标识
    * @param {string} currentClassId - 当前用户的班级ID
-   * @returns {boolean} 缓存是否有效
+   * @returns {object|null}
    */
-  isCacheValid(semester, currentClassId) {
-    const cachedTimestamp = this.getCachedTimestamp(semester)
-    const cachedClassId = this.getCachedClassId(semester)
-    const cachedData = this.getCachedData(semester)
-
-    // 缓存有效条件：有数据、有时间戳、班级ID匹配
-    return !!(
-      cachedData &&
-      cachedTimestamp &&
-      cachedClassId &&
-      cachedClassId === currentClassId
-    )
+  readCourseTable(semester, currentClassId) {
+    if (!currentClassId || this.getCachedClassId(semester) !== currentClassId) return null
+    const timestamp = this.getCachedTimestamp(semester)
+    if (!timestamp) return null
+    const data = this.getCachedData(semester)
+    if (!data) return null
+    return { data, timestamp, personal: this.getCachedSource(semester) }
   }
 }
 

@@ -33,13 +33,6 @@
               <text class="i-lucide-chart-pie w-3.5 h-3.5 text-fg-muted"></text>
               <text class="text-fg text-sm">统计</text>
             </view>
-            <view
-              class="px-4 py-1.5 bg-brand rounded-full active:opacity-90 transition-opacity flex items-center gap-1"
-              @tap="handleRedeem"
-            >
-              <text class="i-lucide-gift w-3.5 h-3.5 text-white"></text>
-              <text class="text-white text-sm">兑换</text>
-            </view>
           </view>
         </view>
       </view>
@@ -130,76 +123,61 @@
     </view>
 
     <!-- 积分来源统计弹窗 -->
-    <view
-      v-if="showSourceStats"
-      class="fixed inset-0 bg-overlay flex items-center justify-center z-50 px-4"
-      :catch-move="true"
-      @tap="showSourceStats = false"
-    >
-      <view @tap.stop="" class="bg-surface rounded-2xl w-full max-w-md overflow-hidden">
-        <view class="px-4 py-2 shrink-0 border-b border-line">
-          <view class="flex items-center justify-between">
-            <text class="text-lg font-semibold text-fg">积分来源统计</text>
-            <view @tap="showSourceStats = false" class="p-1">
-              <text class="i-lucide-x text-fg-subtle"></text>
+    <AppModal v-if="showSourceStats" title="积分来源统计" @close="showSourceStats = false">
+      <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
+        <view class="p-4">
+          <view v-if="!pointsStats.source_stats || Object.keys(pointsStats.source_stats).length === 0" class="py-8 text-center">
+            <text class="text-fg-subtle text-sm">暂无统计数据</text>
+          </view>
+          <view v-else>
+            <!-- 获得积分部分 -->
+            <view class="mb-4">
+              <text class="text-base font-semibold text-fg block mb-3">获得积分</text>
+              <view class="space-y-2">
+                <view
+                  v-for="(stats, source) in earnedSources"
+                  :key="source"
+                  class="bg-success-soft rounded-lg p-3 border border-success"
+                >
+                  <view class="flex items-center justify-between gap-4">
+                    <text class="text-sm font-medium text-fg">{{ getSourceName(source) }}</text>
+                    <text class="text-sm font-semibold text-success">+{{ stats.earned || 0 }}</text>
+                  </view>
+                </view>
+                <view v-if="Object.keys(earnedSources).length === 0" class="py-4 text-center">
+                  <text class="text-fg-subtle text-sm">暂无获得记录</text>
+                </view>
+              </view>
+            </view>
+
+            <!-- 消耗积分部分 -->
+            <view>
+              <text class="text-base font-semibold text-fg block mb-3">消耗积分</text>
+              <view class="space-y-2">
+                <view
+                  v-for="(stats, source) in spentSources"
+                  :key="source"
+                  class="bg-danger-soft rounded-lg p-3 border border-danger"
+                >
+                  <view class="flex items-center justify-between">
+                    <text class="text-sm font-medium text-fg">{{ getSourceName(source) }}</text>
+                    <text class="text-sm font-semibold text-danger">-{{ Math.abs(stats.spent || 0) }}</text>
+                  </view>
+                </view>
+                <view v-if="Object.keys(spentSources).length === 0" class="py-4 text-center">
+                  <text class="text-fg-subtle text-sm">暂无消耗记录</text>
+                </view>
+              </view>
             </view>
           </view>
         </view>
-
-        <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
-          <view class="p-4">
-            <view v-if="!pointsStats.source_stats || Object.keys(pointsStats.source_stats).length === 0" class="py-8 text-center">
-              <text class="text-fg-subtle text-sm">暂无统计数据</text>
-            </view>
-            <view v-else>
-              <!-- 获得积分部分 -->
-              <view class="mb-4">
-                <text class="text-base font-semibold text-fg block mb-3">获得积分</text>
-                <view class="space-y-2">
-                  <view
-                    v-for="(stats, source) in earnedSources"
-                    :key="source"
-                    class="bg-success-soft rounded-lg p-3 border border-success"
-                  >
-                    <view class="flex items-center justify-between gap-4">
-                      <text class="text-sm font-medium text-fg">{{ getSourceName(source) }}</text>
-                      <text class="text-sm font-semibold text-success">+{{ stats.earned || 0 }}</text>
-                    </view>
-                  </view>
-                  <view v-if="Object.keys(earnedSources).length === 0" class="py-4 text-center">
-                    <text class="text-fg-subtle text-sm">暂无获得记录</text>
-                  </view>
-                </view>
-              </view>
-
-              <!-- 消耗积分部分 -->
-              <view>
-                <text class="text-base font-semibold text-fg block mb-3">消耗积分</text>
-                <view class="space-y-2">
-                  <view
-                    v-for="(stats, source) in spentSources"
-                    :key="source"
-                    class="bg-danger-soft rounded-lg p-3 border border-danger"
-                  >
-                    <view class="flex items-center justify-between">
-                      <text class="text-sm font-medium text-fg">{{ getSourceName(source) }}</text>
-                      <text class="text-sm font-semibold text-danger">-{{ Math.abs(stats.spent || 0) }}</text>
-                    </view>
-                  </view>
-                  <view v-if="Object.keys(spentSources).length === 0" class="py-4 text-center">
-                    <text class="text-fg-subtle text-sm">暂无消耗记录</text>
-                  </view>
-                </view>
-              </view>
-            </view>
-          </view>
-        </scroll-view>
-      </view>
-    </view>
+      </scroll-view>
+    </AppModal>
   </view>
 </template>
 
 <script setup>
+import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
@@ -344,14 +322,6 @@ const getSourceName = (source) => {
   return sourceNames[source] || source
 }
 
-// 处理兑换点击
-const handleRedeem = () => {
-  Taro.showToast({
-    title: '敬请期待',
-    icon: 'none',
-    duration: 2000
-  })
-}
 </script>
 
 <style scoped>

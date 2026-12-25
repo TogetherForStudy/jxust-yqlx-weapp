@@ -1,6 +1,8 @@
-import { createApp } from 'vue'
+import { createApp, watch } from 'vue'
 import { createPinia } from 'pinia'
 import { useAuthStore } from './stores/auth'
+import { useScheduleStore } from './stores/schedule'
+import { courseTableCache } from './utils/courseTableCache'
 import { useThemeStore } from './stores/theme'
 
 import './app.css'
@@ -17,6 +19,11 @@ const App = createApp({
     themeStore.initTheme()
 
     authStore.initAuth()
+    // 恢复本机登录态后再监听，保留同一账号的离线课表。
+    watch([() => authStore.userId, () => authStore.userClass], () => {
+      useScheduleStore().invalidateCourseTable()
+      courseTableCache.clearAllCache()
+    }, { flush: 'sync' })
   },
 })
 
