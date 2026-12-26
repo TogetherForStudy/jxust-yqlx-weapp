@@ -1,35 +1,35 @@
-import { get, post, put, del } from '../utils/request'
+import { get, post } from '../utils/request'
 
 export const materialAPI = {
-  getMaterials(params) {
-    return get('/api/v0/materials', params)
+  getMaterials(params, options = {}) {
+    return get('/api/v0/materials', params, options)
   },
 
-  getTopMaterials(params) {
-    return get('/api/v0/materials/top', params)
+  getTopMaterials(params, options = {}) {
+    return get('/api/v0/materials/top', params, options)
   },
 
-  getHotWords(params) {
-    return get('/api/v0/materials/hot-words', params)
+  getHotWords(params, options = {}) {
+    return get('/api/v0/materials/hot-words', params, options)
   },
 
-  searchMaterials(params) {
-    return get('/api/v0/materials/search', params)
+  searchMaterials(params, options = {}) {
+    return get('/api/v0/materials/search', params, options)
   },
 
-  getMaterialDetail(md5) {
-    return get(`/api/v0/materials/${md5}`)
+  getMaterialDetail(md5, options = {}) {
+    return get(`/api/v0/materials/${md5}`, undefined, options)
   },
 
-  rateMaterial(md5, data) {
-    return post(`/api/v0/materials/${md5}/rating`, data)
+  rateMaterial(md5, data, options = {}) {
+    return post(`/api/v0/materials/${md5}/rating`, data, options)
   },
 
-  downloadMaterial(md5) {
-    return post(`/api/v0/materials/${md5}/download`)
+  downloadMaterial(md5, options = {}) {
+    return post(`/api/v0/materials/${md5}/download`, undefined, options)
   },
 
-  getCategories(params) {
-    return get('/api/v0/material-categories', params)
-  }
+  getCategories(params, options = {}) {
+    return get('/api/v0/material-categories', params, options)
+  },
 }

@@ -363,9 +363,13 @@ export const useAuthStore = defineStore('auth', {
     },
 
     // 获取最新用户信息
-    async fetchUserInfo() {
+    async fetchUserInfo(options = {}) {
+      const currentUserId = this.userId
       try {
-        const userInfo = await userAPI.getProfile()
+        const userInfo = await userAPI.getProfile(options)
+        if (!this.isLoggedIn || (currentUserId != null && this.userId !== currentUserId)) {
+          return this.userInfo
+        }
         this.userInfo = userInfo
         Taro.setStorageSync(STORAGE_KEYS.userInfo, userInfo)
         return userInfo

@@ -34,13 +34,20 @@
           class="rounded-2xl p-4 bg-gradient-to-br text-fg shadow-sm border"
           :class="currentPreset.panelClass"
         >
-          <view class="flex items-start justify-between gap-3">
-            <view class="min-w-0 flex-1">
-              <text class="text-xs text-fg-muted">{{ helperText }}</text>
-              <text class="block text-[40px] leading-none font-black tracking-[2px] mt-2">{{ formattedTime }}</text>
+          <view class="flex items-center justify-between gap-3">
+            <view class="pomodoro-clock flex items-center text-fg">
+              <text class="pomodoro-digits">{{ formattedMinutes }}</text>
+              <view
+                class="flex flex-col items-center justify-center gap-1.5 mx-2"
+                :class="isRunning ? 'pomodoro-colon-pulse' : 'opacity-85'"
+              >
+                <view class="w-1.5 h-1.5 rounded-full" :class="currentPreset.progressClass"></view>
+                <view class="w-1.5 h-1.5 rounded-full" :class="currentPreset.progressClass"></view>
+              </view>
+              <text class="pomodoro-digits">{{ formattedSeconds }}</text>
             </view>
             <view
-              class="px-2.5 py-1 rounded-full text-xs font-medium border bg-surface/80"
+              class="px-2.5 py-1 rounded-full text-xs font-medium border bg-surface shrink-0"
               :class="currentPreset.badgeClass"
             >
               {{ isRunning ? '进行中' : '待开始' }}
@@ -76,8 +83,11 @@
               </view>
             </view>
             <view
-              class="rounded-xl py-3 text-center text-sm font-semibold border bg-surface/75 active:bg-surface"
-              :class="currentPreset.secondaryButtonClass"
+              class="rounded-xl py-3 text-center text-sm font-semibold border bg-surface transition-opacity"
+              :class="[
+                currentPreset.secondaryButtonClass,
+                canReset ? 'active:opacity-80' : 'opacity-45'
+              ]"
               @tap="confirmResetTimer"
             >
               <view class="flex items-center justify-center leading-none">
@@ -149,6 +159,7 @@
 
 <script setup>
 import AppModal from '../../../components/AppModal.vue'
+import './pomodoro-font.css'
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { showNativeModal } from '../../../utils/modal'
@@ -171,7 +182,6 @@ const modePresets = [
     label: '专注',
     shortLabel: '25 分钟',
     duration: 25 * 60,
-    helper: '完成后转入短休',
     panelClass: 'from-rose-50 to-orange-50 border-rose-100 dark:from-rose-900/40 dark:to-orange-900/30 dark:border-rose-800/50',
     activeClass: 'bg-rose-400 border-rose-400 text-white dark:bg-rose-500/80 dark:border-rose-500/75',
     inactiveClass: 'bg-surface border-line text-fg-muted',
@@ -186,7 +196,6 @@ const modePresets = [
     label: '短休',
     shortLabel: '5 分钟',
     duration: 5 * 60,
-    helper: '快速放松一下，再回来继续推进',
     panelClass: 'from-emerald-50 to-teal-50 border-emerald-100 dark:from-emerald-900/40 dark:to-teal-900/30 dark:border-emerald-800/50',
     activeClass: 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-600/85 dark:border-emerald-600/80',
     inactiveClass: 'bg-surface border-line text-fg-muted',
@@ -201,7 +210,6 @@ const modePresets = [
     label: '长休',
     shortLabel: '15 分钟',
     duration: 15 * 60,
-    helper: '做一轮深度恢复，下一轮继续开工',
     panelClass: 'from-sky-50 to-indigo-50 border-sky-100 dark:from-sky-900/40 dark:to-indigo-900/30 dark:border-sky-800/50',
     activeClass: 'bg-sky-500 border-sky-500 text-white dark:bg-sky-600/85 dark:border-sky-600/80',
     inactiveClass: 'bg-surface border-line text-fg-muted',
@@ -241,18 +249,14 @@ watch(showRankingModal, (visible) => {
 })
 
 const currentPreset = computed(() => modePresetMap[mode.value] || modePresetMap[DEFAULT_MODE])
-const formattedTime = computed(() => formatSeconds(remainingSeconds.value))
-const helperText = computed(() => {
-  if (mode.value !== 'focus') {
-    return currentPreset.value.helper
-  }
-
-  const effectiveCompletedFocusSessions = cycleDate.value === getTodayKey()
-    ? completedFocusSessions.value
-    : 0
-  const willEnterLongBreak = (effectiveCompletedFocusSessions + 1) % FOCUS_SESSIONS_PER_LONG_BREAK === 0
-
-  return willEnterLongBreak ? '完成后转入长休' : '完成后转入短休'
+const canReset = computed(() => isRunning.value || remainingSeconds.value !== currentPreset.value.duration)
+const formattedMinutes = computed(() => {
+  const normalized = Math.max(0, Number(remainingSeconds.value) || 0)
+  return String(Math.floor(normalized / 60)).padStart(2, '0')
+})
+const formattedSeconds = computed(() => {
+  const normalized = Math.max(0, Number(remainingSeconds.value) || 0)
+  return String(normalized % 60).padStart(2, '0')
 })
 const progressPercent = computed(() => {
   const total = currentPreset.value.duration
@@ -285,13 +289,6 @@ const ensureDailyCycleState = () => {
     completedFocusSessions.value = 0
     cycleDate.value = todayKey
   }
-}
-
-const formatSeconds = (seconds) => {
-  const normalized = Math.max(0, Number(seconds) || 0)
-  const minutes = Math.floor(normalized / 60)
-  const remain = normalized % 60
-  return `${String(minutes).padStart(2, '0')}:${String(remain).padStart(2, '0')}`
 }
 
 const normalizePomodoroCount = (payload) => {
@@ -512,6 +509,7 @@ const resetTimer = () => {
 }
 
 const confirmResetTimer = async () => {
+  if (!canReset.value) return
   const result = await showNativeModal({
     title: '重置番茄钟',
     content: '确定要重置当前计时吗？',
@@ -631,3 +629,31 @@ onBeforeUnmount(() => {
   persistState()
 })
 </script>
+
+<style>
+.pomodoro-clock,
+.pomodoro-digits {
+  font-family: 'PomodoroDigits', ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
+  font-weight: 600;
+  font-size: 84rpx;
+  line-height: 1;
+  letter-spacing: 0.02em;
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+}
+
+.pomodoro-digits {
+  display: inline-block;
+  min-width: 1.22em;
+  text-align: center;
+}
+
+.pomodoro-colon-pulse {
+  animation: pomodoro-colon-pulse 1s ease-in-out infinite;
+}
+
+@keyframes pomodoro-colon-pulse {
+  0%, 100% { opacity: 0.95; }
+  50% { opacity: 0.25; }
+}
+</style>

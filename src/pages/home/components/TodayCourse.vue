@@ -1,8 +1,11 @@
 <template>
   <!-- 今日课程卡片 -->
   <view class="px-4">
-      <view class="flex justify-between items-center mb-2">
-        <text class="text-fg font-medium">今日课程</text>
+      <view class="flex items-center gap-2 mb-2 min-w-0">
+        <text class="text-fg font-medium shrink-0">今日课程</text>
+        <text v-if="todayHeaderMeta" class="text-xs text-fg-subtle truncate tabular-nums">
+          {{ todayHeaderMeta }}
+        </text>
       </view>
 
       <!-- 今日课程内容 -->
@@ -14,32 +17,53 @@
           <text class="text-fg-muted text-sm">加载中...</text>
         </view>
 
-        <!-- 未绑定班级状态 -->
-        <view v-else-if="!authStore.userClass" class="flex flex-col items-center justify-center py-8" :class="{ 'active:bg-page': authStore.isLoggedIn }" @tap="authStore.isLoggedIn && goToBindClass()">
+        <!-- 未登录 / 未绑定班级状态 -->
+        <view
+          v-else-if="!authStore.isLoggedIn || !authStore.userClass"
+          class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
+          @tap="authStore.isLoggedIn ? goToBindClass() : goToLogin()"
+        >
           <view class="i-lucide-book-open text-2xl text-fg-subtle mb-2"></view>
-          <text class="text-fg-muted text-sm">绑定课表后查看今日课程</text>
-          <text v-if="authStore.isLoggedIn" class="text-brand text-xs mt-1">点击前往绑定 ›</text>
+          <text class="text-fg-muted text-sm">
+            {{ authStore.isLoggedIn ? '绑定课表后查看今日课程' : '登录后查看今日课程' }}
+          </text>
+          <text class="text-brand text-xs mt-1">
+            {{ authStore.isLoggedIn ? '点击前往绑定 ›' : '点击前往登录 ›' }}
+          </text>
         </view>
 
         <!-- 非当前学期状态 -->
-        <view v-else-if="scheduleStore.isSemesterMismatch" class="flex flex-col items-center justify-center py-8">
+        <view
+          v-else-if="scheduleStore.isSemesterMismatch"
+          class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
+          @tap="goToSchedule"
+        >
           <view class="i-lucide-info text-2xl text-warning mb-2"></view>
           <text class="text-fg font-medium">非本学期课表</text>
-          <text class="text-fg-muted text-sm">查看今日课程需切换至当前学期</text>
+          <text class="text-fg-muted text-sm mt-0.5">查看今日课程需切换至当前学期</text>
+          <text class="text-brand text-xs mt-1.5">点击前往切换 ›</text>
         </view>
 
         <!-- 今日无课程状态 -->
-        <view v-else-if="todayCourses.length === 0" class="flex flex-col items-center justify-center py-8">
+        <view
+          v-else-if="todayCourses.length === 0"
+          class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
+          @tap="goToSchedule"
+        >
           <view class="i-lucide-coffee text-2xl text-success mb-2"></view>
           <text class="text-fg font-medium">今日无课程</text>
-          <text class="text-fg-muted text-sm">享受轻松的一天</text>
+          <text class="text-fg-muted text-sm mt-0.5">享受轻松的一天</text>
         </view>
 
         <!-- 全部课程已结束 -->
-        <view v-else-if="allCoursesFinished" class="flex flex-col items-center justify-center py-8">
+        <view
+          v-else-if="allCoursesFinished"
+          class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
+          @tap="goToSchedule"
+        >
           <view class="i-lucide-coffee text-2xl text-success mb-2"></view>
           <text class="text-fg font-medium">今日课程已全部结束</text>
-          <text class="text-fg-muted text-sm">学习一天啦，好好休息</text>
+          <text class="text-fg-muted text-sm mt-0.5">学习一天啦，好好休息</text>
         </view>
 
         <!-- 有课程时显示课程列表（按时间段分组） -->
@@ -53,6 +77,7 @@
               <view
                 class="flex items-center px-2 py-1.5 rounded-lg active:opacity-80 transition-all duration-200"
                 :class="getCourseStatusClass(group.courses[0].timeStatus, group.courses[0].minutesToStart)"
+                @tap="goToSchedule"
               >
                 <view class="shrink-0 mr-2.5">
                   <view
@@ -98,6 +123,7 @@
                 <view
                   class="flex items-center px-2 py-1.5 active:opacity-80 transition-all duration-200"
                   :class="getCourseStatusClass(group.courses[0].timeStatus, group.courses[0].minutesToStart)"
+                  @tap="goToSchedule"
                 >
                   <view class="shrink-0 mr-2.5">
                     <view
@@ -142,6 +168,7 @@
                     :key="`${group.period}-${cIndex}-${course.course}`"
                     class="flex items-center px-2 py-1.5 border-t border-line active:opacity-80 transition-all duration-200"
                     :class="getCourseStatusClass(course.timeStatus, course.minutesToStart)"
+                    @tap="goToSchedule"
                   >
                     <view class="shrink-0 mr-2.5">
                       <view
@@ -227,6 +254,24 @@ const authStore = useAuthStore()
 const goToBindClass = () => {
   Taro.navigateTo({ url: '/pages/schedule/schedule-bind/index' })
 }
+
+const goToSchedule = () => {
+  Taro.switchTab({ url: '/pages/schedule/index' })
+}
+
+const goToLogin = () => {
+  Taro.navigateTo({ url: '/pages/login/index' })
+}
+
+const WEEKDAY_NAMES = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
+const todayHeaderMeta = computed(() => {
+  forceUpdate.value
+  const weekday = WEEKDAY_NAMES[getTodayIndex()]
+  if (scheduleStore.currentSemesterInfo && scheduleStore.isInSemesterWeek) {
+    return `第 ${scheduleStore.calculateWeekNumber(getNow())} 周 · ${weekday}`
+  }
+  return weekday
+})
 
 const forceUpdate = ref(0)
 const expandedPeriods = ref({})

@@ -1,3 +1,4 @@
 export default {
-  navigationBarTitleText: '用户协议'
+  navigationBarTitleText: '使用条款',
+  backgroundColor: '@pageBgColor'
 }

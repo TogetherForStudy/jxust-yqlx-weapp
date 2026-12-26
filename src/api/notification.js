@@ -5,12 +5,12 @@ export const notificationAPI = {
     return get('/api/v0/notifications', params, options)
   },
 
-  getNotificationDetail(id) {
-    return get(`/api/v0/notifications/${id}`)
+  getNotificationDetail(id, options = {}) {
+    return get(`/api/v0/notifications/${id}`, undefined, options)
   },
 
-  getCategories() {
-    return get('/api/v0/categories')
+  getCategories(options = {}) {
+    return get('/api/v0/categories', undefined, options)
   },
 
 }

@@ -6,146 +6,223 @@
     :background-text-style="themeStore.nativeTheme.backgroundTextStyle"
   />
   <view class="min-h-screen bg-page text-fg" :class="[themeStore.rootClass]">
-    <!-- 加载状态 -->
-    <view v-if="loading" class="flex justify-center items-center py-20">
-      <text class="text-fg-subtle">加载中...</text>
+    <!-- 未登录引导 -->
+    <view v-if="!authStore.isLoggedIn" class="min-h-screen flex items-center justify-center p-6">
+      <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
+        <text class="i-lucide-file-text w-12 h-12 text-brand block mx-auto mb-3"></text>
+        <text class="text-fg font-medium text-base block">登录后查看资料详情</text>
+        <text class="text-fg-subtle text-xs mt-1.5 block">查看完整路径、评分口碑与资料获取方式</text>
+        <view
+          @tap="goToLogin"
+          class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
+        >
+          <text class="i-lucide-log-in w-4 h-4 mr-1.5"></text>
+          <text class="text-sm font-medium">立即登录</text>
+        </view>
+      </view>
     </view>
 
-    <view v-else-if="material" class="pb-20">
-      <!-- 文件信息卡片 -->
-      <view class="bg-surface p-4 mb-2">
-        <view class="flex items-start space-x-3">
-          <view class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-xl flex items-center justify-center shrink-0">
-            <text class="i-lucide-file-text text-white w-6 h-6"></text>
+    <!-- 加载中 -->
+    <view v-else-if="loading" class="min-h-screen flex flex-col items-center justify-center gap-2.5">
+      <view class="w-6 h-6 border-2 border-brand border-t-transparent rounded-full animate-spin"></view>
+      <text class="text-fg-muted text-sm">正在加载资料详情...</text>
+    </view>
+
+    <!-- 加载失败 / 不存在 -->
+    <view v-else-if="!material" class="min-h-screen flex items-center justify-center p-6">
+      <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
+        <text class="i-lucide-alert-circle w-11 h-11 text-danger block mx-auto mb-2.5"></text>
+        <text class="text-fg font-medium text-sm block">{{ loadError || '资料不存在或已被移除' }}</text>
+        <view class="mt-5 flex items-center justify-center gap-3">
+          <view
+            v-if="!isNotFound && md5"
+            class="px-4 py-2 bg-brand text-white rounded-xl text-xs font-medium active:opacity-90"
+            @tap="loadMaterialDetail"
+          >
+            重新加载
           </view>
-          <view class="flex-1 min-w-0">
-            <text class="text-fg font-bold text-base line-clamp-2 break-all" :user-select="true">
+          <view
+            class="px-4 py-2 bg-surface-muted text-fg rounded-xl text-xs font-medium active:opacity-80"
+            @tap="goBack"
+          >
+            返回
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 资料详情主体 -->
+    <view
+      v-else
+      class="p-4 flex flex-col gap-3"
+      style="padding-bottom: calc(96px + env(safe-area-inset-bottom));"
+    >
+      <!-- 文件信息卡片 -->
+      <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+        <view class="flex items-start gap-3">
+          <view
+            :class="[
+              'w-12 h-12 rounded-xl flex items-center justify-center shrink-0',
+              fileVisual.boxClass
+            ]"
+          >
+            <text :class="[fileVisual.icon, 'w-6 h-6']"></text>
+          </view>
+          <view class="flex-1 min-w-0 flex flex-col gap-1.5">
+            <text class="text-fg font-bold text-base leading-snug break-all" :user-select="true">
               {{ material.file_name }}
             </text>
-            <view class="flex items-center space-x-3 mt-2 text-xs text-fg-subtle">
+            <view class="flex items-center flex-wrap gap-2 text-xs text-fg-subtle tabular-nums">
+              <view :class="['h-5 px-2 rounded-md text-xs font-medium flex items-center', fileVisual.badgeClass]">
+                <text class="leading-none">{{ fileVisual.label }}</text>
+              </view>
               <text>{{ formatFileSize(material.file_size) }}</text>
+              <view
+                v-if="material.is_recommended"
+                class="h-5 px-2 bg-warning-soft text-warning rounded-md text-xs font-medium flex items-center gap-1"
+              >
+                <text class="i-lucide-star w-3 h-3"></text>
+                <text class="leading-none">官方推荐</text>
+              </view>
             </view>
           </view>
         </view>
 
         <!-- 分类路径 -->
-        <view v-if="material.category_path" class="pt-3">
-          <text class="text-xs text-fg-muted" :user-select="true">分类：{{ material.category_path }}</text>
-        </view>
-
-        <!-- 标签 -->
-        <view v-if="material.tags" class="flex flex-wrap gap-2 mt-3">
-          <text
-            v-for="tag in material.tags.split(',')"
-            :key="tag"
-            class="text-xs px-2 py-1 bg-brand-soft text-brand rounded-full"
-          >
-            {{ tag.trim() }}
+        <view
+          v-if="material.category_path"
+          class="bg-surface-muted rounded-xl px-3 py-2.5 flex items-start gap-1.5"
+        >
+          <text class="i-lucide-folder-tree w-3.5 h-3.5 text-fg-subtle shrink-0 mt-0.5"></text>
+          <text class="text-xs text-fg-muted leading-relaxed break-all flex-1 min-w-0" :user-select="true">
+            {{ material.category_path }}
           </text>
         </view>
 
-        <!-- 推荐标识 -->
-        <view v-if="material.is_recommended" class="mt-3">
-          <view class="inline-flex items-center px-2 py-1 bg-warning-soft rounded-lg">
-            <text class="i-lucide-star text-warning w-4 h-4 mr-1"></text>
-            <text class="text-xs text-warning font-medium">官方推荐</text>
-          </view>
+        <!-- 标签 -->
+        <view v-if="tagList.length" class="flex flex-wrap gap-1.5">
+          <text
+            v-for="tag in tagList"
+            :key="tag"
+            class="text-xs px-2.5 py-1 bg-brand-soft text-brand rounded-full"
+          >
+            {{ tag }}
+          </text>
         </view>
       </view>
 
       <!-- 描述信息 -->
-      <view v-if="material.description" class="bg-surface p-4 mb-2">
-        <text class="text-fg font-medium text-sm mb-2 block">资料描述</text>
-        <text class="text-fg-muted text-sm leading-relaxed" :user-select="true">{{ material.description }}</text>
+      <view v-if="material.description" class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-2">
+        <text class="text-fg font-semibold text-sm">资料说明</text>
+        <text class="text-fg-muted text-sm leading-relaxed whitespace-pre-wrap break-all" :user-select="true">
+          {{ material.description }}
+        </text>
       </view>
 
       <!-- 外部链接 -->
-      <view v-if="material.external_link" class="bg-surface p-4 mb-2" @tap="openExternalLink">
-        <view class="flex items-center justify-between">
-          <view class="flex items-center space-x-2">
-            <text class="i-lucide-link text-brand w-5 h-5"></text>
-            <text class="text-brand text-sm">复制外部链接</text>
-          </view>
-          <text class="i-lucide-external-link text-brand w-4 h-4"></text>
+      <view
+        v-if="material.external_link"
+        class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex items-center justify-between gap-2 active:opacity-80"
+        @tap="openExternalLink"
+      >
+        <view class="flex items-center gap-2 min-w-0">
+          <text class="i-lucide-link text-brand w-4 h-4 shrink-0"></text>
+          <text class="text-brand text-sm font-medium truncate">复制关联外部链接</text>
         </view>
+        <text class="i-lucide-copy text-brand w-4 h-4 shrink-0"></text>
       </view>
 
       <!-- 统计信息 -->
-      <view class="bg-surface p-4 mb-2">
-        <text class="text-fg font-medium text-sm mb-3 block">统计信息</text>
-        <view class="grid grid-cols-3 gap-4">
-          <view class="text-center">
-            <text class="text-xl font-bold text-brand block">{{ material.view_count }}</text>
-            <text class="text-sm text-fg-subtle mt-1">查看</text>
+      <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-3">
+        <text class="text-fg font-semibold text-sm">数据统计</text>
+        <view class="grid grid-cols-3 gap-3">
+          <view class="bg-surface-muted rounded-xl py-2.5 text-center flex flex-col gap-0.5">
+            <text class="text-lg font-bold text-brand tabular-nums">{{ material.view_count || 0 }}</text>
+            <text class="text-xs text-fg-subtle">查看</text>
           </view>
-          <view class="text-center">
-            <text class="text-xl font-bold text-success block">{{ material.download_count }}</text>
-            <text class="text-sm text-fg-subtle mt-1">下载</text>
+          <view class="bg-surface-muted rounded-xl py-2.5 text-center flex flex-col gap-0.5">
+            <text class="text-lg font-bold text-success tabular-nums">{{ material.download_count || 0 }}</text>
+            <text class="text-xs text-fg-subtle">下载</text>
           </view>
-          <view class="text-center">
-            <text class="text-xl font-bold text-warning block">{{ material.total_hotness }}</text>
-            <text class="text-sm text-fg-subtle mt-1">热度</text>
+          <view class="bg-surface-muted rounded-xl py-2.5 text-center flex flex-col gap-0.5">
+            <text class="text-lg font-bold text-warning tabular-nums">{{ material.total_hotness || 0 }}</text>
+            <text class="text-xs text-fg-subtle">热度</text>
           </view>
         </view>
       </view>
 
       <!-- 评分区域 -->
-      <view class="bg-surface p-4 mb-2">
-        <text class="text-fg font-medium text-sm mb-3 block">资料评分</text>
+      <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-3.5">
+        <view class="flex items-center justify-between">
+          <text class="text-fg font-semibold text-sm">资料评分</text>
+          <text class="text-xs text-fg-subtle tabular-nums">{{ material.rating_count || 0 }} 人参与</text>
+        </view>
 
         <!-- 平均评分 -->
-        <view class="flex items-center justify-center">
-          <view class="text-center">
-            <text class="text-3xl font-bold text-warning">{{ material.rating ? material.rating.toFixed(1) : '暂无' }}</text>
-            <view class="flex items-center justify-center mt-2">
-              <view
-                v-for="i in 5"
-                :key="i"
-                class="mx-0.5"
-              >
-                <text
-                  :class="i <= Math.round(material.rating) ? 'text-warning' : 'text-fg-subtle'"
-                  class="i-lucide-star w-4 h-4"
-                ></text>
-              </view>
-            </view>
-            <text class="text-xs text-fg-subtle mt-1">{{ material.rating_count }} 人评分</text>
+        <view class="flex flex-col items-center gap-1.5 py-1">
+          <text class="text-3xl font-bold text-warning tabular-nums">
+            {{ material.rating ? material.rating.toFixed(1) : '暂无' }}
+          </text>
+          <view class="flex items-center gap-1">
+            <text
+              v-for="i in 5"
+              :key="i"
+              :class="i <= Math.round(material.rating || 0) ? 'text-warning' : 'text-fg-subtle opacity-40'"
+              class="i-lucide-star w-4 h-4"
+            ></text>
           </view>
         </view>
 
         <!-- 用户评分 -->
-        <view>
-          <text class="text-fg-muted text-sm mb-2 block">
-            {{ material.user_rating ? '您的评分' : '为这份资料评分' }}
+        <view class="pt-3 border-t border-line flex flex-col items-center gap-2">
+          <text class="text-fg-muted text-xs">
+            {{ currentRating ? '您的评分（点击可修改）' : '这份资料有帮助吗？点击星星打个分' }}
           </text>
-          <view class="flex items-center justify-center space-x-2">
+          <view class="flex items-center justify-center gap-2">
             <view
               v-for="i in 5"
               :key="i"
               @tap="rateMaterial(i)"
-              class="p-2"
+              :class="[
+                'w-10 h-10 rounded-xl flex items-center justify-center transition-colors active:opacity-75',
+                i <= currentRating ? 'bg-warning-soft' : 'bg-surface-muted'
+              ]"
             >
               <text
-                :class="i <= (userRating || material.user_rating || 0) ? 'text-warning' : 'text-fg-subtle'"
-                class="i-lucide-star w-6 h-6"
+                :class="i <= currentRating ? 'text-warning' : 'text-fg-subtle'"
+                class="i-lucide-star w-5 h-5"
               ></text>
             </view>
           </view>
-          <text v-if="userRating || material.user_rating" class="text-center text-sm text-fg-muted mt-2 block">
-            {{ userRating || material.user_rating }} 星
+          <text v-if="currentRating" class="text-xs text-warning font-medium">
+            {{ currentRating }} 星 · {{ RATING_LABELS[currentRating] }}
           </text>
         </view>
       </view>
     </view>
 
-    <!-- 底部下载按钮 -->
-    <view v-if="material" class="fixed bottom-0 left-0 right-0 bg-surface p-4">
-      <view
-        class="flex items-center justify-center bg-brand text-white py-3 rounded-xl font-medium w-full"
-        @tap="handleDownload"
-      >
-        <text class="i-lucide-download w-5 h-5 mr-2"></text>
-        下载资料
+    <!-- 底部固定操作栏（分享 + 获取资料） -->
+    <view
+      v-if="authStore.isLoggedIn && material"
+      class="fixed bottom-0 left-0 right-0 z-10 bg-surface border-t border-line px-4 pt-3"
+      style="padding-bottom: calc(12px + env(safe-area-inset-bottom));"
+    >
+      <view class="flex items-center gap-2.5">
+        <button
+          open-type="share"
+          class="detail-share-btn h-11 px-4 rounded-xl bg-surface-muted text-fg text-sm font-medium flex items-center justify-center gap-1.5 shrink-0 active:opacity-80"
+        >
+          <text class="i-lucide-share-2 w-4 h-4"></text>
+          <text class="leading-none">分享</text>
+        </button>
+
+        <view
+          class="flex-1 h-11 rounded-xl bg-brand text-white text-sm font-medium flex items-center justify-center gap-1.5 active:opacity-90"
+          @tap="handleDownload"
+        >
+          <text class="i-lucide-download w-4 h-4"></text>
+          <text class="leading-none">获取资料</text>
+        </view>
       </view>
     </view>
   </view>
@@ -153,79 +230,100 @@
 
 <script setup>
 import { useThemePage } from '../../../composables/useThemePage'
-import { ref, onMounted } from 'vue'
-import Taro from '@tarojs/taro'
+import { ref, computed, onMounted } from 'vue'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { showNativeModal } from '../../../utils/modal'
 import { materialAPI } from '../../../api'
 import { useAuthStore } from '../../../stores/auth'
+import { safeNavigateBack } from '../../../utils/index'
+import { formatFileSize, getFileVisual, splitMaterialTags } from '../../../utils/materialFile'
 
 const themeStore = useThemePage()
-
 const authStore = useAuthStore()
 
-// 路由参数
+const RATING_LABELS = {
+  1: '帮助不大',
+  2: '一般般',
+  3: '还可以',
+  4: '挺实用',
+  5: '非常有帮助',
+}
+
 const md5 = ref('')
-
-// 数据
 const material = ref(null)
-const loading = ref(false)
+const loading = ref(true)
+const loadError = ref('')
+const isNotFound = ref(false)
 const userRating = ref(0)
+const ratingSubmitting = ref(false)
 
-// 编辑
-const showEditDialog = ref(false)
-const editForm = ref({
-  tags: '',
-  description: '',
-  external_link: '',
-  is_recommended: false
+const fileVisual = computed(() => getFileVisual(material.value?.file_name))
+const tagList = computed(() => splitMaterialTags(material.value?.tags))
+const currentRating = computed(() => userRating.value || material.value?.user_rating || 0)
+
+onMounted(() => {
+  const instance = Taro.getCurrentInstance()
+  md5.value = instance.router?.params?.md5 || ''
+
+  if (!md5.value) {
+    loading.value = false
+    isNotFound.value = true
+    loadError.value = '资料参数无效'
+    return
+  }
+
+  if (authStore.isLoggedIn) {
+    loadMaterialDetail()
+  } else {
+    loading.value = false
+  }
 })
 
-// 初始化
-onMounted(() => {
-  if (!authStore.requireAuth()) return
-
-  const instance = Taro.getCurrentInstance()
-  md5.value = instance.router.params.md5
-
-  if (md5.value) {
+useDidShow(() => {
+  if (authStore.isLoggedIn && md5.value && !loading.value && !material.value && !isNotFound.value) {
     loadMaterialDetail()
   }
 })
 
-// 加载资料详情
 const loadMaterialDetail = async () => {
   loading.value = true
+  loadError.value = ''
+  isNotFound.value = false
   try {
-    const res = await materialAPI.getMaterialDetail(md5.value)
+    const res = await materialAPI.getMaterialDetail(md5.value, { silent: true })
     material.value = res
     userRating.value = res?.user_rating || 0
   } catch (error) {
     console.error('加载资料详情失败:', error)
+    const msg = error?.message || ''
+    if (error?.statusCode === 404 || msg.includes('不存在')) {
+      isNotFound.value = true
+      loadError.value = '资料不存在或已被移除'
+    } else {
+      loadError.value = '资料详情加载失败，请检查网络后重试'
+    }
   } finally {
     loading.value = false
   }
 }
 
-// 静默刷新特定数据（不显示加载状态，避免页面闪烁）
 const refreshMaterialData = async (fieldsToUpdate = []) => {
   try {
-    const res = await materialAPI.getMaterialDetail(md5.value)
+    const res = await materialAPI.getMaterialDetail(md5.value, { silent: true })
+    if (!res || !material.value) return
 
-    // 如果没有指定字段，更新所有数据
     if (fieldsToUpdate.length === 0) {
       material.value = res
       userRating.value = res.user_rating || 0
       return
     }
 
-    // 只更新指定的字段
-    fieldsToUpdate.forEach(field => {
+    fieldsToUpdate.forEach((field) => {
       if (res[field] !== undefined) {
         material.value[field] = res[field]
       }
     })
 
-    // 如果更新了用户评分，也更新本地状态
     if (fieldsToUpdate.includes('user_rating')) {
       userRating.value = res.user_rating || 0
     }
@@ -234,118 +332,112 @@ const refreshMaterialData = async (fieldsToUpdate = []) => {
   }
 }
 
-// 评分
 const rateMaterial = async (rating) => {
+  if (ratingSubmitting.value) return
+  if (rating === currentRating.value) return
+
   const oldRating = userRating.value
   userRating.value = rating
+  ratingSubmitting.value = true
 
   try {
     await materialAPI.rateMaterial(md5.value, { rating })
-
     Taro.showToast({
-      title: '评分成功',
+      title: `已评 ${rating} 星`,
       icon: 'success',
-      duration: 1000
+      duration: 1200,
     })
-
-    // 延迟后重新获取数据，只更新评分相关字段
     setTimeout(() => {
       refreshMaterialData(['rating', 'rating_count', 'user_rating'])
     }, 300)
   } catch (error) {
-    // 评分失败，恢复之前的评分
     userRating.value = oldRating
     console.error('评分失败:', error)
+  } finally {
+    ratingSubmitting.value = false
   }
 }
 
-// 下载资料
+const getFullPathText = () => {
+  if (!material.value) return ''
+  return `${material.value.category_path || '根目录'} > ${material.value.file_name}`
+}
+
+const copyMaterialPath = () => {
+  const fullPath = getFullPathText()
+  if (!fullPath) return
+  Taro.setClipboardData({
+    data: fullPath,
+    success: () => {
+      Taro.showToast({ title: '已复制资料路径', icon: 'none' })
+    },
+  })
+}
+
 const handleDownload = async () => {
-  try {
-    // 记录下载行为
-    await materialAPI.downloadMaterial(md5.value)
+  if (!material.value) return
 
-    // 显示引导弹窗
-    showNativeModal({
-      title: '获取资料',
-      content: `请前往"江理一起来学"公众号（不是小程序客服），回复"资料"获取下载链接。\n\n然后按照路径查找：\n${material.value.category_path || '根目录'} > ${material.value.file_name}`,
-      confirmText: '我知道了',
-      showCancel: false,
-      success: () => {
-        // 重新获取数据，只更新下载次数、查看次数和热度
-        refreshMaterialData(['download_count', 'view_count', 'total_hotness'])
-      }
+  // 静默记录下载统计，不阻塞用户查看获取指引
+  materialAPI.downloadMaterial(md5.value, { silent: true })
+    .then(() => {
+      refreshMaterialData(['download_count', 'view_count', 'total_hotness'])
     })
-  } catch (error) {
-    console.error('下载记录失败:', error)
-  }
+    .catch((error) => {
+      console.warn('下载记录失败:', error)
+    })
+
+  const fullPath = getFullPathText()
+  showNativeModal({
+    title: '获取资料指引',
+    content: `请前往「江理一起来学」公众号（不是小程序客服），回复「资料」获取网盘链接，再按路径查找：\n\n${fullPath}`,
+    confirmText: '复制路径',
+    cancelText: '我知道了',
+    showCancel: true,
+    success: (res) => {
+      if (res.confirm) {
+        copyMaterialPath()
+      }
+    },
+  })
 }
 
-// 打开外部链接
 const openExternalLink = () => {
-  if (!material.value.external_link) return
-
+  if (!material.value?.external_link) return
   Taro.setClipboardData({
     data: material.value.external_link,
     success: () => {
-      Taro.showToast({
-        title: '已复制链接',
-        icon: 'success'
-      })
-    }
+      Taro.showToast({ title: '已复制链接', icon: 'success' })
+    },
   })
 }
 
-// 格式化文件大小
-const formatFileSize = (bytes) => {
-  if (!bytes) return '未知'
-  if (bytes < 1024) return bytes + ' B'
-  if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(2) + ' KB'
-  if (bytes < 1024 * 1024 * 1024) return (bytes / (1024 * 1024)).toFixed(2) + ' MB'
-  return (bytes / (1024 * 1024 * 1024)).toFixed(2) + ' GB'
+const goBack = () => {
+  safeNavigateBack('/pages/materials/index')
 }
 
-// 格式化日期
-const formatDate = (dateStr) => {
-  if (!dateStr) return ''
-  const date = new Date(dateStr)
-  return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
+const goToLogin = () => {
+  Taro.navigateTo({ url: '/pages/login/index' })
 }
 
-Taro.useShareAppMessage((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: material.value?.file_name || '资料详情',
-      path: '/pages/materials/detail/index?md5=' + md5.value,
-    }
-  })
+Taro.useShareAppMessage(() => ({
+  title: material.value?.file_name ? `${material.value.file_name} - 资料库` : '资料详情 - 江理一起来学',
+  path: `/pages/materials/detail/index?md5=${md5.value}`,
+}))
 
-Taro.useShareTimeline((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: material.value?.file_name || '资料详情',
-      path: '/pages/materials/detail/index?md5=' + md5.value,
-    }
-  })
+Taro.useShareTimeline(() => ({
+  title: material.value?.file_name ? `${material.value.file_name} - 资料库` : '资料详情 - 江理一起来学',
+  query: md5.value ? `md5=${md5.value}` : '',
+}))
 </script>
 
-<style scoped>
-.active\:scale-98:active {
-  transform: scale(0.98);
+<style>
+.detail-share-btn {
+  margin: 0;
+  border: none;
+  line-height: normal;
 }
 
-.grid {
-  display: grid;
-}
-
-.grid-cols-3 {
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-}
-
-.gap-4 {
-  gap: 1rem;
+.detail-share-btn::after {
+  border: none;
 }
 </style>
-

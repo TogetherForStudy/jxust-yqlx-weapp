@@ -1,7 +1,8 @@
 export default {
   navigationBarTitleText: '期末刷题',
   enablePullDownRefresh: true,
-  backgroundTextStyle: 'dark',
+  backgroundColor: '@pageBgColor',
+  backgroundTextStyle: '@backgroundTextStyle',
   enableShareAppMessage: true,
   enableShareTimeline: true
 }

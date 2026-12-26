@@ -28,20 +28,25 @@
       </view>
 
       <!-- 条款同意 -->
-
-        <view class="flex items-center justify-center my-6">
+      <view class="flex items-center justify-center my-6 px-4">
+        <view
+          class="flex items-center justify-center py-1 active:opacity-75"
+          @tap="toggleTermsAgreement"
+        >
           <view
             class="shrink-0 w-5 h-5 border-2 rounded flex items-center justify-center mr-2"
             :class="isTermsAgreed ? 'bg-brand border-brand' : 'border-line'"
-            @tap="toggleTermsAgreement"
           >
-            <text v-if="isTermsAgreed" class="text-white text-xs">✓</text>
+            <text v-if="isTermsAgreed" class="text-white text-xs leading-none">✓</text>
           </view>
-          <view class="flex">
+          <view class="flex items-center flex-wrap">
             <text class="text-sm text-fg-muted">
               我已阅读并同意《
             </text>
-            <text @tap="goToTermsOfService" class="text-sm text-brand underline underline-offset-4">
+            <text
+              class="text-sm text-brand underline underline-offset-4"
+              @tap.stop="goToTermsOfService"
+            >
               用户协议与隐私政策
             </text>
             <text class="text-sm text-fg-muted">
@@ -49,9 +54,13 @@
             </text>
           </view>
         </view>
+      </view>
 
       <!-- 版权信息 -->
-      <view class="text-center pb-6">
+      <view
+        class="text-center"
+        :style="{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }"
+      >
         <text class="text-xs text-fg-subtle">© 2026 江理一起来学 版权所有</text>
       </view>
     </view>
@@ -104,6 +113,7 @@ const handleWechatLogin = async () => {
   if (!isTermsAgreed.value) {
     Taro.showToast({
       title: '请先阅读并同意用户协议',
+      icon: 'none',
       duration: 1500
     })
     return

@@ -1,11 +1,14 @@
 <template>
-  <view class="schedule-grid flex flex-col h-full bg-surface">
+  <view
+    class="schedule-grid flex flex-col h-full bg-surface"
+    style="padding-bottom: env(safe-area-inset-bottom);"
+  >
     <!-- 课程表头部 - 星期 -->
     <view
-      class="flex items-center py-1 border-b border-line grid-line"
+      class="flex items-center py-1.5 border-b border-line grid-line"
       @tap="goToCurrentWeek"
     >
-      <view class="w-8 shrink-0"></view>
+      <view class="w-10 shrink-0"></view>
       <view
         v-for="(day, index) in displayDays"
         :key="index"
@@ -30,14 +33,15 @@
     <!-- 课程表内容 - 可滑动区域 -->
     <view class="flex-1 flex min-h-0">
       <!-- 时间列 - 固定不滑动 -->
-      <view class="w-8 flex flex-col border-r border-line grid-line shrink-0">
+      <view class="w-10 flex flex-col border-r border-line grid-line shrink-0">
         <view
           v-for="timeSlot in timeSlots"
           :key="timeSlot.period"
-          class="flex-1 flex flex-col items-center justify-center border-b border-line grid-line min-h-0"
+          class="flex-1 flex flex-col items-center justify-center border-b border-line grid-line min-h-0 px-0.5"
         >
-          <view class="text-xs text-fg-muted leading-tight">{{ timeSlot.time.split('-')[0] }}</view>
-          <view class="text-xs text-fg-muted leading-tight mt-0.5">{{ timeSlot.time.split('-')[1] }}</view>
+          <view class="text-xs text-fg-muted leading-tight tabular-nums">{{ timeSlot.time.split('-')[0] }}</view>
+          <view class="w-px h-2.5 my-1 bg-line" aria-hidden="true"></view>
+          <view class="text-xs text-fg-muted leading-tight tabular-nums">{{ timeSlot.time.split('-')[1] }}</view>
         </view>
       </view>
 
@@ -68,37 +72,37 @@
                 <!-- 课程卡片：所有属性在 computed 中预计算，消除模板内重复函数调用 -->
                 <view
                   v-if="getCell(timeSlot.period, dayIndex)"
-                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md p-2 shadow-sm overflow-hidden active:scale-95"
+                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md px-1.5 py-1.5 shadow-sm overflow-hidden active:scale-95"
                   :class="[
                     getCell(timeSlot.period, dayIndex).colorConfig.backgroundColor,
                     getCell(timeSlot.period, dayIndex).colorConfig.textColor
                   ]"
                 >
-                  <view class="text-xs font-bold leading-tight mb-1 line-clamp-2">
+                  <view class="text-xs font-bold leading-tight mb-0.5 line-clamp-2 break-all">
                     {{ getCell(timeSlot.period, dayIndex).title }}
                   </view>
                   <view
                     v-if="getCell(timeSlot.period, dayIndex).teacher"
-                    class="text-xs line-clamp-1"
+                    class="text-xs leading-tight line-clamp-1"
                   >
                     {{ getCell(timeSlot.period, dayIndex).teacher }}
                   </view>
                   <view
                     v-if="getCell(timeSlot.period, dayIndex).campus"
-                    class="text-xs line-clamp-1"
+                    class="text-xs leading-tight line-clamp-1"
                   >
                     {{ getCell(timeSlot.period, dayIndex).campus }}
                   </view>
                   <view
                     v-if="getCell(timeSlot.period, dayIndex).classroom"
-                    class="text-xs line-clamp-1"
+                    class="text-xs leading-tight line-clamp-2 break-all"
                   >
                     {{ getCell(timeSlot.period, dayIndex).classroom }}
                   </view>
                   <!-- 多课程指示器 -->
                   <view
                     v-show="getCell(timeSlot.period, dayIndex).hasMultipleCourses"
-                    class="absolute bottom-1 right-1 bg-surface/95 text-xs px-1 rounded-full font-bold"
+                    class="absolute bottom-1 right-1 bg-surface shadow-xs text-xs leading-none px-1.5 py-0.5 rounded-full font-bold tabular-nums"
                     :class="getCell(timeSlot.period, dayIndex).colorConfig.textColor"
                   >
                     +{{ getCell(timeSlot.period, dayIndex).totalCourses - 1 }}
@@ -275,7 +279,7 @@ const cellMapByWeek = computed(() => {
       const rawTeacher = cleanTeacher(topItem.teacher_text)
       const teacher = (props.showTeacher && rawTeacher && rawTeacher !== title) ? rawTeacher : ''
       const campus = formatCampus(topItem.campus)
-      const classroom = topItem.classroom_name ? `@${topItem.classroom_name}` : ''
+      const classroom = topItem.classroom_name ? `@${String(topItem.classroom_name).trim()}` : ''
 
       const colorKey = topItem[props.colorField] || topItem.course_name || topItem.classroom_name || 'course'
       const colorIndex = Math.abs(hashCode(colorKey)) % COURSE_COLORS.length

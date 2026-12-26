@@ -6,10 +6,13 @@
     :background-text-style="themeStore.nativeTheme.backgroundTextStyle"
   />
   <view class="min-h-screen bg-page text-fg" :class="[themeStore.rootClass]">
-    <view class="px-4 py-6">
+    <view
+      class="px-4 pt-6"
+      :style="{ paddingBottom: 'calc(24px + env(safe-area-inset-bottom))' }"
+    >
       <!-- 协议标题 -->
       <view class="bg-surface rounded-xl p-6 mb-4 shadow-sm">
-        <text class="text-xl font-bold text-fg text-center block ">
+        <text class="text-xl font-bold text-fg text-center block">
           江理一起来学小程序
         </text>
         <text class="text-xl font-bold text-fg text-center block mb-2">
@@ -22,16 +25,16 @@
 
       <!-- 协议内容 -->
       <view class="bg-surface rounded-xl p-6 shadow-sm">
-        <view class="space-y-6">
+        <view class="flex flex-col gap-6">
           <!-- 协议前言 -->
           <view class="text-sm text-fg leading-relaxed">
-            本协议由您与本小程序管理者（以下简称我们{{ quot }}或{{ quot }}本小程序{{ quot }}）签订，对双方具有法律约束力。请您在使用本小程序前仔细阅读本协议全部条款，尤其是免除或者限制责任、法律适用与争议解决条款。除非您已充分阅读并接受本协议所有条款并完成注册/授权程序，您无权或不应使用本小程序所提供的全部或部分服务。您使用微信一键登录小程序或以其他方式表示同意的，即表示您已完全接受本协议全部条款，并自愿受其约束。
+            本协议由您与本小程序管理者（以下简称{{ quot }}我们{{ quot }}或{{ quot }}本小程序{{ quot }}）签订，对双方具有法律约束力。请您在使用本小程序前仔细阅读本协议全部条款，尤其是免除或者限制责任、法律适用与争议解决条款。除非您已充分阅读并接受本协议所有条款并完成注册/授权程序，您无权或不应使用本小程序所提供的全部或部分服务。您使用微信一键登录小程序或以其他方式表示同意的，即表示您已完全接受本协议全部条款，并自愿受其约束。
           </view>
 
           <!-- 一、生效与修改 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">一、生效与修改</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本协议内容包括协议正文及本小程序已经发布或将来发布的各类规则、说明、操作指引等，构成本协议不可分割的组成部分，具有同等法律效力。
               </text>
@@ -45,16 +48,16 @@
           </view>
 
           <!-- 二、使用许可与限制性条款 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">二、使用许可与限制性条款</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本小程序授予您个人、非排他、不可转让、不可再授权的有限使用权，仅可用于您个人通过本小程序查询信息及本小程序提供的其他服务（以下统称{{ quot }}服务{{ quot }}）。
               </text>
               <text class="text-sm text-fg block leading-relaxed">
                 2. 您在使用本小程序时应遵守下列限制：
               </text>
-              <view class="pl-3 space-y-1">
+              <view class="pl-3 flex flex-col gap-1">
                 <text class="text-sm text-fg block leading-relaxed">
                   (1) 不得将本小程序内的任何数据、内容或功能用于商业用途（包括但不限于许可、出售、出租、转让、发行等）；
                 </text>
@@ -78,9 +81,9 @@
           </view>
 
           <!-- 三、禁止性行为 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">三、禁止性行为（您已同意不从事下列行为）</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 发布、传输或分享包含电脑病毒、蠕虫、木马或其他任何恶意代码的内容，或故意破坏、篡改计算机系统或数据；
               </text>
@@ -103,16 +106,16 @@
           </view>
 
           <!-- 四、内容规范与服务使用规则 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">四、内容规范与服务使用规则</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本条所指内容包括但不限于用户在本小程序提交的信息、用户在服务使用过程中上传的文字、语音、图片、视频、链接等一切行为产生的内容（统称{{ quot }}用户内容{{ quot }}）。
               </text>
               <text class="text-sm text-fg block leading-relaxed">
                 2. 您不得利用本小程序制作、上传、发布、传播以下法律法规禁止的内容：
               </text>
-              <view class="pl-3 space-y-1">
+              <view class="pl-3 flex flex-col gap-1">
                 <text class="text-sm text-fg block leading-relaxed">
                   (1) 反对宪法所确定的基本原则的；
                 </text>
@@ -147,7 +150,7 @@
               <text class="text-sm text-fg block leading-relaxed">
                 4. 与课程表相关的特别规则：
               </text>
-              <view class="pl-3 space-y-1">
+              <view class="pl-3 flex flex-col gap-1">
                 <text class="text-sm text-fg block leading-relaxed">
                   (1) 本小程序允许您通过内置功能查看课程表，您应仅在获得相关课程、教师或第三方许可的情况下分享含有他人信息的课程表内容；
                 </text>
@@ -159,9 +162,9 @@
           </view>
 
           <!-- 五、知识产权 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">五、知识产权</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 除本小程序中涉及广告等由第三方享有的知识产权外，本小程序中由我们开发的程序代码、界面设计、功能模块、数据库结构、图文音视频素材及其它相关内容（以下统称{{ quot }}本小程序内容{{ quot }}）的著作权、专利权及其他知识产权均归本小程序管理者或相关权利人所有。
               </text>
@@ -178,9 +181,9 @@
           </view>
 
           <!-- 六、法律责任与赔偿 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">六、法律责任与赔偿</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 如我们有合理理由认为您发布、传播的内容或您的行为违反法律法规或本协议规定，我们有权采取包括但不限于删除内容、限制功能、暂停或终止账号、屏蔽相关信息、向有关主管机关报告及追究法律责任等措施。
               </text>
@@ -191,9 +194,9 @@
           </view>
 
           <!-- 七、免责声明 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">七、免责声明</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 您理解并同意，本小程序服务可能因设备故障、网络原因、第三方服务中断、黑客攻击、计算机病毒、不可抗力或其他非本小程序可控因素导致无法使用或出现损失，针对上述情形本小程序在法律允许范围内不承担责任。
               </text>
@@ -207,9 +210,9 @@
           </view>
 
           <!-- 八、隐私与数据 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">八、隐私与数据</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本小程序在提供服务过程中会收集必要的信息（如您在注册或使用服务时提供的个人信息、设备与日志信息等），我们将严格按照国家法律法规及本小程序公布的隐私政策处理您的个人信息。
               </text>
@@ -223,9 +226,9 @@
           </view>
 
           <!-- 九、争议解决与适用法律 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">九、争议解决与适用法律</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本协议的效力、解释及争议解决适用于中华人民共和国法律，如发生争议双方应首先友好协商解决；协商不成的，任一方可向本小程序管理者住所地有管辖权的人民法院提起诉讼。
               </text>
@@ -236,9 +239,9 @@
           </view>
 
           <!-- 十、其他 -->
-          <view class="space-y-3">
+          <view class="flex flex-col gap-3">
             <text class="text-lg font-semibold text-fg block">十、其他</text>
-            <view class="pl-3 space-y-2">
+            <view class="pl-3 flex flex-col gap-2">
               <text class="text-sm text-fg block leading-relaxed">
                 1. 本协议构成双方就本协议事项的完整协议，除双方另有书面约定外，任何与本协议相抵触的口头或书面承诺均无效。
               </text>
@@ -254,7 +257,7 @@
       </view>
 
       <!-- 底部提示 -->
-      <view class="text-center py-6">
+      <view class="text-center pt-6">
         <text class="text-xs text-fg-muted">
           本协议最后更新时间：2025-10-09
         </text>
@@ -271,23 +274,4 @@ const quot = '"'
 </script>
 
 <style scoped>
-.space-y-6 > * + * {
-  margin-top: 1.5rem;
-}
-
-.space-y-3 > * + * {
-  margin-top: 0.75rem;
-}
-
-.space-y-2 > * + * {
-  margin-top: 0.5rem;
-}
-
-.space-y-1 > * + * {
-  margin-top: 0.25rem;
-}
-
-.leading-relaxed {
-  line-height: 1.625;
-}
 </style>

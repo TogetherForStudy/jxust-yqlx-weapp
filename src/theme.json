@@ -2,7 +2,7 @@
   "light": {
     "navBgColor": "#ffffff",
     "navTxtStyle": "black",
-    "backgroundTextStyle": "light",
+    "backgroundTextStyle": "dark",
     "pageBgColor": "#f7f7f8",
     "pageBgColorTop": "#f7f7f8",
     "pageBgColorBottom": "#f7f7f8",
@@ -42,7 +42,7 @@
   "dark": {
     "navBgColor": "#1e1e20",
     "navTxtStyle": "white",
-    "backgroundTextStyle": "dark",
+    "backgroundTextStyle": "light",
     "pageBgColor": "#161618",
     "pageBgColorTop": "#161618",
     "pageBgColorBottom": "#161618",

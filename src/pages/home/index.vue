@@ -21,8 +21,25 @@
         </template>
         <text v-else class="text-sm text-fg-subtle">{{ loadingWord ? '加载中...' : '每日一词 · 点击重试' }}</text>
       </view>
-      <view @tap="showSettingsModal" class="flex items-center justify-center w-11 h-11 shrink-0 mr-1 active:opacity-60" role="button" aria-label="设置卡片顺序">
+      <view @tap="showSettingsModal" class="flex items-center justify-center w-11 h-11 shrink-0 mr-1 active:opacity-60" role="button" aria-label="首页卡片管理">
         <view class="i-lucide-settings w-4.5 h-4.5 text-fg-muted"></view>
+      </view>
+    </view>
+
+    <!-- 未登录轻量引导条 -->
+    <view
+      v-else
+      class="bg-surface border-b border-line px-4 py-2.5 flex items-center justify-between gap-3"
+    >
+      <view class="flex items-center gap-2 min-w-0 flex-1">
+        <text class="i-lucide-sparkles w-4 h-4 text-brand shrink-0"></text>
+        <text class="text-xs text-fg-muted truncate">登录同步课表、信息海洋与学习清单</text>
+      </view>
+      <view
+        @tap="goToLogin"
+        class="h-7 px-3 rounded-full bg-brand text-white text-xs font-medium flex items-center shrink-0 active:opacity-85"
+      >
+        <text class="leading-none">立即登录</text>
       </view>
     </view>
 
@@ -52,10 +69,10 @@
               <text class="text-brand font-medium">{{ dailyCard.cue }}</text>
               <text class="text-fg ml-2">{{ dailyCard.meaning }}</text>
             </view>
-            <!-- 单词 -->
-            <view class="border-b border-line pb-3">
-              <view v-if="dailyWord.phonetic_uk" class="mt-1 flex items-center gap-2">
-                <text class="text-sm text-fg-muted">英 /{{ dailyWord.phonetic_uk }}/</text>
+            <!-- 音标（有音标时才显示分隔线） -->
+            <view v-if="dailyWord.phonetic_uk || dailyWord.phonetic_us" class="border-b border-line pb-3">
+              <view class="mt-1 flex flex-wrap items-center gap-3">
+                <text v-if="dailyWord.phonetic_uk" class="text-sm text-fg-muted">英 /{{ dailyWord.phonetic_uk }}/</text>
                 <text v-if="dailyWord.phonetic_us" class="text-sm text-fg-muted">美 /{{ dailyWord.phonetic_us }}/</text>
               </view>
             </view>
@@ -118,35 +135,67 @@
           </view>
         </view>
       </scroll-view>
+      <template #footer>
+        <view
+          @tap="showPreviousWord"
+          class="flex-1 py-2.5 bg-surface-muted rounded-lg text-center text-sm font-medium flex items-center justify-center gap-1"
+          :class="currentWordIndex > 0 ? 'text-fg active:opacity-80' : 'text-fg-subtle opacity-45'"
+        >
+          <text class="i-lucide-chevron-left w-4 h-4"></text>
+          <text class="leading-none">上一词</text>
+        </view>
+        <view
+          @tap="showNextWord"
+          class="flex-1 py-2.5 bg-brand rounded-lg text-center text-sm text-white font-medium flex items-center justify-center gap-1 active:opacity-90"
+          :class="{ 'opacity-70': isRefreshingWord }"
+        >
+          <text :class="[isRefreshingWord ? 'i-lucide-loader-circle animate-spin' : 'i-lucide-refresh-cw', 'w-3.5 h-3.5']"></text>
+          <text class="leading-none">{{ isRefreshingWord ? '加载中...' : '换一词' }}</text>
+        </view>
+      </template>
     </AppModal>
 
     <!-- 设置弹窗 -->
-    <AppModal v-if="isSettingsVisible" title="卡片顺序" icon="i-lucide-grip-vertical" subtitle="点击箭头调整顺序" @close="hideSettingsModal">
+    <AppModal v-if="isSettingsVisible" title="首页卡片管理" icon="i-lucide-sliders-horizontal" subtitle="可调整顺序或隐藏不常用卡片" @close="hideSettingsModal">
       <template #default>
         <!-- 卡片列表 -->
-        <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
-          <view class="p-4 space-y-2">
+        <scroll-view :scroll-y="true" :enhanced="true" :show-scrollbar="false" class="shrink" style="max-height: 60vh;">
+          <view class="p-4 flex flex-col gap-2">
             <view
               v-for="(card, index) in sortableCards"
               :key="card.name"
-              class="bg-page rounded-lg px-3 py-1 flex items-center justify-between border border-line"
+              class="bg-page rounded-xl px-3 py-2 flex items-center justify-between gap-2 border border-line"
             >
-              <view class="flex items-center gap-2.5">
-                <text :class="card.iconClass + ' w-4 h-4'"></text>
-                <text class="text-fg">{{ card.label }}</text>
+              <view
+                class="flex items-center gap-2.5 flex-1 min-w-0 active:opacity-70"
+                @tap="toggleCardVisibility(card.name)"
+              >
+                <view
+                  class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
+                  :class="draftHiddenCards.includes(card.name) ? 'bg-surface-muted text-fg-subtle' : 'bg-brand-soft text-brand'"
+                >
+                  <text :class="[draftHiddenCards.includes(card.name) ? 'i-lucide-eye-off' : 'i-lucide-eye', 'w-3.5 h-3.5']"></text>
+                </view>
+                <text
+                  :class="[card.iconClass, 'w-4 h-4 shrink-0', { 'opacity-40': draftHiddenCards.includes(card.name) }]"
+                ></text>
+                <text
+                  class="text-sm text-fg truncate"
+                  :class="{ 'opacity-45 line-through': draftHiddenCards.includes(card.name) }"
+                >{{ card.label }}</text>
               </view>
 
-              <view class="flex items-center gap-1">
+              <view class="flex items-center gap-1 shrink-0">
                 <view
                   @tap="moveUp(index)"
-                  class="p-1.5 rounded hover:bg-line transition-colors"
+                  class="p-1.5 rounded-lg active:bg-line transition-colors"
                   :class="{ 'opacity-30': index === 0 }"
                 >
                   <text class="i-lucide-chevron-up w-4 h-4 text-fg-muted"></text>
                 </view>
                 <view
                   @tap="moveDown(index)"
-                  class="p-1.5 rounded hover:bg-line transition-colors"
+                  class="p-1.5 rounded-lg active:bg-line transition-colors"
                   :class="{ 'opacity-30': index === sortableCards.length - 1 }"
                 >
                   <text class="i-lucide-chevron-down w-4 h-4 text-fg-muted"></text>
@@ -159,13 +208,13 @@
       <template #footer>
         <view
           @tap="resetOrder"
-          class="flex-1 py-2.5 bg-surface-muted rounded-lg text-center text-sm text-fg-muted font-medium"
+          class="flex-1 py-2.5 bg-surface-muted rounded-lg text-center text-sm text-fg-muted font-medium active:opacity-80"
         >
           恢复默认
         </view>
         <view
           @tap="saveOrder"
-          class="flex-1 py-2.5 bg-brand rounded-lg text-center text-sm text-white font-medium"
+          class="flex-1 py-2.5 bg-brand rounded-lg text-center text-sm text-white font-medium active:opacity-90"
         >
           保存
         </view>
@@ -230,22 +279,28 @@ const wordTouchState = ref({
 // 默认卡片配置
 const defaultCards = [
   { name: 'TodayCourse', label: '今日课程', iconClass: 'i-lucide-book-open text-brand', component: TodayCourse },
-  { name: 'NotificationCard', label: '通知公告', iconClass: 'i-lucide-bell text-warning', component: NotificationCard },
+  { name: 'NotificationCard', label: '信息海洋', iconClass: 'i-lucide-bell text-warning', component: NotificationCard },
   { name: 'MealCard', label: '今天吃什么', iconClass: 'i-lucide-utensils text-warning', component: MealCard },
   { name: 'StudyTaskCard', label: '学习清单', iconClass: 'i-lucide-clipboard-check text-success', component: StudyTaskCard },
   { name: 'PomodoroCard', label: '番茄钟', iconClass: 'i-lucide-timer-reset text-danger', component: PomodoroCard },
   { name: 'CountdownCard', label: '倒数日', iconClass: 'i-lucide-timer text-purple-500', component: CountdownCard }
 ]
 
-// 当前卡片顺序
-const cardOrder = ref([])
-const sortableCards = ref([])
+const HIDDEN_CARDS_KEY = 'homeHiddenCards'
 
-// 按顺序排列的卡片
+// 当前卡片顺序与隐藏列表
+const cardOrder = ref([])
+const hiddenCards = ref([])
+const sortableCards = ref([])
+const draftHiddenCards = ref([])
+
+// 按顺序排列且未隐藏的卡片
 const orderedCards = computed(() => {
-  return cardOrder.value.map(name =>
-    defaultCards.find(card => card.name === name)
-  ).filter(Boolean)
+  const hiddenSet = new Set(hiddenCards.value)
+  return cardOrder.value
+    .filter(name => !hiddenSet.has(name))
+    .map(name => defaultCards.find(card => card.name === name))
+    .filter(Boolean)
 })
 
 const normalizeCardOrder = (savedOrder) => {
@@ -270,8 +325,9 @@ const normalizeCardOrder = (savedOrder) => {
   return [...normalizedOrder, ...missingCards]
 }
 
-// 初始化卡片顺序
+// 初始化卡片顺序与隐藏状态
 const initCardOrder = () => {
+  const validCardNames = new Set(defaultCards.map(card => card.name))
   try {
     const savedOrder = Taro.getStorageSync('homeCardOrder')
     const normalizedOrder = normalizeCardOrder(savedOrder)
@@ -286,13 +342,46 @@ const initCardOrder = () => {
     console.error('加载卡片顺序失败:', error)
     cardOrder.value = defaultCards.map(card => card.name)
   }
+
+  try {
+    const savedHidden = Taro.getStorageSync(HIDDEN_CARDS_KEY)
+    if (Array.isArray(savedHidden)) {
+      const validHidden = savedHidden.filter(name => validCardNames.has(name))
+      // 防御性兜底：避免全部被隐藏导致首页空白
+      hiddenCards.value = validHidden.length >= defaultCards.length ? [] : validHidden
+    } else {
+      hiddenCards.value = []
+    }
+  } catch (error) {
+    console.error('加载隐藏卡片失败:', error)
+    hiddenCards.value = []
+  }
 }
 
 // 初始化可排序卡片
 const initSortableCards = () => {
-  sortableCards.value = cardOrder.value.map((name) => {
-    return defaultCards.find(c => c.name === name)
-  })
+  sortableCards.value = cardOrder.value
+    .map(name => defaultCards.find(c => c.name === name))
+    .filter(Boolean)
+  draftHiddenCards.value = [...hiddenCards.value]
+}
+
+const toggleCardVisibility = (cardName) => {
+  const idx = draftHiddenCards.value.indexOf(cardName)
+  if (idx > -1) {
+    draftHiddenCards.value.splice(idx, 1)
+    return
+  }
+  const visibleRemaining = sortableCards.value.length - draftHiddenCards.value.length
+  if (visibleRemaining <= 1) {
+    Taro.showToast({ title: '至少保留一张首页卡片', icon: 'none' })
+    return
+  }
+  draftHiddenCards.value.push(cardName)
+}
+
+const goToLogin = () => {
+  Taro.navigateTo({ url: '/pages/login/index' })
 }
 
 // 显示设置弹窗
@@ -326,19 +415,22 @@ const moveDown = (index) => {
   sortableCards.value = temp
 }
 
-// 保存顺序
+// 保存顺序与显示状态
 const saveOrder = () => {
   try {
     const newOrder = sortableCards.value.map(card => card.name)
+    const newHidden = [...draftHiddenCards.value]
     cardOrder.value = newOrder
+    hiddenCards.value = newHidden
     Taro.setStorageSync('homeCardOrder', newOrder)
+    Taro.setStorageSync(HIDDEN_CARDS_KEY, newHidden)
     Taro.showToast({
       title: '保存成功',
       icon: 'success'
     })
     hideSettingsModal()
   } catch (error) {
-    console.error('保存卡片顺序失败:', error)
+    console.error('保存卡片设置失败:', error)
     Taro.showToast({
       title: '保存失败',
       icon: 'error'
@@ -346,9 +438,10 @@ const saveOrder = () => {
   }
 }
 
-// 恢复默认顺序
+// 恢复默认顺序并全部显示
 const resetOrder = () => {
   sortableCards.value = [...defaultCards]
+  draftHiddenCards.value = []
   Taro.showToast({
     title: '已恢复默认',
     icon: 'success'

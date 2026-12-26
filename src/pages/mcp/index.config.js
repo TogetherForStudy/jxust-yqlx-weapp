@@ -1,3 +1,5 @@
 export default {
-  navigationBarTitleText: 'MCP'
+  navigationBarTitleText: 'MCP',
+  backgroundColor: '@pageBgColor',
+  enableShareAppMessage: true
 }

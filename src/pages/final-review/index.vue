@@ -56,7 +56,7 @@
       </view>
     </view>
 
-    <view class="p-4 space-y-4">
+    <view class="p-4 space-y-4" style="padding-bottom: calc(20px + env(safe-area-inset-bottom));">
       <!-- 下拉刷新轻量指示条 -->
       <view
         v-if="refreshing"

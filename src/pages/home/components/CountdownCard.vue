@@ -60,14 +60,14 @@
             <!-- 卡片内容 -->
             <view class="relative h-full flex flex-col items-center justify-center p-2 text-white">
               <!-- 天数数字 -->
-                <text class="text-xl font-black">
-                  {{ Math.abs(countdown.daysLeft) }}
-                </text>
+              <text class="text-xl font-black tabular-nums leading-tight">
+                {{ Math.abs(countdown.daysLeft) }}
+              </text>
 
               <!-- 单位文字 -->
-                <text class="text-xs font-medium opacity-90">
-                  {{ getDaysUnit(countdown.daysLeft) }}
-                </text>
+              <text class="text-xs font-medium opacity-90">
+                {{ getDaysUnit(countdown.daysLeft) }}
+              </text>
 
               <!-- 标题 -->
               <text class="text-xs font-semibold text-center opacity-95 line-clamp-2 px-1">
@@ -111,7 +111,7 @@
               <input
                 v-model="newCountdown.title"
                 placeholder="请输入倒数日标题"
-                class="border-solid border-[1px] border-line rounded-lg p-2"
+                class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border"
               />
             </view>
 
@@ -181,7 +181,7 @@
               <input
                 v-model="editCountdown.title"
                 placeholder="请输入倒数日标题"
-                class="border-solid border-[1px] border-line rounded-lg p-2"
+                class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border"
               />
             </view>
 
@@ -324,22 +324,37 @@ const canEditSubmit = computed(() => {
          !submitting.value
 })
 
+// 按本地日期 00:00 解析，避免 iOS 对 YYYY-MM-DD 按 UTC 解析导致跨天偏差
+const parseLocalDate = (dateStr) => {
+  if (!dateStr) return null
+  const match = String(dateStr).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+  if (match) {
+    return new Date(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
+  }
+  let d = new Date(dateStr)
+  if (Number.isNaN(d.getTime())) {
+    d = new Date(String(dateStr).replace(/-/g, '/'))
+  }
+  if (Number.isNaN(d.getTime())) return null
+  d.setHours(0, 0, 0, 0)
+  return d
+}
+
 // 计算剩余天数
 const calculateDaysLeft = (targetDate) => {
-  const target = new Date(targetDate)
+  const target = parseLocalDate(targetDate)
+  if (!target) return 0
   const today = new Date()
   today.setHours(0, 0, 0, 0)
-  target.setHours(0, 0, 0, 0)
 
-  const diffTime = target - today
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-  return diffDays
+  const diffTime = target.getTime() - today.getTime()
+  return Math.round(diffTime / (1000 * 60 * 60 * 24))
 }
 
 // 格式化目标日期
 const formatTargetDate = (dateStr) => {
-  const date = new Date(dateStr)
+  const date = parseLocalDate(dateStr)
+  if (!date) return ''
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
@@ -371,7 +386,7 @@ const getDaysUnit = (daysLeft) => {
   if (daysLeft === 1) return '明天'
   if (daysLeft === -1) return '昨天'
   if (daysLeft > 0) return '天后'
-  return '纪念日'
+  return '天前'
 }
 
 // 显示编辑弹窗
@@ -499,23 +514,37 @@ const deleteCountdown = async () => {
 
 // 加载数据
 const loadData = async () => {
-  // 未登录时不发起请求
-  if (!authStore.isLoggedIn) {
+  if (!authStore.isLoggedIn || isLoading.value) {
     return
   }
 
-  if (!isLoading.value) {
-    try {
-      await countdownStore.fetchCountdowns()
-    } catch (error) {
-      console.error('获取倒数日列表失败:', error)
-    }
+  try {
+    await countdownStore.fetchCountdowns()
+  } catch (error) {
+    console.error('获取倒数日列表失败:', error)
   }
 }
 
+onMounted(() => {
+  if (authStore.isLoggedIn && countdownStore.countdowns.length === 0 && !countdownStore.isFetchData) {
+    loadData()
+  }
+})
+
+// 监听登录态 / 账号切换，避免残留上个账号的倒数日
+watch(() => (authStore.isLoggedIn ? authStore.userId : undefined), (userId) => {
+  countdownStore.clearCountdowns()
+  showAllCountdowns.value = false
+  hideAddModal()
+  hideEditModal()
+  if (userId != null) {
+    loadData()
+  }
+})
+
 // 页面显示时刷新数据
 Taro.useDidShow(() => {
-  if (countdownStore.countdowns.length === 0 && countdownStore.isFetchData == false) {
+  if (authStore.isLoggedIn && countdownStore.countdowns.length === 0 && !countdownStore.isFetchData) {
     loadData()
   }
 })

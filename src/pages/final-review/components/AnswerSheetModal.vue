@@ -66,9 +66,9 @@
         </view>
       </scroll-view>
 
-      <!-- 底部清晰图例（实色圆点，白底/暗底均高辨识度） -->
-      <view class="px-4 py-2.5 border-t border-line flex items-center justify-between flex-wrap gap-2 text-xs text-fg-muted shrink-0">
-        <view class="flex items-center gap-3.5 flex-wrap">
+      <!-- 底部清晰图例 + 考试模式交卷入口 -->
+      <view class="px-4 py-2.5 border-t border-line flex items-center justify-between gap-2 text-xs text-fg-muted shrink-0">
+        <view class="flex items-center gap-3 flex-wrap min-w-0 flex-1">
           <view class="flex items-center gap-1.5">
             <view class="w-2.5 h-2.5 rounded-full bg-brand"></view>
             <text>当前</text>
@@ -97,6 +97,13 @@
             <view class="w-2.5 h-2.5 rounded-full bg-warning"></view>
             <text>错题本</text>
           </view>
+        </view>
+        <view
+          v-if="showFinishAction && mode === 'practice' && answeredCount > 0"
+          class="px-3 py-1.5 rounded-full bg-brand text-white text-xs font-medium whitespace-nowrap shrink-0 active:opacity-90"
+          @tap="$emit('finish')"
+        >
+          交卷结算
         </view>
       </view>
     </view>
@@ -130,9 +137,13 @@ const props = defineProps({
     type: Array,
     default: () => [],
   },
+  showFinishAction: {
+    type: Boolean,
+    default: false,
+  },
 })
 
-const emit = defineEmits(['close', 'select'])
+const emit = defineEmits(['close', 'select', 'finish'])
 
 const activeFilter = ref('all')
 const activeChunk = ref(0)
@@ -190,6 +201,8 @@ const counts = computed(() => {
     wrongBook,
   }
 })
+
+const answeredCount = computed(() => Math.max(0, counts.value.all - counts.value.unanswered))
 
 const summaryText = computed(() => {
   const total = counts.value.all

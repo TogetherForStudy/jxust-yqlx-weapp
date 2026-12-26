@@ -65,6 +65,7 @@
 		"eslint": "^8.12.0",
 		"eslint-config-taro": "4.2.0",
 		"eslint-plugin-vue": "^8.0.0",
+		"miniprogram-automator": "^0.13.0",
 		"tailwindcss": "^4.3.1",
 		"terser": "^5.16.8",
 		"vite": "^4.2.0",

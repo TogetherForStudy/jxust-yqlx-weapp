@@ -152,6 +152,8 @@ export const useCountdownStore = defineStore('countdown', {
     // 清空倒数日列表
     clearCountdowns() {
       this.countdowns = []
+      this.isFetchData = false
+      this.error = null
     },
 
     // 计算剩余天数

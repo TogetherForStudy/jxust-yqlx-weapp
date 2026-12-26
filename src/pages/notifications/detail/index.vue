@@ -6,46 +6,66 @@
     :background-text-style="themeStore.nativeTheme.backgroundTextStyle"
   />
   <view
-    class="min-h-screen bg-white dark:bg-surface text-fg"
+    class="min-h-screen bg-surface text-fg"
     :class="[themeStore.rootClass]"
-    :style="{ backgroundColor: themeStore.isDark ? themeStore.tokens.themeSurface : '#ffffff' }"
+    :style="{ backgroundColor: pageBackgroundColor }"
   >
-    <!-- 骨架屏加载状态 -->
-    <SkeletonDetail v-if="isLoading && !notification" :show-extra="true" />
+    <!-- 未登录引导（从分享链接直达时避免直接报错） -->
+    <view v-if="!authStore.isLoggedIn" class="min-h-screen bg-page flex items-center justify-center p-6">
+      <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
+        <text class="i-lucide-file-text w-12 h-12 text-brand block mx-auto mb-3"></text>
+        <text class="text-fg font-medium text-base block">登录后查看信息详情</text>
+        <text class="text-fg-subtle text-xs mt-1.5 block">登录即可阅读完整通知内容与关联日程</text>
+        <view
+          @tap="goToLogin"
+          class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
+        >
+          <text class="i-lucide-log-in w-4 h-4 mr-1.5"></text>
+          <text class="text-sm font-medium">立即登录</text>
+        </view>
+      </view>
+    </view>
+
+    <!-- 骨架屏加载状态（无预加载数据时） -->
+    <SkeletonDetail v-else-if="isLoading && !notification" :show-extra="true" />
 
     <!-- 通知详情 -->
-    <view v-else-if="notification" class="p-4 pb-12">
+    <view
+      v-else-if="notification"
+      class="p-4"
+      style="padding-bottom: calc(28px + env(safe-area-inset-bottom));"
+    >
       <!-- 通知头部 -->
-      <view class="mb-4">
+      <view class="mb-4 flex flex-col gap-3">
         <!-- 标题 -->
-        <text class="font-bold text-base text-fg leading-tight block mb-3" :user-select="true">
+        <text class="font-bold text-lg text-fg leading-snug block" :user-select="true">
           {{ notification.title }}
         </text>
 
         <!-- 元信息 -->
-        <view class="flex flex-wrap items-center gap-3 text-fg-muted text-xs">
+        <view class="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-fg-muted text-xs tabular-nums">
           <!-- 发布者 -->
-          <view v-if="notification.publisher" class="flex items-center">
-            <text class="i-lucide-user w-4 h-4 mr-1"></text>
+          <view v-if="notification.publisher?.nickname" class="flex items-center gap-1">
+            <text class="i-lucide-user w-3.5 h-3.5 shrink-0"></text>
             <text>{{ notification.publisher.nickname }}</text>
           </view>
 
           <!-- 发布时间 -->
-          <view class="flex items-center">
-            <text class="i-lucide-calendar w-4 h-4 mr-1"></text>
+          <view v-if="notification.published_at || notification.created_at" class="flex items-center gap-1">
+            <text class="i-lucide-calendar w-3.5 h-3.5 shrink-0"></text>
             <text>{{ formatDateTime(notification.published_at || notification.created_at) }}</text>
           </view>
 
           <!-- 浏览量 -->
-          <view class="flex items-center">
-            <text class="i-lucide-eye w-4 h-4 mr-1"></text>
+          <view class="flex items-center gap-1">
+            <text class="i-lucide-eye w-3.5 h-3.5 shrink-0"></text>
             <text>{{ notification.view_count || 0 }}</text>
           </view>
 
-          <!-- 状态 -->
-          <view v-if="notification.status !== 3" class="flex items-center">
+          <!-- 非已发布状态 -->
+          <view v-if="notification.status && notification.status !== 3" class="flex items-center">
             <view
-              class="px-2 py-1 rounded-full"
+              class="px-2 py-0.5 rounded-full text-xs"
               :class="getStatusClass(notification.status)"
             >
               {{ getStatusText(notification.status) }}
@@ -54,13 +74,16 @@
         </view>
 
         <!-- 分类标签 -->
-        <view v-if="notification.categories && notification.categories.length > 0" class="flex flex-wrap gap-2 mt-3">
+        <view
+          v-if="notification.categories && notification.categories.length > 0"
+          class="flex flex-wrap gap-2"
+        >
           <view
             v-for="category in notification.categories"
             :key="category.id"
-            class="px-3 py-1 bg-brand-soft text-brand rounded-full text-xs"
+            class="h-6 px-2.5 bg-brand-soft text-brand rounded-full text-xs flex items-center"
           >
-            {{ category.name }}
+            <text class="leading-none">{{ category.name }}</text>
           </view>
         </view>
       </view>
@@ -68,131 +91,184 @@
       <!-- 分割线 -->
       <view class="border-t border-line my-4"></view>
 
-      <!-- 通知内容 -->
-      <view class="mb-6 space-y-3">
-        <view v-for="(block, index) in contentBlocks" :key="index">
-          <view v-if="block.type === 'images'" class="space-y-2">
-            <template v-for="(img, imgIndex) in block.images" :key="imgIndex">
-              <image
-                v-if="img.src"
-                :src="img.src"
-                :alt="img.alt"
-                :lazy-load="true"
-                mode="widthFix"
-                class="w-full rounded-lg bg-surface-muted shadow-sm"
-                @tap="previewImage(img.src)"
-              />
-            </template>
-          </view>
-          <view v-else-if="block.type === 'hr'" class="my-6 h-[1px] w-full" :style="{ background: hrGradientStyle }" />
-          <scroll-view
-            v-else-if="block.type === 'table'"
-            :scroll-x="true"
-            :show-scrollbar="true"
-            class="w-full"
-            style="width: 100%;"
-          >
-            <view class="inline-block min-w-full py-1">
-              <rich-text
-                :nodes="block.html"
-                :user-select="true"
-                class="text-fg leading-relaxed"
-                @itemclick="handleLinkTap"
-              />
-            </view>
-          </scroll-view>
-          <rich-text
-            v-else
-            :nodes="block.html"
-            :user-select="true"
-            class="block text-fg leading-relaxed break-all"
-            @itemclick="handleLinkTap"
-          />
+      <!-- 正文区域 -->
+      <view class="mb-6 flex flex-col gap-3">
+        <!-- 预加载标题后等待正文返回 -->
+        <view v-if="isLoading && !notification.content" class="py-4 flex flex-col gap-3">
+          <view class="h-4 bg-surface-muted rounded w-full animate-pulse"></view>
+          <view class="h-4 bg-surface-muted rounded w-11/12 animate-pulse"></view>
+          <view class="h-4 bg-surface-muted rounded w-4/5 animate-pulse"></view>
+          <view class="h-4 bg-surface-muted rounded w-2/3 animate-pulse"></view>
         </view>
-        <text v-if="!contentBlocks.length && notification.content" class="block whitespace-pre-wrap break-all text-fg leading-relaxed" :user-select="true">{{ notification.content }}</text>
+
+        <!-- 正文加载失败（带内联重试） -->
+        <view
+          v-else-if="loadError && !notification.content"
+          class="bg-page rounded-2xl p-6 text-center"
+        >
+          <text class="i-lucide-alert-circle w-8 h-8 text-danger block mx-auto mb-2"></text>
+          <text class="text-fg-muted text-sm block">{{ loadError }}</text>
+          <view
+            @tap="fetchNotificationDetail"
+            class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
+          >
+            <text class="i-lucide-refresh-cw w-3.5 h-3.5"></text>
+            <text>重新加载正文</text>
+          </view>
+        </view>
+
+        <!-- Markdown 解析块 -->
+        <template v-else>
+          <view v-for="(block, index) in contentBlocks" :key="index">
+            <view v-if="block.type === 'images'" class="flex flex-col gap-2">
+              <template v-for="(img, imgIndex) in block.images" :key="imgIndex">
+                <image
+                  v-if="img.src"
+                  :src="img.src"
+                  :alt="img.alt"
+                  :lazy-load="true"
+                  mode="widthFix"
+                  class="w-full rounded-xl bg-surface-muted shadow-sm"
+                  @tap="previewImage(img.src)"
+                />
+              </template>
+            </view>
+            <view
+              v-else-if="block.type === 'hr'"
+              class="my-6 h-[1px] w-full"
+              :style="{ background: hrGradientStyle }"
+            />
+            <scroll-view
+              v-else-if="block.type === 'table'"
+              :scroll-x="true"
+              :show-scrollbar="true"
+              class="w-full"
+              style="width: 100%;"
+            >
+              <view class="inline-block min-w-full py-1">
+                <rich-text
+                  :nodes="block.html"
+                  :user-select="true"
+                  class="text-fg leading-relaxed"
+                  @itemclick="handleLinkTap"
+                />
+              </view>
+            </scroll-view>
+            <rich-text
+              v-else
+              :nodes="block.html"
+              :user-select="true"
+              class="block text-fg leading-relaxed break-all"
+              @itemclick="handleLinkTap"
+            />
+          </view>
+          <text
+            v-if="!contentBlocks.length && notification.content"
+            class="block whitespace-pre-wrap break-all text-fg leading-relaxed"
+            :user-select="true"
+          >{{ notification.content }}</text>
+        </template>
       </view>
 
-      <!-- 如果有关联日程信息 -->
-      <view v-if="scheduleTimeSlotViews.length > 0" class="mb-4">
-        <view class="bg-brand-soft rounded-lg p-3 border-l-4 border-brand">
-          <view class="flex items-center mb-2">
-            <text class="i-lucide-calendar-check text-brand w-4 h-4 mr-2"></text>
-            <text class="text-brand text-sm font-medium">{{ notification.schedule.title }}</text>
+      <!-- 关联日程信息 -->
+      <view v-if="scheduleTimeSlotViews.length > 0" class="mb-5">
+        <view class="bg-brand-soft rounded-2xl p-3.5 border-l-4 border-brand flex flex-col gap-2.5">
+          <view class="flex items-center gap-2">
+            <text class="i-lucide-calendar-check text-brand w-4 h-4 shrink-0"></text>
+            <text class="text-brand text-sm font-semibold flex-1 min-w-0">
+              {{ notification.schedule.title }}
+            </text>
           </view>
 
-          <!-- 日程描述 -->
-          <view v-if="notification.schedule?.description" class="mb-2">
-            <text class="text-brand text-sm">{{ notification.schedule.description }}</text>
-          </view>
+          <text v-if="notification.schedule?.description" class="text-fg-muted text-xs leading-relaxed">
+            {{ notification.schedule.description }}
+          </text>
 
-          <!-- 多个时间段列表 -->
-          <view class="space-y-1">
+          <!-- 时间段列表 -->
+          <view class="flex flex-col gap-2">
             <view
               v-for="(timeSlot, index) in scheduleTimeSlotViews"
               :key="index"
-              class="rounded p-2 border transition-colors"
-              :class="timeSlot.isActive
-                ? 'bg-success-soft border-success'
-                : 'bg-surface border-line'"
+              class="rounded-xl px-3 py-2.5 border flex flex-col gap-1"
+              :class="timeSlot.cardClass"
             >
-              <view class="flex items-center justify-between">
-                <view class="flex-1">
-                  <!-- 时间段名称和状态 -->
-                  <view v-if="timeSlot.name && timeSlot.name !== notification.schedule?.title"
-                        class="flex items-center mb-1">
-                    <text class="text-sm font-medium"
-                          :class="timeSlot.isActive ? 'text-success' : 'text-brand'">
-                      {{ timeSlot.name }}
-                    </text>
-                    <view v-if="timeSlot.isActive" class="ml-2 px-1 py-0.5 bg-success-soft text-success rounded text-xs">
-                      进行中
-                    </view>
-                  </view>
-
-                  <!-- 时间信息 -->
-                  <view class="flex items-center text-xs"
-                        :class="timeSlot.isActive ? 'text-success' : 'text-brand'">
-                    <text class="w-3 h-3 mr-1"
-                          :class="timeSlot.isActive ? 'i-lucide-play-circle' : 'i-lucide-clock'"></text>
-                    <text v-if="timeSlot.is_all_day">
-                      {{ timeSlot.start_date }}{{ timeSlot.end_date && timeSlot.end_date !== timeSlot.start_date ? ' ~ ' + timeSlot.end_date : '' }} (全天)
-                    </text>
-                    <text v-else>
-                      {{ timeSlot.start_date }} {{ timeSlot.start_time }} - {{ timeSlot.end_date || timeSlot.start_date }} {{ timeSlot.end_time }}
-                    </text>
-                  </view>
+              <view class="flex items-center justify-between gap-2">
+                <text
+                  v-if="timeSlot.name && timeSlot.name !== notification.schedule?.title"
+                  class="text-sm font-medium flex-1 min-w-0"
+                  :class="timeSlot.titleClass"
+                >
+                  {{ timeSlot.name }}
+                </text>
+                <text v-else class="text-xs font-medium" :class="timeSlot.titleClass">
+                  日程时间
+                </text>
+                <view
+                  class="h-5 px-2 rounded-md text-xs font-medium shrink-0 flex items-center"
+                  :class="timeSlot.badgeClass"
+                >
+                  <text class="leading-none">{{ timeSlot.statusLabel }}</text>
                 </view>
+              </view>
+
+              <view class="flex items-center gap-1.5 text-xs tabular-nums" :class="timeSlot.timeClass">
+                <text class="w-3.5 h-3.5 shrink-0" :class="timeSlot.iconClass"></text>
+                <text v-if="timeSlot.is_all_day">
+                  {{ timeSlot.start_date }}{{ timeSlot.end_date && timeSlot.end_date !== timeSlot.start_date ? ' ~ ' + timeSlot.end_date : '' }}（全天）
+                </text>
+                <text v-else>
+                  {{ timeSlot.start_date }} {{ timeSlot.start_time }} - {{ timeSlot.end_date || timeSlot.start_date }} {{ timeSlot.end_time }}
+                </text>
               </view>
             </view>
           </view>
         </view>
       </view>
 
-      <!-- 投稿信息（如果是从投稿转化来的） -->
-      <view v-if="notification.publisher_type == 2" class="mb-4">
-        <view class="bg-success-soft rounded-lg p-4 border-l-4 border-success">
-          <view class="flex items-center mb-2">
-            <text class="i-lucide-heart text-success w-5 h-5 mr-2"></text>
-            <text class="text-success text-sm">感谢投稿</text>
-          </view>
-          <text class="text-success text-sm">来自 {{ notification.contributor_id }} 的投稿</text>
+      <!-- 投稿致谢 -->
+      <view v-if="notification.publisher_type == 2" class="mb-5">
+        <view class="bg-success-soft rounded-2xl px-4 py-3 border-l-4 border-success flex items-center gap-2.5">
+          <text class="i-lucide-heart text-success w-4 h-4 shrink-0"></text>
+          <text class="text-success text-xs font-medium">
+            感谢 {{ notification.contributor?.nickname || '热心同学' }} 的投稿分享
+          </text>
         </view>
       </view>
 
-      <view class="pt-4">
-        <text class="text-fg-muted text-xs">@江理一起来学小程序 · 信息海洋</text>
+      <!-- 底部署名与转发 -->
+      <view class="pt-4 border-t border-line flex items-center justify-between gap-3">
+        <text class="text-fg-subtle text-xs">@江理一起来学小程序 · 信息海洋</text>
+        <button
+          open-type="share"
+          class="share-btn h-8 px-3 rounded-full bg-brand-soft text-brand text-xs font-medium flex items-center gap-1.5 shrink-0 active:opacity-80"
+        >
+          <text class="i-lucide-share-2 w-3.5 h-3.5"></text>
+          <text class="leading-none">分享给同学</text>
+        </button>
       </view>
     </view>
-    <!-- 错误状态 -->
-    <view v-else class="p-8">
-      <view class="flex flex-col items-center justify-center">
-        <text class="i-lucide-alert-circle text-red-400 text-4xl mb-2"></text>
-        <text class="text-fg-muted text-sm">信息不存在或已被删除</text>
-        <view
-          class="mt-4 px-4 py-2 bg-brand text-white rounded-lg active:bg-brand transition-colors"
-          @tap="goBack"
-        >
-          <text class="text-sm">返回</text>
+
+    <!-- 错误状态（无数据时） -->
+    <view v-else class="min-h-screen flex items-center justify-center p-8">
+      <view class="flex flex-col items-center justify-center text-center">
+        <text class="i-lucide-alert-circle text-danger w-11 h-11 mb-2.5"></text>
+        <text class="text-fg font-medium text-sm">
+          {{ loadError || '信息不存在或已被删除' }}
+        </text>
+        <view class="mt-5 flex items-center gap-3">
+          <view
+            v-if="!isNotFound && notificationId"
+            class="px-4 py-2 bg-brand text-white rounded-xl text-xs font-medium active:opacity-90"
+            @tap="fetchNotificationDetail"
+          >
+            重新加载
+          </view>
+          <view
+            class="px-4 py-2 bg-surface-muted text-fg rounded-xl text-xs font-medium active:opacity-80"
+            @tap="goBack"
+          >
+            返回
+          </view>
         </view>
       </view>
     </view>
@@ -201,8 +277,9 @@
 
 <script setup>
 import { useThemePage } from '../../../composables/useThemePage'
+import { useAuthStore } from '../../../stores/auth'
 import { ref, computed, watch, onMounted } from 'vue'
-import Taro from '@tarojs/taro'
+import Taro, { useDidShow } from '@tarojs/taro'
 import { notificationAPI } from '../../../api/notification'
 import SkeletonDetail from '../../../components/SkeletonDetail.vue'
 import { safeNavigateBack, getBatchSignedImageUrls } from '../../../utils/index'
@@ -211,18 +288,18 @@ import { markdownToBlocks, applyImageUrlMapToBlocks } from '../../../utils/markd
 const ARTICLE_IMAGE_TTL = 6 * 60 * 60
 
 const themeStore = useThemePage()
+const authStore = useAuthStore()
+
+const pageBackgroundColor = computed(() => {
+  return themeStore.isDark ? themeStore.tokens.themeSurface : '#ffffff'
+})
 
 const pageStyle = computed(() => {
-  const isDark = themeStore.isDark
-  const bg = isDark ? themeStore.tokens.themeSurface : '#ffffff'
+  const bg = pageBackgroundColor.value
   let style = themeStore.pageStyle || ''
   style = style.replace(/--theme-page:\s*[^;]+;?/g, `--theme-page: ${bg};`)
   style = style.replace(/background-color:\s*[^;]+;?/g, '')
   return `${style} background-color: ${bg};`
-})
-
-const pageBackgroundColor = computed(() => {
-  return themeStore.isDark ? themeStore.tokens.themeSurface : '#ffffff'
 })
 
 const hrGradientStyle = computed(() => {
@@ -230,19 +307,19 @@ const hrGradientStyle = computed(() => {
   return `linear-gradient(to right, transparent, ${color}, transparent)`
 })
 
-// 每个详情页独立持有文章，避免返回后上一次请求覆盖新打开的内容。
 const notificationId = ref('')
 const isLoading = ref(true)
+const loadError = ref('')
+const isNotFound = ref(false)
 const notification = ref(null)
 const signedImageMap = ref({})
 
-// 两级 computed：Markdown 仅解析一次，图片签名返回后只做轻量 URL 替换
 const parsedArticle = computed(() => {
   const imageUris = new Set()
   const blocks = markdownToBlocks(notification.value?.content, {}, {
     isDark: themeStore.isDark,
     deferUnsignedLocalImages: true,
-    imageUris
+    imageUris,
   })
   return { blocks, uris: [...imageUris] }
 })
@@ -251,12 +328,70 @@ const contentBlocks = computed(() => {
   return applyImageUrlMapToBlocks(parsedArticle.value.blocks, signedImageMap.value)
 })
 
+const getTimeSlotStatus = (timeSlot) => {
+  if (!timeSlot || !timeSlot.start_date) return 'upcoming'
+  const now = new Date()
+  const currentDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`
+  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+
+  const startDate = timeSlot.start_date
+  const endDate = timeSlot.end_date || timeSlot.start_date
+
+  if (currentDate < startDate) return 'upcoming'
+  if (currentDate > endDate) return 'ended'
+  if (timeSlot.is_all_day) return 'active'
+
+  const startTime = timeSlot.start_time || '00:00'
+  const endTime = timeSlot.end_time || '23:59'
+
+  if (startDate === endDate) {
+    if (currentTime < startTime) return 'upcoming'
+    if (currentTime > endTime) return 'ended'
+    return 'active'
+  }
+  if (currentDate === startDate) return currentTime >= startTime ? 'active' : 'upcoming'
+  if (currentDate === endDate) return currentTime <= endTime ? 'active' : 'ended'
+  return 'active'
+}
+
 const scheduleTimeSlotViews = computed(() => {
-  const slots = getScheduleTimeSlots()
-  return slots.map((timeSlot) => ({
-    ...timeSlot,
-    isActive: isTimeSlotActive(timeSlot),
-  }))
+  const slots = notification.value?.schedule?.time_slots
+  if (!Array.isArray(slots)) return []
+
+  return slots.map((timeSlot) => {
+    const status = getTimeSlotStatus(timeSlot)
+    if (status === 'active') {
+      return {
+        ...timeSlot,
+        statusLabel: '进行中',
+        cardClass: 'bg-success-soft border-success',
+        titleClass: 'text-success',
+        timeClass: 'text-success',
+        badgeClass: 'bg-surface text-success',
+        iconClass: 'i-lucide-play-circle',
+      }
+    }
+    if (status === 'ended') {
+      return {
+        ...timeSlot,
+        statusLabel: '已结束',
+        cardClass: 'bg-surface border-line opacity-75',
+        titleClass: 'text-fg-muted',
+        timeClass: 'text-fg-subtle',
+        badgeClass: 'bg-surface-muted text-fg-subtle',
+        iconClass: 'i-lucide-check-circle-2',
+      }
+    }
+    return {
+      ...timeSlot,
+      statusLabel: '未开始',
+      cardClass: 'bg-surface border-line',
+      titleClass: 'text-fg',
+      timeClass: 'text-brand',
+      badgeClass: 'bg-brand-soft text-brand',
+      iconClass: 'i-lucide-clock',
+    }
+  })
 })
 
 const previewUrls = computed(() => {
@@ -276,7 +411,7 @@ const previewImage = (current) => {
   if (!urls.length) return
   Taro.previewImage({
     current: current || urls[0],
-    urls
+    urls,
   })
 }
 
@@ -288,7 +423,7 @@ const handleLinkTap = (e) => {
     data: href,
     success: () => {
       Taro.showToast({ title: '链接已复制', icon: 'success' })
-    }
+    },
   })
 }
 
@@ -310,102 +445,78 @@ watch(
   }
 )
 
-// 页面生命周期
 onMounted(() => {
   const instance = Taro.getCurrentInstance()
   const params = instance.router?.params || {}
-  notificationId.value = params.id
-  if (!params.id) {
+  notificationId.value = params.id || ''
+  if (!notificationId.value) {
     isLoading.value = false
+    isNotFound.value = true
+    loadError.value = '信息不存在或已被删除'
     return
   }
 
-  // 尝试从路由参数中获取预加载数据
   if (params.preloadData) {
     try {
       const preload = JSON.parse(decodeURIComponent(params.preloadData))
-      if (String(preload?.id) === String(params.id)) notification.value = preload
+      if (String(preload?.id) === String(notificationId.value)) {
+        notification.value = preload
+      }
     } catch (error) {
       console.error('解析预加载数据失败:', error)
     }
   }
 
-  fetchNotificationDetail()
+  if (authStore.isLoggedIn) {
+    fetchNotificationDetail()
+  } else {
+    isLoading.value = false
+  }
 })
 
-// 获取通知详情
+useDidShow(() => {
+  if (
+    authStore.isLoggedIn &&
+    notificationId.value &&
+    !isLoading.value &&
+    !isNotFound.value &&
+    (!notification.value || !notification.value.content)
+  ) {
+    fetchNotificationDetail()
+  }
+})
+
 const fetchNotificationDetail = async () => {
+  if (!notificationId.value) return
+  isLoading.value = true
+  loadError.value = ''
+  isNotFound.value = false
+
   try {
-    const detail = await notificationAPI.getNotificationDetail(notificationId.value)
-    if (String(detail?.id) === String(notificationId.value)) notification.value = detail
+    const detail = await notificationAPI.getNotificationDetail(notificationId.value, { silent: true })
+    if (String(detail?.id) === String(notificationId.value)) {
+      notification.value = detail
+    }
   } catch (error) {
     console.error('获取信息详情失败:', error)
+    const msg = error?.message || ''
+    if (error?.statusCode === 404 || msg.includes('不存在') || msg.includes('未发布')) {
+      isNotFound.value = true
+      loadError.value = '信息不存在或已被删除'
+    } else {
+      loadError.value = '正文加载失败，请检查网络后重试'
+    }
   } finally {
     isLoading.value = false
   }
 }
 
-// 获取日程时间段列表（支持多种数据结构）
-const getScheduleTimeSlots = () => {
-  if (!notification.value) return []
-
-  // 新格式：notification.schedule.time_slots (数组)
-  if (notification.value.schedule?.time_slots && Array.isArray(notification.value.schedule.time_slots)) {
-    return notification.value.schedule.time_slots
-  }
-  return []
-}
-
-// 判断时间段是否在当前时间内
-const isTimeSlotActive = (timeSlot) => {
-  if (!timeSlot) return false
-
-  const now = new Date()
-  const currentDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}` // 本地日期格式：YYYY-MM-DD
-  const currentTime = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}` // 本地时间格式：HH:MM
-
-  // 检查日期范围
-  const startDate = timeSlot.start_date
-  const endDate = timeSlot.end_date || timeSlot.start_date
-
-  if (currentDate < startDate || currentDate > endDate) {
-    return false
-  }
-
-  // 如果是全天事件
-  if (timeSlot.is_all_day) {
-    return true
-  }
-
-  // 检查时间范围
-  const startTime = timeSlot.start_time || '00:00'
-  const endTime = timeSlot.end_time || '23:59'
-
-  // 如果是同一天，直接比较时间
-  if (startDate === endDate && startDate === currentDate) {
-    return currentTime >= startTime && currentTime <= endTime
-  }
-
-  // 如果是跨天事件
-  if (currentDate === startDate) {
-    // 在开始日期，检查是否在开始时间之后
-    return currentTime >= startTime
-  } else if (currentDate === endDate) {
-    // 在结束日期，检查是否在结束时间之前
-    return currentTime <= endTime
-  } else {
-    // 在中间日期，全天有效
-    return true
-  }
-}
-
-// 工具函数
 const getStatusClass = (status) => {
   switch (status) {
-    case 1: return 'bg-surface-muted text-fg-muted' // 草稿
-    case 2: return 'bg-warning-soft text-warning' // 处理中
-    case 3: return 'bg-success-soft text-success' // 已发布
-    case 4: return 'bg-danger-soft text-danger' // 已删除
+    case 1: return 'bg-surface-muted text-fg-muted'
+    case 2: return 'bg-warning-soft text-warning'
+    case 3: return 'bg-success-soft text-success'
+    case 4: return 'bg-danger-soft text-danger'
     default: return 'bg-surface-muted text-fg-muted'
   }
 }
@@ -422,8 +533,11 @@ const getStatusText = (status) => {
 
 const formatDateTime = (dateString) => {
   if (!dateString) return ''
-
-  const date = new Date(dateString)
+  let date = new Date(dateString)
+  if (Number.isNaN(date.getTime())) {
+    date = new Date(String(dateString).replace(/-/g, '/'))
+  }
+  if (Number.isNaN(date.getTime())) return ''
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')} ${String(date.getHours()).padStart(2, '0')}:${String(date.getMinutes()).padStart(2, '0')}`
 }
 
@@ -431,23 +545,19 @@ const goBack = () => {
   safeNavigateBack('/pages/notifications/index')
 }
 
-Taro.useShareAppMessage((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: notification.value?.title || '信息详情',
-      path: '/pages/notifications/detail/index?id='+notificationId.value,
-    }
-  })
+const goToLogin = () => {
+  Taro.navigateTo({ url: '/pages/login/index' })
+}
 
-Taro.useShareTimeline((res) => {
-    if (res.from === 'button') {
-    }
-    return {
-      title: notification.value?.title || '信息详情',
-      path: '/pages/notifications/detail/index?id='+notificationId.value,
-    }
-  })
+Taro.useShareAppMessage(() => ({
+  title: notification.value?.title || '信息详情 - 江理一起来学',
+  path: `/pages/notifications/detail/index?id=${notificationId.value}`,
+}))
+
+Taro.useShareTimeline(() => ({
+  title: notification.value?.title || '信息详情 - 江理一起来学',
+  query: notificationId.value ? `id=${notificationId.value}` : '',
+}))
 </script>
 
 <style>
@@ -459,5 +569,15 @@ page {
   page {
     background-color: var(--theme-surface, #1e1e20);
   }
+}
+
+.share-btn {
+  margin: 0;
+  border: none;
+  line-height: normal;
+}
+
+.share-btn::after {
+  border: none;
 }
 </style>

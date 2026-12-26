@@ -63,6 +63,21 @@
         <text class="text-fg-muted text-sm">化繁为简 · 分而治之</text>
       </view>
 
+      <!-- 加载失败状态 -->
+      <view
+        v-else-if="loadFailed && stats.total_count === 0"
+        class="flex flex-col items-center justify-center py-8"
+      >
+        <view class="i-lucide-alert-circle text-2xl text-danger mb-2"></view>
+        <text class="text-fg-muted text-sm mb-3">学习清单加载失败</text>
+        <view
+          @tap="loadData"
+          class="px-4 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-medium active:opacity-80"
+        >
+          重新加载
+        </view>
+      </view>
+
       <!-- 空状态 -->
       <view v-else-if="stats.total_count === 0"
         class="flex flex-col items-center justify-center py-8">
@@ -70,7 +85,7 @@
         <text class="text-fg-muted text-sm mb-4">化繁为简 · 分而治之</text>
         <!-- 空状态时显示在提示下方 -->
         <view v-if="authStore.isLoggedIn" @tap="showAddModal = true"
-          class="bg-success text-white px-2 py-1 rounded-lg text-sm flex items-center">
+          class="bg-success text-white px-3 py-1.5 rounded-lg text-sm flex items-center active:opacity-90">
           <text class="i-lucide-plus w-4 h-4 mr-1"></text>
           添加任务
         </view>
@@ -80,6 +95,8 @@
         <scroll-view
           :key="activeTab"
           :scroll-y="true"
+          :enhanced="true"
+          :show-scrollbar="false"
           class="max-h-72 study-task-list"
           :lower-threshold="100"
           @scrolltolower="loadMoreTasks"
@@ -139,7 +156,7 @@
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">任务标题 *</text>
               <input v-model="newTask.title" placeholder="请输入学习任务标题"
-                class="border-solid border-[1px] border-line rounded-lg p-2" />
+                class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border" />
             </view>
 
             <!-- 描述 -->
@@ -219,7 +236,7 @@
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">任务标题 *</text>
               <input v-model="editTask.title" placeholder="请输入学习任务标题"
-                class="border-solid border-[1px] border-line rounded-lg p-2" />
+                class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border" />
             </view>
 
             <!-- 描述 -->
@@ -373,6 +390,7 @@ const priorityOptions = [
 const visible = ref(false);
 const now = ref(Date.now());
 const initializing = ref(false);
+const loadFailed = ref(false);
 const isLoading = computed(() => initializing.value || studyTaskStore.isLoading);
 const pendingTasks = computed(() => studyTaskStore.sortedPendingTasks);
 const completedTasks = computed(() => studyTaskStore.completedTasksList);
@@ -444,8 +462,8 @@ const formatCompletedTime = (dateStr) => {
 
 const getPriorityColorClass = (priority) => {
   if (priority === 1) return 'border-danger';
-  if (priority === 3) return 'border-success/60';
-  return 'border-fg-subtle/60';
+  if (priority === 3) return 'border-success';
+  return 'border-fg-subtle';
 };
 
 const getDeadlineBadge = (dueDate, timestamp) => {
@@ -705,13 +723,16 @@ const loadData = async () => {
   if (!authStore.isLoggedIn || isLoading.value) return;
   const version = studyTaskStore.version;
   initializing.value = true;
+  loadFailed.value = false;
   const [pending, counts] = await Promise.allSettled([
     studyTaskStore.fetchStudyTasks({ page: 1, size: pendingPageSize.value, status: 1 }),
     studyTaskStore.fetchStudyTaskStats(),
   ]);
   if (version !== studyTaskStore.version) return;
   initializing.value = false;
-  studyTaskStore.isFetchData = pending.status === 'fulfilled' && counts.status === 'fulfilled';
+  const succeeded = pending.status === 'fulfilled' && counts.status === 'fulfilled';
+  studyTaskStore.isFetchData = succeeded;
+  loadFailed.value = !succeeded;
   pendingCurrentPage.value = 1;
   hasMorePendingData.value = pending.value?.data?.length === pendingPageSize.value &&
     pendingTasks.value.length < stats.value.pending_count;

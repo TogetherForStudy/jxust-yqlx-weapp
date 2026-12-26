@@ -206,11 +206,11 @@
           <!-- 随机抽测题量选择面板 -->
           <view v-if="scopeType === 'mock' && availableMockCounts.length" class="p-3 rounded-xl bg-page">
             <view class="text-xs text-fg-muted">随机抽取题量（不覆盖全量进度）</view>
-            <view class="flex items-center gap-2 mt-3">
+            <view class="grid grid-cols-3 gap-2 mt-3">
               <view
                 v-for="cnt in availableMockCounts"
                 :key="cnt"
-                class="flex-1 py-2 rounded-lg text-center text-xs whitespace-nowrap transition-colors"
+                class="py-2 rounded-lg text-center text-xs whitespace-nowrap transition-colors"
                 :class="selectedMockCount === cnt ? 'bg-brand text-white font-medium' : 'bg-surface text-fg-muted'"
                 @tap="selectedMockCount = cnt"
               >

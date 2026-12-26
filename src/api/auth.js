@@ -46,8 +46,8 @@ export const authAPI = {
 }
 
 export const userAPI = {
-  getProfile() {
-    return get('/api/v0/user/profile')
+  getProfile(options = {}) {
+    return get('/api/v0/user/profile', {}, options)
   },
 
   updateProfile(data) {

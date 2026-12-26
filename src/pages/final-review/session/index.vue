@@ -349,7 +349,7 @@
                     class="flex-1 text-fg text-[30rpx] leading-relaxed whitespace-pre-wrap break-words"
                     :user-select="true"
                   >
-                    {{ item.sub.title }}
+                    {{ formatSubQuestionTitle(item.sub.title) }}
                   </text>
                 </view>
 
@@ -640,8 +640,10 @@
       :mode="mode"
       :answer-map="sessionAnswerMap"
       :wrong-book-ids="wrongBookIds"
+      :show-finish-action="!sessionFinished"
       @close="showAnswerSheet = false"
       @select="handleSelectFromSheet"
+      @finish="handleFinishFromSheet"
     />
 
     <!-- 历史成绩抽屉 -->
@@ -1583,6 +1585,12 @@ const getOptions = (question) => {
   }));
 };
 
+const formatSubQuestionTitle = (title = "") => {
+  const raw = String(title || "").trim();
+  // 去掉题库自带的重复开头数字编号（如 "1 The DJ..." / "1. ..." / "(1) ..."）
+  return raw.replace(/^(?:\(\d+\)|（\d+）|\d+(?:[.\s、)）]+))\s*/, "") || raw;
+};
+
 const getQuestionTypeText = (type) => {
   switch (Number(type)) {
     case 1:
@@ -1949,6 +1957,50 @@ const handleEssaySelfEval = async (mastered) => {
 const onTextAnswerInput = (event) => {
   answerState.textAnswer = event.detail?.value || "";
   persistCurrentQuestionState();
+  scheduleSaveProgress();
+};
+
+const finishCurrentSession = () => {
+  endSession();
+  sessionFinished.value = true;
+  currentQuestion.value = null;
+  recordExamScoreIfNeeded();
+  if (scopeType.value !== "sessionWrong") {
+    const slot = resolveProgressSlot({
+      useWrongBook: useWrongBook.value,
+      scopeType: scopeType.value,
+      mode: mode.value,
+    });
+    clearProjectProgress(projectId, slot);
+  }
+};
+
+const confirmFinishIfUnanswered = async () => {
+  if (mode.value === "practice" && sessionStats.value.unanswered > 0) {
+    try {
+      const res = await Taro.showModal({
+        title: "还有题目未作答",
+        content: `当前还有 ${sessionStats.value.unanswered} 题未作答，要去答题卡补做还是直接结算本次成绩？`,
+        cancelText: "去补做",
+        confirmText: "直接结算",
+        confirmColor: "#2563eb",
+      });
+      if (!res.confirm) {
+        showAnswerSheet.value = true;
+        return false;
+      }
+    } catch (error) {
+      console.error("confirm finish modal error", error);
+      return false;
+    }
+  }
+  finishCurrentSession();
+  return true;
+};
+
+const handleFinishFromSheet = async () => {
+  showAnswerSheet.value = false;
+  await confirmFinishIfUnanswered();
 };
 
 const goNextQuestion = async () => {
@@ -1965,18 +2017,7 @@ const goNextQuestion = async () => {
 
   const nextIndex = currentIndex.value + 1;
   if (nextIndex >= questionIds.value.length) {
-    endSession();
-    sessionFinished.value = true;
-    currentQuestion.value = null;
-    recordExamScoreIfNeeded();
-    if (scopeType.value !== "sessionWrong") {
-      const slot = resolveProgressSlot({
-        useWrongBook: useWrongBook.value,
-        scopeType: scopeType.value,
-        mode: mode.value,
-      });
-      clearProjectProgress(projectId, slot);
-    }
+    await confirmFinishIfUnanswered();
     return;
   }
   await loadQuestionDetail(nextIndex, true);

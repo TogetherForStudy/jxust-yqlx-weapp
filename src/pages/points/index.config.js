@@ -1,3 +1,5 @@
 export default {
-  navigationBarTitleText: '我的积分'
+  navigationBarTitleText: '我的积分',
+  backgroundColor: '@pageBgColor',
+  backgroundTextStyle: '@backgroundTextStyle'
 }

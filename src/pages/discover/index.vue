@@ -223,7 +223,6 @@ const goToJw = () => {
 };
 
 const goToGpaCalculator = () => {
-  if (!authStore.requireAuth()) return;
   Taro.navigateTo({ url: "/pages/gpa-calculator/index" });
 };
 

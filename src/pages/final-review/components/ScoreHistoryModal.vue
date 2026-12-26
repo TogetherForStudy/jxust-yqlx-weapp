@@ -66,11 +66,11 @@
             >
               <!-- 左侧分数徽标 -->
               <view
-                class="w-14 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
+                class="w-16 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
                 :class="getScoreBadgeClass(record.accuracy)"
               >
                 <text class="text-base font-bold leading-none">{{ record.accuracy }}%</text>
-                <text class="text-[20rpx] mt-1 opacity-85">{{ getScoreGradeText(record.accuracy) }}</text>
+                <text class="text-xs leading-none mt-1 opacity-85">{{ getScoreGradeText(record.accuracy) }}</text>
               </view>
 
               <!-- 中间明细 -->
@@ -160,6 +160,7 @@ const filterTabs = computed(() => {
     { key: 'mock', label: '随机抽测', count: list.filter((i) => i.scopeType === 'mock').length },
     { key: 'group', label: '分组', count: list.filter((i) => i.scopeType === 'group').length },
     { key: 'wrongbook', label: '错题本', count: list.filter((i) => i.scopeType === 'wrongbook').length },
+    { key: 'sessionWrong', label: '错题复盘', count: list.filter((i) => i.scopeType === 'sessionWrong').length },
   ]
   return defs.filter((d) => d.key === 'all' || d.count > 0)
 })
