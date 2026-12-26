@@ -31,7 +31,7 @@
           >
             <text class="w-5.5 h-5.5" :class="item.icon"></text>
           </view>
-          <text class="text-fg text-[26rpx] font-medium leading-tight text-center">
+          <text class="text-fg text-sm font-medium leading-tight text-center">
             {{ item.label }}
           </text>
         </view>

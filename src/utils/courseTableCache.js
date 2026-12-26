@@ -10,6 +10,7 @@ class CourseTableCache {
     this.timestampSuffix = '_timestamp'
     this.classIdSuffix = '_classId'
     this.sourceSuffix = '_personal'
+    this.checkSuffix = '_checked'
   }
 
   /**
@@ -79,7 +80,7 @@ class CourseTableCache {
    * @param {string} classId - 班级ID
    * @param {boolean} hasPersonalSchedule - 是否为个人课表
    */
-  saveCourseTable(semester, courseData, timestamp, classId, hasPersonalSchedule) {
+  saveCourseTable(semester, courseData, timestamp, classId, hasPersonalSchedule, userId) {
     try {
       const dataKey = `${this.storagePrefix}${semester}`
       const timestampKey = `${this.storagePrefix}${semester}${this.timestampSuffix}`
@@ -87,12 +88,26 @@ class CourseTableCache {
 
       const sourceKey = this.storagePrefix + semester + this.sourceSuffix
       Taro.removeStorageSync(timestampKey)
+      Taro.removeStorageSync(dataKey + this.checkSuffix)
       Taro.setStorageSync(dataKey, courseData)
       Taro.setStorageSync(classIdKey, classId)
       Taro.setStorageSync(sourceKey, hasPersonalSchedule)
       Taro.setStorageSync(timestampKey, timestamp.toString())
+      this.markChecked(semester, userId, timestamp)
     } catch (error) {
       console.error('保存课表缓存失败:', error)
+    }
+  }
+
+  // 版本号来自服务器，校验时间来自本机，两者独立。无变化时只写这个小记录。
+  markChecked(semester, userId, timestamp) {
+    if (userId == null) return
+    try {
+      Taro.setStorageSync(this.storagePrefix + semester + this.checkSuffix, {
+        userId, timestamp, checkedAt: Date.now()
+      })
+    } catch (error) {
+      console.warn('保存课表校验时间失败', error)
     }
   }
 
@@ -110,6 +125,7 @@ class CourseTableCache {
       Taro.removeStorageSync(timestampKey)
       Taro.removeStorageSync(classIdKey)
       Taro.removeStorageSync(this.storagePrefix + semester + this.sourceSuffix)
+      Taro.removeStorageSync(dataKey + this.checkSuffix)
 
     } catch (error) {
       console.error('清除课表缓存失败:', error)
@@ -137,13 +153,23 @@ class CourseTableCache {
    * @param {string} currentClassId - 当前用户的班级ID
    * @returns {object|null}
    */
-  readCourseTable(semester, currentClassId) {
+  readCourseTable(semester, currentClassId, userId) {
     if (!currentClassId || this.getCachedClassId(semester) !== currentClassId) return null
     const timestamp = this.getCachedTimestamp(semester)
     if (!timestamp) return null
+    let checkedAt = 0
+    try {
+      const check = Taro.getStorageSync(this.storagePrefix + semester + this.checkSuffix)
+      if (check) {
+        if (check.userId !== userId || check.timestamp !== timestamp) return null
+        checkedAt = check.checkedAt
+      }
+    } catch {
+      return null
+    }
     const data = this.getCachedData(semester)
     if (!data) return null
-    return { data, timestamp, personal: this.getCachedSource(semester) }
+    return { data, timestamp, personal: this.getCachedSource(semester), checkedAt }
   }
 }
 

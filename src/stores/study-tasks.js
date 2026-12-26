@@ -1,5 +1,6 @@
 import { defineStore } from 'pinia'
 import { studyTaskAPI } from '../api'
+import { invalidateHomeCache } from '../utils/homeCache'
 
 export const useStudyTaskStore = defineStore('studyTask', {
   state: () => ({
@@ -7,7 +8,9 @@ export const useStudyTaskStore = defineStore('studyTask', {
     pendingTasks: [],
     // 已完成任务列表
     completedTasks: [],
-    isFetchData: false,
+    homeLoadedAt: 0,
+    homeRevision: 0,
+    pendingPage: 1,
     // 切换登录账号时使旧请求失效。
     version: 0,
     // 统计数据
@@ -82,6 +85,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
     // 获取学习任务列表
     async fetchStudyTasks(params = {}) {
       const version = this.version
+      const revision = this.homeRevision
       // 如果不是追加模式，才设置loading状态，避免加载更多时闪烁
       if (!params.append) {
         this.isLoading = true
@@ -90,13 +94,14 @@ export const useStudyTaskStore = defineStore('studyTask', {
 
       try {
         const data = await studyTaskAPI.getList(params)
-        if (version !== this.version) return
+        if (version !== this.version || revision !== this.homeRevision) return
 
         if (params.append && data?.data) {
           this.pendingTasks = [...this.pendingTasks, ...data.data]
         } else {
           this.pendingTasks = data?.data || []
         }
+        this.pendingPage = params.page || 1
         return data
       } catch (error) {
         if (version !== this.version) return
@@ -137,6 +142,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
       try {
         const data = await studyTaskAPI.create(taskData)
         if (version !== this.version) return
+        invalidateHomeCache(this, 'tasks')
 
         // 将新创建的任务添加到列表中
         if (data) {
@@ -162,6 +168,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
       try {
         const data = await studyTaskAPI.update(id, taskData)
         if (version !== this.version) return
+        invalidateHomeCache(this, 'tasks')
 
         // 查找任务在未完成任务列表中的位置
         const pendingIndex = this.pendingTasks.findIndex(item => item.id === id)
@@ -224,6 +231,7 @@ export const useStudyTaskStore = defineStore('studyTask', {
       try {
         await studyTaskAPI.delete(id)
         if (version !== this.version) return
+        invalidateHomeCache(this, 'tasks')
 
         // 从未完成任务列表中移除
         const pendingIndex = this.pendingTasks.findIndex(item => item.id === id)
@@ -283,9 +291,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
     // 获取已完成任务列表
     async fetchCompletedStudyTasks(params = {}) {
       const version = this.version
+      const revision = this.homeRevision
       try {
         const data = await studyTaskAPI.getList(params)
-        if (version !== this.version) return
+        if (version !== this.version || revision !== this.homeRevision) return
         if (params.append && data?.data) {
           this.completedTasks = [...this.completedTasks, ...data.data]
         } else {
@@ -302,8 +311,10 @@ export const useStudyTaskStore = defineStore('studyTask', {
     // 清空学习任务列表
     clearStudyTasks() {
       const version = this.version + 1
+      const revision = this.homeRevision + 1
       this.$reset()
       this.version = version
+      this.homeRevision = revision
     },
 
     // 计算剩余天数

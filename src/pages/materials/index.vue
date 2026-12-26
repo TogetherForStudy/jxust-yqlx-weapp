@@ -142,7 +142,7 @@
             <view class="flex items-center justify-between">
               <view class="flex items-center gap-1.5">
                 <text class="i-lucide-clock w-4 h-4 text-fg-subtle"></text>
-                <text class="text-fg font-semibold text-sm">搜索记录</text>
+                <text class="text-fg font-semibold text-base">搜索记录</text>
               </view>
               <view
                 class="px-2 py-0.5 rounded text-xs text-fg-subtle active:bg-surface-muted"
@@ -168,7 +168,7 @@
           <view v-if="hotWords.length" class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-3">
             <view class="flex items-center gap-1.5">
               <text class="i-lucide-flame w-4 h-4 text-danger"></text>
-              <text class="text-fg font-semibold text-sm">大家都在搜</text>
+              <text class="text-fg font-semibold text-base">大家都在搜</text>
             </view>
             <view class="flex flex-wrap gap-2">
               <view
@@ -187,7 +187,7 @@
             <view class="px-4 pt-3.5 pb-2.5 flex items-center justify-between gap-2 border-b border-line">
               <view class="flex items-center gap-1.5">
                 <text class="i-lucide-trending-up w-4 h-4 text-brand"></text>
-                <text class="text-fg font-semibold text-sm">热门资料榜</text>
+                <text class="text-fg font-semibold text-base">热门资料榜</text>
               </view>
               <view class="flex items-center bg-surface-muted rounded-lg p-0.5">
                 <view
@@ -253,12 +253,12 @@
                     {{ index + 1 }}
                   </view>
                   <view class="flex-1 min-w-0 flex flex-col gap-1">
-                    <text class="text-fg font-medium text-sm leading-snug break-all">
+                    <text class="text-fg font-medium text-base leading-snug break-all">
                       {{ item.file_name }}
                     </text>
                     <view class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-fg-subtle tabular-nums">
                       <view
-                        :class="['h-4 px-1.5 rounded text-xs flex items-center', item.visual.badgeClass]"
+                        :class="['py-0.5 px-1.5 rounded text-xs flex items-center', item.visual.badgeClass]"
                       >
                         <text class="leading-none">{{ item.visual.label }}</text>
                       </view>
@@ -366,7 +366,7 @@
                   <view class="w-9 h-9 rounded-xl bg-warning-soft text-warning flex items-center justify-center shrink-0">
                     <text class="i-lucide-folder w-4 h-4"></text>
                   </view>
-                  <text class="text-fg font-medium text-sm line-clamp-2 break-all flex-1 min-w-0">
+                  <text class="text-fg font-medium text-base leading-snug line-clamp-2 break-all flex-1 min-w-0">
                     {{ category.name }}
                   </text>
                 </view>
@@ -399,7 +399,7 @@
                   </view>
 
                   <view class="flex-1 min-w-0 flex flex-col gap-1.5">
-                    <text class="text-fg font-medium text-sm leading-snug break-all">
+                    <text class="text-fg font-medium text-base leading-snug break-all">
                       {{ material.file_name }}
                     </text>
 
@@ -415,7 +415,7 @@
 
                     <view class="flex items-center flex-wrap gap-x-2.5 gap-y-1 text-xs text-fg-subtle tabular-nums">
                       <view
-                        :class="['h-4 px-1.5 rounded text-xs flex items-center', material.visual.badgeClass]"
+                        :class="['py-0.5 px-1.5 rounded text-xs flex items-center', material.visual.badgeClass]"
                       >
                         <text class="leading-none">{{ material.visual.label }}</text>
                       </view>

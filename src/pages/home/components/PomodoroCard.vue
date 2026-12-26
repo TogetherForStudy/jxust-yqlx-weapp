@@ -635,7 +635,7 @@ onBeforeUnmount(() => {
 .pomodoro-digits {
   font-family: 'PomodoroDigits', ui-rounded, 'SF Pro Rounded', -apple-system, sans-serif;
   font-weight: 600;
-  font-size: 84rpx;
+  font-size: 42PX;
   line-height: 1;
   letter-spacing: 0.02em;
   font-variant-numeric: tabular-nums;

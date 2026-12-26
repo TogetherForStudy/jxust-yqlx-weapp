@@ -108,7 +108,7 @@
                 <view class="flex items-center justify-between gap-2">
                   <view class="flex items-center gap-2 min-w-0">
                     <view class="w-1 h-4 rounded-full bg-brand shrink-0"></view>
-                    <text class="text-sm font-semibold text-fg leading-snug" :user-select="true">
+                    <text class="text-base font-semibold text-fg leading-snug" :user-select="true">
                       {{ section.title || `说明 ${index + 1}` }}
                     </text>
                   </view>
@@ -154,7 +154,7 @@
                     class="rounded-xl bg-page px-3.5 py-3 flex flex-col gap-1.5"
                   >
                     <view class="flex items-center justify-between gap-2">
-                      <text class="min-w-0 flex-1 text-sm font-semibold text-fg leading-snug" :user-select="true">
+                      <text class="min-w-0 flex-1 text-base font-semibold text-fg leading-snug" :user-select="true">
                         {{ school.name || `学校 ${schoolIndex + 1}` }}
                       </text>
                       <view

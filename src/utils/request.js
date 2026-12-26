@@ -291,7 +291,9 @@ const interceptors = {
     const skipAuthRefresh = config.skipAuthRefresh || shouldBypassAuthRefresh(config.url)
 
     if (!skipAuthRefresh) {
+      const version = authStore.sessionVersion
       await authStore.ensureValidAccessToken(AUTH_REFRESH_BUFFER_MS)
+      if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
     }
 
     const token = authToken || authStore.token
@@ -412,9 +414,16 @@ export const request = async (options) => {
     handleAuthFailure
   }
 
+  const authStore = useAuthStore()
+  const version = authStore.sessionVersion
+  const accessToken = authStore.token
   try {
-    return await executeRequest(requestOptions)
+    const result = await executeRequest(requestOptions)
+    if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
+    return result
   } catch (error) {
+    // 旧会话的迟到响应不能刷新、重试或注销新账号。
+    if (version !== authStore.sessionVersion) throw error
     if (isBizCodeSilenced(error, silentBizCodes)) {
       console.warn('Request error (expected):', {
         message: error?.message,
@@ -434,11 +443,12 @@ export const request = async (options) => {
     let finalError = error
     if (shouldRetryAfterAuthFailure(error, requestOptions)) {
       try {
-        await useAuthStore().refreshAccessToken({
-          silent: true,
-          force: true
-        })
+        // 多个请求同时收到 401，较晚返回的直接使用已刷新的令牌重试。
+        if (authStore.token === accessToken) {
+          await authStore.refreshAccessToken({ silent: true, force: true })
+        }
 
+        if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
         return await request({
           ...options,
           retryOnAuthFailure: false
@@ -449,9 +459,10 @@ export const request = async (options) => {
       }
     }
 
+    if (version !== authStore.sessionVersion) throw finalError
     if (finalError?.isAuthError) {
       if (handleAuthFailure) {
-        useAuthStore().expireToken()
+        authStore.expireToken()
       }
     } else if (!silent && !isBizCodeSilenced(finalError, silentBizCodes)) {
       await showRequestErrorModal(finalError)

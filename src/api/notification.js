@@ -2,7 +2,7 @@ import { get } from '../utils/request'
 
 export const notificationAPI = {
   getNotifications(params, options = {}) {
-    return get('/api/v0/notifications', params, options)
+    return get('/api/v0/notifications/', params, options)
   },
 
   getNotificationDetail(id, options = {}) {
@@ -10,7 +10,7 @@ export const notificationAPI = {
   },
 
   getCategories(options = {}) {
-    return get('/api/v0/categories', undefined, options)
+    return get('/api/v0/categories/', undefined, options)
   },
 
 }

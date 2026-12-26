@@ -267,7 +267,7 @@
 <script setup>
 import { useThemePage } from '../../composables/useThemePage'
 import { useAuthStore } from '../../stores/auth'
-import { ref, computed, nextTick, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, nextTick, onMounted, onBeforeUnmount, watch } from 'vue'
 import Taro, { useDidShow, useDidHide } from '@tarojs/taro'
 import { useNotificationStore } from '../../stores/notifications'
 import { notificationAPI } from '../../api/notification'
@@ -342,6 +342,13 @@ const resetPagedList = (list) => {
   list.isLoading.value = false
   list.error.value = ''
 }
+
+watch(() => authStore.userId, () => {
+  clearSearchTimer()
+  resetPagedList(defaultList)
+  resetPagedList(searchList)
+  lastRefreshAt = 0
+}, { flush: 'sync' })
 
 onMounted(async () => {
   if (authStore.isLoggedIn) {

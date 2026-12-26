@@ -28,7 +28,7 @@
       <view class="bg-surface rounded-2xl shadow-sm overflow-hidden">
         <view v-if="title" class="px-4 pt-3.5 pb-2.5 flex items-center gap-1.5">
           <text :class="[icon, 'w-4 h-4 text-brand shrink-0']"></text>
-          <text class="text-sm font-semibold text-fg truncate">{{ title }}</text>
+          <text class="text-base font-semibold text-fg truncate">{{ title }}</text>
         </view>
 
         <view :class="title ? 'px-3 pb-3' : 'p-3'">

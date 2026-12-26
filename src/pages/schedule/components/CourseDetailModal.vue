@@ -1,7 +1,10 @@
 <template>
   <AppModal title="课程详情" @close="$emit('close')">
     <template #actions>
-      <view class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line text-xs text-fg-muted" @tap="copyInfo">
+      <view
+        class="flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-surface-muted active:bg-line text-xs text-fg-muted"
+        @tap="copyInfo"
+      >
         <text class="i-lucide-copy w-3.5 h-3.5"></text>
         <text>复制</text>
       </view>
@@ -25,20 +28,19 @@
               :id="'course-tab-' + index"
               :key="index"
               @tap="selectCourse(index)"
-              class="inline-flex items-center gap-1 px-3.5 py-1.5 rounded-full text-xs transition-all cursor-pointer border shrink-0"
+              class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full text-xs transition-all border shrink-0"
               :class="[
                 currentCourseIndex === index
                   ? 'bg-brand text-white border-brand font-medium shadow-xs'
                   : item.isCurrentWeek
-                    ? 'bg-surface text-fg border-line hover:border-brand/40 active:bg-surface-muted'
+                    ? 'bg-surface text-fg border-line active:bg-surface-muted'
                     : 'bg-page text-fg-subtle border-dashed border-line active:bg-surface-muted'
               ]"
             >
-              <text class="truncate max-w-[140px]">{{ item.label }}</text>
+              <text class="truncate max-w-36">{{ item.label }}</text>
               <text
                 v-if="!item.isCurrentWeek"
-                class="text-[10px] scale-90 origin-center opacity-80"
-                :class="currentCourseIndex === index ? 'text-white/80' : 'text-fg-subtle'"
+                class="text-xs opacity-75"
               >
                 (非本周)
               </text>
@@ -50,12 +52,14 @@
       <!-- 详情内容区（支持左右滑动手势切换） -->
       <scroll-view
         :scroll-y="true"
+        :enhanced="true"
+        :show-scrollbar="false"
         class="shrink"
         style="max-height: 60vh;"
         @touchstart="handleTouchStart"
         @touchend="handleTouchEnd"
       >
-        <view class="px-5 py-4 space-y-4">
+        <view class="px-5 py-4 flex flex-col gap-4">
           <!-- 课程主标题与状态徽标 -->
           <view class="flex items-start justify-between gap-3">
             <view class="min-w-0 flex-1">
@@ -65,7 +69,7 @@
             </view>
 
             <view
-              class="px-2.5 py-1 rounded-full text-xs font-medium shrink-0 mt-0.5"
+              class="px-2.5 py-1 rounded-full text-xs font-medium shrink-0"
               :class="scheduleStore.isCourseInCurrentWeek(currentCourse.week)
                 ? 'bg-success-soft text-success'
                 : 'bg-surface-muted text-fg-muted'"
@@ -75,34 +79,36 @@
           </view>
 
           <!-- 详细属性列表 -->
-          <view class="space-y-3.5">
+          <view class="flex flex-col gap-3">
             <!-- 教室 -->
             <view
-              class="flex items-center justify-between active:opacity-75 cursor-pointer py-1"
+              class="flex items-center justify-between py-1"
+              :class="currentCourse.classroom ? 'active:opacity-75' : ''"
               @tap="copyClassroom"
             >
               <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-map-pin text-brand text-base shrink-0"></text>
+                <text class="i-lucide-map-pin text-brand w-4 h-4 shrink-0"></text>
                 <text>教室</text>
               </view>
-              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
+              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right min-w-0">
                 <text class="truncate">{{ currentCourse.classroom || '未安排教室' }}</text>
-                <text v-if="currentCourse.classroom" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
+                <text v-if="currentCourse.classroom" class="i-lucide-copy w-3.5 h-3.5 text-fg-subtle shrink-0"></text>
               </view>
             </view>
 
             <!-- 教师 -->
             <view
-              class="flex items-center justify-between py-1 active:opacity-75 cursor-pointer"
+              class="flex items-center justify-between py-1"
+              :class="currentCourse.teacher ? 'active:opacity-75' : ''"
               @tap="copyTeacher"
             >
               <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-user text-brand text-base shrink-0"></text>
+                <text class="i-lucide-user text-brand w-4 h-4 shrink-0"></text>
                 <text>教师</text>
               </view>
-              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right truncate">
+              <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right min-w-0">
                 <text class="truncate">{{ displayTeacherName }}</text>
-                <text v-if="currentCourse.teacher" class="i-lucide-copy text-xs text-fg-subtle shrink-0"></text>
+                <text v-if="currentCourse.teacher" class="i-lucide-copy w-3.5 h-3.5 text-fg-subtle shrink-0"></text>
               </view>
             </view>
 
@@ -112,7 +118,7 @@
               class="flex items-center justify-between py-1"
             >
               <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0 mr-2">
-                <text class="i-lucide-users text-brand text-base shrink-0"></text>
+                <text class="i-lucide-users text-brand w-4 h-4 shrink-0"></text>
                 <text>班级</text>
               </view>
               <scroll-view
@@ -130,10 +136,10 @@
             <!-- 上课周次 -->
             <view class="flex items-center justify-between py-1">
               <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-calendar text-brand text-base shrink-0"></text>
+                <text class="i-lucide-calendar text-brand w-4 h-4 shrink-0"></text>
                 <text>周次</text>
               </view>
-              <view class="text-sm text-fg font-medium max-w-[65%] text-right truncate">
+              <view class="text-sm text-fg font-medium max-w-[65%] text-right truncate tabular-nums">
                 {{ currentCourse.week || '未知周次' }}
               </view>
             </view>
@@ -141,11 +147,11 @@
             <!-- 时间 -->
             <view class="flex items-center justify-between py-1">
               <view class="flex items-center gap-2 text-sm text-fg-muted shrink-0">
-                <text class="i-lucide-clock text-brand text-base shrink-0"></text>
+                <text class="i-lucide-clock text-brand w-4 h-4 shrink-0"></text>
                 <text>时间</text>
               </view>
-              <view class="text-sm text-fg font-medium text-right">
-                {{ course.dayName }} 第{{ course.period }}节 ({{ course.time }})
+              <view class="text-sm text-fg font-medium text-right tabular-nums">
+                {{ course.dayName }} {{ periodLabel }} ({{ course.time }})
               </view>
             </view>
           </view>
@@ -153,9 +159,9 @@
           <!-- 滑动/分页提示（多课程时显示） -->
           <view
             v-if="course.hasMultipleCourses"
-            class="flex items-center justify-center gap-1 pt-2 pb-1 text-xs text-fg-subtle"
+            class="flex items-center justify-center gap-1 pt-1 text-xs text-fg-subtle"
           >
-            <text class="i-lucide-arrow-left-right text-xs"></text>
+            <text class="i-lucide-arrow-left-right w-3.5 h-3.5"></text>
             <text>左右滑动快速切换课程</text>
           </view>
         </view>
@@ -164,19 +170,19 @@
     <template #footer>
       <view
         @tap="handleAddNew"
-        class="flex-1 bg-surface-muted text-fg text-center py-3 rounded-lg active:bg-line transition-colors"
+        class="flex-1 bg-surface-muted text-fg text-sm font-medium text-center py-2.5 rounded-xl active:bg-line"
       >
         新增
       </view>
       <view
         @tap="handleEdit"
-        class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
+        class="flex-1 bg-brand-soft text-brand text-sm font-medium text-center py-2.5 rounded-xl active:opacity-75"
       >
         编辑
       </view>
       <view
         @tap="handleDelete"
-        class="flex-1 bg-danger-soft text-danger text-center py-3 rounded-lg active:bg-danger-soft transition-colors"
+        class="flex-1 bg-danger-soft text-danger text-sm font-medium text-center py-2.5 rounded-xl active:opacity-75"
       >
         删除
       </view>
@@ -202,6 +208,16 @@ const emit = defineEmits(['close', 'edit', 'delete', 'add-new'])
 
 const scheduleStore = useScheduleStore()
 
+const PERIOD_LABELS = {
+  1: '第1–2节',
+  2: '第3–4节',
+  3: '第5–6节',
+  4: '第7–8节',
+  5: '第9–10节'
+}
+
+const periodLabel = computed(() => PERIOD_LABELS[props.course.period] || `第${props.course.period}大节`)
+
 // 当前选中的课程索引（用于多课程切换）
 const currentCourseIndex = ref(0)
 
@@ -225,7 +241,7 @@ const displayTeacherName = computed(() => {
   return cleanTeacher(raw) || raw || '未知教师'
 })
 
-// 多课程胶囊标签（胶囊只显示教师名）
+// 多课程胶囊标签（胶囊优先显示教师名）
 const courseTabs = computed(() => {
   if (!props.course.hasMultipleCourses || !props.course.allCourses) {
     return []
@@ -246,14 +262,12 @@ const courseTabs = computed(() => {
   })
 })
 
-// 切换至上一门课程
 const goToPreviousCourse = () => {
   if (currentCourseIndex.value > 0) {
     currentCourseIndex.value--
   }
 }
 
-// 切换至下一门课程
 const goToNextCourse = () => {
   const max = props.course.allCourses?.length || 1
   if (currentCourseIndex.value < max - 1) {
@@ -261,12 +275,10 @@ const goToNextCourse = () => {
   }
 }
 
-// 选择指定课程
 const selectCourse = (index) => {
   currentCourseIndex.value = index
 }
 
-// 触控滑动手势支持
 const touchStartX = ref(0)
 const touchStartY = ref(0)
 
@@ -292,12 +304,11 @@ const handleTouchEnd = (e) => {
   }
 }
 
-// 复制完整课程信息
 const copyInfo = () => {
   const info = `课程：${currentCourse.value.course}
-时间：${props.course.dayName} 第${props.course.period}节 (${props.course.time})
+时间：${props.course.dayName} ${periodLabel.value} (${props.course.time})
 教室：${currentCourse.value.classroom || '未安排'}
-教师：${currentCourse.value.teacher || '未知'}
+教师：${displayTeacherName.value}
 ${currentCourse.value.class ? `班级：${currentCourse.value.class}\n` : ''}周次：${currentCourse.value.week || '未知'}`
 
   Taro.setClipboardData({
@@ -311,7 +322,6 @@ ${currentCourse.value.class ? `班级：${currentCourse.value.class}\n` : ''}周
   })
 }
 
-// 单独复制教室
 const copyClassroom = () => {
   if (!currentCourse.value.classroom) return
   Taro.setClipboardData({
@@ -325,11 +335,10 @@ const copyClassroom = () => {
   })
 }
 
-// 单独复制教师
 const copyTeacher = () => {
   if (!currentCourse.value.teacher) return
   Taro.setClipboardData({
-    data: currentCourse.value.teacher,
+    data: displayTeacherName.value,
     success: () => {
       Taro.showToast({
         title: '已复制教师',
@@ -339,7 +348,6 @@ const copyTeacher = () => {
   })
 }
 
-// 处理编辑课程
 const handleEdit = () => {
   emit('edit', {
     course: currentCourse.value,
@@ -352,7 +360,6 @@ const handleEdit = () => {
   })
 }
 
-// 处理添加新课程
 const handleAddNew = () => {
   emit('add-new', {
     timeInfo: {
@@ -364,12 +371,11 @@ const handleAddNew = () => {
   })
 }
 
-// 处理删除课程
 const handleDelete = () => {
   showNativeModal({
     title: '确认删除',
     destructive: true,
-    content: `确定要删除课程"${currentCourse.value.course}"吗？`,
+    content: `确定要删除课程“${currentCourse.value.course}”吗？`,
     success: (res) => {
       if (res.confirm) {
         emit('delete', {

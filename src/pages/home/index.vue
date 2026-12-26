@@ -26,23 +26,6 @@
       </view>
     </view>
 
-    <!-- 未登录轻量引导条 -->
-    <view
-      v-else
-      class="bg-surface border-b border-line px-4 py-2.5 flex items-center justify-between gap-3"
-    >
-      <view class="flex items-center gap-2 min-w-0 flex-1">
-        <text class="i-lucide-sparkles w-4 h-4 text-brand shrink-0"></text>
-        <text class="text-xs text-fg-muted truncate">登录同步课表、信息海洋与学习清单</text>
-      </view>
-      <view
-        @tap="goToLogin"
-        class="h-7 px-3 rounded-full bg-brand text-white text-xs font-medium flex items-center shrink-0 active:opacity-85"
-      >
-        <text class="leading-none">立即登录</text>
-      </view>
-    </view>
-
     <!-- 卡片区域 -->
     <view class="flex flex-col space-y-4 py-4">
       <component
@@ -378,10 +361,6 @@ const toggleCardVisibility = (cardName) => {
     return
   }
   draftHiddenCards.value.push(cardName)
-}
-
-const goToLogin = () => {
-  Taro.navigateTo({ url: '/pages/login/index' })
 }
 
 // 显示设置弹窗

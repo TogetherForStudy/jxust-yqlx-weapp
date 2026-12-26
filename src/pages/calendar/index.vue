@@ -20,7 +20,7 @@
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5 min-w-0">
             <text class="i-lucide-calendar-clock w-4 h-4 text-brand shrink-0"></text>
-            <text class="text-sm font-semibold text-fg truncate">
+            <text class="text-base font-semibold text-fg truncate">
               {{ semesterSummary.id }} 学期
             </text>
           </view>

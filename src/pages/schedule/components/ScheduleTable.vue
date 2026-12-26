@@ -2,10 +2,10 @@
   <view class="schedule-grid flex flex-col h-full bg-surface">
     <!-- 课程表头部 - 星期 -->
     <view
-      class="flex items-center py-1 border-b border-line grid-line"
+      class="flex items-center py-1.5 border-b border-line grid-line"
       @tap="goToCurrentWeek"
     >
-      <view class="w-8 shrink-0"></view>
+      <view class="w-10 shrink-0" style="min-width: 40px;"></view>
       <view
         v-for="(day, index) in displayDays"
         :key="index"
@@ -18,7 +18,7 @@
           {{ day.name }}
         </view>
         <view
-          class="text-xs leading-tight mt-0.5"
+          class="text-xs leading-tight mt-0.5 tabular-nums"
           :class="day.isToday ? 'text-brand font-bold' : 'text-fg-muted'"
         >
           {{ day.displayDate }}
@@ -29,15 +29,15 @@
     <!-- 课程表内容 - 可滑动区域 -->
     <view class="flex-1 flex min-h-0">
       <!-- 时间列 - 固定不滑动 -->
-      <view class="w-8 flex flex-col border-r border-line grid-line shrink-0">
+      <view class="w-10 flex flex-col border-r border-line grid-line shrink-0" style="min-width: 40px;">
         <view
           v-for="timeSlot in timeSlots"
           :key="timeSlot.period"
-          class="flex-1 flex flex-col items-center justify-center border-b border-line grid-line min-h-0"
+          class="flex-1 flex flex-col items-center justify-center border-b border-line grid-line min-h-0 px-0.5"
         >
-          <view class="text-xs text-fg-muted leading-tight">{{ timeSlot.time.split('-')[0] }}</view>
+          <view class="text-xs text-fg-muted leading-tight tabular-nums">{{ timeSlot.startTime }}</view>
           <view class="w-px h-2.5 my-1 bg-line" aria-hidden="true"></view>
-          <view class="text-xs text-fg-muted leading-tight">{{ timeSlot.time.split('-')[1] }}</view>
+          <view class="text-xs text-fg-muted leading-tight tabular-nums">{{ timeSlot.endTime }}</view>
         </view>
       </view>
 
@@ -68,32 +68,35 @@
                 <!-- 课程卡片：预计算缓存与 O(1) 字典查表 -->
                 <view
                   v-if="getCell(timeSlot.period, dayIndex)"
-                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md p-2 shadow-sm overflow-hidden active:scale-95"
+                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md shadow-sm overflow-hidden active:scale-95 transition-transform"
                   :class="[
+                    showWeekend ? 'p-1' : 'p-1.5',
                     getCell(timeSlot.period, dayIndex).colorConfig.backgroundColor,
                     getCell(timeSlot.period, dayIndex).colorConfig.textColor
                   ]"
                 >
-                  <view class="text-xs font-bold leading-tight mb-1 line-clamp-2">
+                  <view class="text-xs font-bold leading-tight mb-1 line-clamp-2" :class="{ 'break-all': showWeekend }">
                     {{ getCell(timeSlot.period, dayIndex).course }}
                   </view>
-                  <view class="text-xs line-clamp-2">
+                  <view
+                    v-if="getCell(timeSlot.period, dayIndex).classroom"
+                    class="text-xs leading-snug line-clamp-2"
+                    :class="{ 'break-all': showWeekend }"
+                  >
                     {{ '@' + getCell(timeSlot.period, dayIndex).classroom }}
                   </view>
-                  <view class="text-xs line-clamp-1">
-                    {{ getCell(timeSlot.period, dayIndex).teacher }}
+                  <view
+                    v-if="getCell(timeSlot.period, dayIndex).displayTeacher"
+                    class="text-xs leading-snug line-clamp-1 opacity-90"
+                  >
+                    {{ getCell(timeSlot.period, dayIndex).displayTeacher }}
                   </view>
                   <!-- 多课程指示器 -->
                   <view
                     v-show="getCell(timeSlot.period, dayIndex).hasMultipleCourses"
-                    class="absolute bottom-1 right-1 bg-surface/95 text-xs px-1 rounded-full font-bold"
+                    class="absolute bottom-1 right-1 bg-surface shadow-xs text-xs px-1.5 py-0.5 rounded-full font-bold leading-none tabular-nums"
                     :class="getCell(timeSlot.period, dayIndex).colorConfig.textColor"
-                    :style="{
-                      minWidth: '20px',
-                      textAlign: 'center',
-                      lineHeight: '1.2',
-                      zIndex: 20
-                    }"
+                    style="z-index: 20;"
                   >
                     +{{ getCell(timeSlot.period, dayIndex).totalCourses - 1 }}
                   </view>
@@ -104,6 +107,8 @@
         </view>
       </view>
     </view>
+
+    <!-- 回到本周悬浮按钮 -->
     <view
       v-if="!scheduleStore.isSemesterMismatch && scheduleStore.isInSemesterWeek && scheduleStore.currentWeek !== scheduleStore.currentWeekNumber"
       class="fixed bottom-4 right-4 z-40 flex items-center gap-1.5 rounded-full bg-elevated text-brand px-4 py-2.5 text-sm font-medium border border-line shadow-lg active:scale-95 transition-transform"
@@ -118,6 +123,7 @@
 
 <script setup>
 import { computed, ref } from 'vue'
+import Taro from '@tarojs/taro'
 import { useScheduleStore } from '../../../stores/schedule'
 import { WEEK_DAYS, TIME_SLOTS, COURSE_COLORS } from '../../../utils/constants'
 
@@ -136,25 +142,48 @@ const emit = defineEmits(['course-click', 'empty-cell-click', 'swipe-gesture'])
 
 const scheduleStore = useScheduleStore()
 
-// 课程时间段
-const timeSlots = computed(() => {
-  return Object.keys(TIME_SLOTS).map((period) => ({
-    period: parseInt(period),
-    time: TIME_SLOTS[period]
-  }))
-})
-
-// 今天日期字符串
-const todayDateString = computed(() => {
+const getTodayDateString = () => {
   const today = new Date()
   return `${today.getFullYear()}/${today.getMonth() + 1}/${today.getDate()}`
+}
+
+// 响应式今日日期：页面切回前台时刷新，避免跨零点高亮停留在昨天
+const todayDateString = ref(getTodayDateString())
+
+Taro.useDidShow(() => {
+  const latest = getTodayDateString()
+  if (todayDateString.value !== latest) {
+    todayDateString.value = latest
+  }
+})
+
+// 过滤工号/编号前缀的教师姓名
+const cleanTeacher = (t) => {
+  if (!t) return ''
+  return String(t).trim().replace(/^[A-Za-z0-9]+[,\s，、]\s*/, '').trim() || String(t).trim()
+}
+
+// 课程时间段
+const timeSlots = computed(() => {
+  return Object.keys(TIME_SLOTS).map((period) => {
+    const [startTime = '', endTime = ''] = TIME_SLOTS[period].split('-')
+    return {
+      period: parseInt(period, 10),
+      time: TIME_SLOTS[period],
+      startTime,
+      endTime
+    }
+  })
 })
 
 // 按周缓存星期日期信息
 const displayDaysByWeek = computed(() => {
   const map = {}
   const days = props.showWeekend ? WEEK_DAYS : WEEK_DAYS.slice(0, 5)
-  const startDate = scheduleStore.semesterStartDate ? new Date(scheduleStore.semesterStartDate) : new Date()
+  const rawStart = scheduleStore.semesterStartDate
+  const startDate = rawStart instanceof Date
+    ? new Date(rawStart.getFullYear(), rawStart.getMonth(), rawStart.getDate())
+    : new Date()
   const todayStr = todayDateString.value
   const count = Math.max(1, Number(scheduleStore.maxWeeks) || 20)
 
@@ -193,7 +222,7 @@ const goToCurrentWeek = () => {
   scheduleStore.setCurrentWeek(currentWeekNumber)
 }
 
-// 按周与位置预计算并缓存课程单元格映射（消灭模板内每帧数千次重复计算）
+// 按周与位置预计算并缓存课程单元格映射
 const cellMapByWeek = computed(() => {
   const map = {}
   const count = Math.max(1, Number(scheduleStore.maxWeeks) || 20)
@@ -204,7 +233,6 @@ const cellMapByWeek = computed(() => {
     map[w] = {}
   }
 
-  // 遍历 7天 x 5大节 = 35个时间格子
   for (let dayIndex = 0; dayIndex < 7; dayIndex++) {
     for (let period = 1; period <= 5; period++) {
       const courseIndex = dayIndex * 5 + period
@@ -253,6 +281,7 @@ const cellMapByWeek = computed(() => {
 
           map[w][`${dayIndex}-${period}`] = {
             ...targetCourse,
+            displayTeacher: cleanTeacher(targetCourse.teacher),
             hasMultipleCourses: allCoursesForModal.length > 1,
             allCourses: allCoursesForModal,
             totalCourses: allCoursesForModal.length,
@@ -269,18 +298,15 @@ const cellMapByWeek = computed(() => {
   return map
 })
 
-// 当前周的单元格字典
 const currentCells = computed(() => {
   const w = scheduleStore.currentWeek
   return cellMapByWeek.value[w] || {}
 })
 
-// 获取指定节次、星期位置的课程（O(1) 字典快速查找）
 const getCell = (period, dayIndex) => {
   return currentCells.value[`${dayIndex}-${period}`] || null
 }
 
-// 处理课程点击
 const handleCourseClick = (period, dayIndex) => {
   const cell = getCell(period, dayIndex)
   const days = displayDays.value
@@ -301,7 +327,6 @@ const handleCourseClick = (period, dayIndex) => {
   }
 }
 
-// 手势相关的状态
 const touchState = ref({
   startX: 0,
   startY: 0,
@@ -309,7 +334,6 @@ const touchState = ref({
   isMoving: false
 })
 
-// 处理触摸开始
 const handleTouchStart = (e) => {
   const touch = e.touches?.[0]
   if (!touch) return
@@ -321,7 +345,6 @@ const handleTouchStart = (e) => {
   }
 }
 
-// 处理触摸移动
 const handleTouchMove = (e) => {
   if (!e.touches?.[0]) return
 
@@ -329,7 +352,6 @@ const handleTouchMove = (e) => {
   const deltaX = Math.abs(touch.clientX - touchState.value.startX)
   const deltaY = Math.abs(touch.clientY - touchState.value.startY)
 
-  // 如果水平移动距离大于垂直移动距离，且移动距离超过阈值，则认为是水平滑动
   if (deltaX > 10 && deltaX > deltaY) {
     touchState.value.isMoving = true
     if (e.cancelable && typeof e.preventDefault === 'function') {
@@ -338,7 +360,6 @@ const handleTouchMove = (e) => {
   }
 }
 
-// 处理触摸结束
 const handleTouchEnd = (e) => {
   if (!touchState.value.isMoving) {
     touchState.value = { startX: 0, startY: 0, startTime: 0, isMoving: false }
@@ -351,33 +372,25 @@ const handleTouchEnd = (e) => {
   const deltaY = touch.clientY - touchState.value.startY
   const deltaTime = Date.now() - touchState.value.startTime
 
-  // 判断是否为有效的滑动手势
   const isValidSwipe =
-    Math.abs(deltaX) > 50 && // 水平移动距离超过50px
-    Math.abs(deltaX) > Math.abs(deltaY) && // 水平移动大于垂直移动
-    deltaTime < 500 // 滑动时间小于500ms
+    Math.abs(deltaX) > 50 &&
+    Math.abs(deltaX) > Math.abs(deltaY) &&
+    deltaTime < 500
 
   if (isValidSwipe) {
     const currentWeek = scheduleStore.currentWeek
 
     if (deltaX > 0) {
-      // 右滑 - 切换到上一周
       if (currentWeek > 1) {
         scheduleStore.setCurrentWeek(currentWeek - 1)
-        // 发射手势事件，告诉父组件触发了右滑（上一周）
         emit('swipe-gesture', 'previous')
       }
-    } else {
-      // 左滑 - 切换到下一周
-      if (currentWeek < scheduleStore.maxWeeks) {
-        scheduleStore.setCurrentWeek(currentWeek + 1)
-        // 发射手势事件，告诉父组件触发了左滑（下一周）
-        emit('swipe-gesture', 'next')
-      }
+    } else if (currentWeek < scheduleStore.maxWeeks) {
+      scheduleStore.setCurrentWeek(currentWeek + 1)
+      emit('swipe-gesture', 'next')
     }
   }
 
-  // 重置触摸状态
   touchState.value = { startX: 0, startY: 0, startTime: 0, isMoving: false }
 }
 </script>

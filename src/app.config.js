@@ -24,7 +24,6 @@ export default {
     { root: 'pages/notifications', pages: ['index', 'detail/index'] },
     { root: 'pages/final-review', pages: ['index', 'detail/index', 'session/index'] },
     { root: 'pages/materials', pages: ['index', 'detail/index'] },
-    { root: 'pages/organization', pages: ['index', 'detail/index'] },
     { root: 'pages/gpa-calculator', pages: ['index'] },
     { root: 'pages/major-transfer', pages: ['index'] },
     { root: 'pages/empty-classroom', pages: ['index'] },

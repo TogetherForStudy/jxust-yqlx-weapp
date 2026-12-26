@@ -1,8 +1,8 @@
 import { get, post, put, del } from '../utils/request'
 
 export const studyTaskAPI = {
-  getList(params) {
-    return get('/api/v0/study-tasks', params)
+  getList(params, options) {
+    return get('/api/v0/study-tasks/', params, options)
   },
 
   getDetail(id) {
@@ -21,7 +21,7 @@ export const studyTaskAPI = {
     return del(`/api/v0/study-tasks/${id}`)
   },
 
-  getStats() {
-    return get('/api/v0/study-tasks/stats')
+  getStats(options) {
+    return get('/api/v0/study-tasks/stats', undefined, options)
   }
 }

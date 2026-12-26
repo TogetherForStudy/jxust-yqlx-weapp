@@ -131,7 +131,7 @@
                 :key="item.id"
                 class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-2"
               >
-                <text class="text-sm font-semibold text-fg leading-snug" :user-select="true">
+                <text class="text-base font-semibold text-fg leading-snug" :user-select="true">
                   {{ item.name }}
                 </text>
                 <view
@@ -177,7 +177,7 @@
               >
                 <!-- 标题 + 右上角紧凑分类胶囊（消灭原大片留白） -->
                 <view class="flex items-start justify-between gap-2.5">
-                  <text class="text-sm font-semibold text-fg leading-snug flex-1 min-w-0" :user-select="true">
+                  <text class="text-base font-semibold text-fg leading-snug flex-1 min-w-0" :user-select="true">
                     {{ item.name }}
                   </text>
                   <view class="px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-medium shrink-0">

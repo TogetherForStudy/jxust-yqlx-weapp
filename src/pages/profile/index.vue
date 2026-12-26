@@ -11,7 +11,7 @@
       <!-- 用户信息头部 -->
       <view
         class="px-4 pt-4"
-        :class="[authStore.isLoggedIn ? 'pb-5' : 'pb-2 active:opacity-75']"
+        :class="authStore.isLoggedIn ? 'pb-5' : 'pb-1'"
         @tap="!authStore.isLoggedIn && goToLogin()"
       >
         <view class="flex items-center gap-3">
@@ -33,15 +33,13 @@
 
           <view v-if="!authStore.isLoggedIn" class="min-w-0 flex-1">
             <text class="text-fg text-xl font-semibold block truncate">未登录</text>
-            <text class="text-fg-subtle text-sm block mt-0.5">点击登录查看更多</text>
+            <text class="text-fg-subtle text-sm block mt-0.5">登录后查看更多</text>
           </view>
           <view v-else class="min-w-0 flex-1">
             <text class="text-fg text-xl font-semibold block truncate">
               {{ userInfo?.nickname || '江理一起来学' }}
             </text>
           </view>
-
-          <text v-if="!authStore.isLoggedIn" class="i-lucide-chevron-right w-4 h-4 text-fg-subtle shrink-0"></text>
         </view>
       </view>
 

@@ -15,8 +15,8 @@
       <view class="w-14 h-14 rounded-2xl bg-surface-muted flex items-center justify-center mx-auto mb-3">
         <text class="i-lucide-bot text-fg-subtle text-3xl"></text>
       </view>
-      <text class="text-lg font-semibold text-fg block mb-1">需要登录</text>
-      <text class="text-sm text-fg-muted block mb-6">登录后即可管理你的 MCP 接入凭证</text>
+      <text class="text-base font-medium text-fg block mb-1">登录后管理 MCP 凭证</text>
+      <text class="text-xs text-fg-subtle block mb-5">登录即可管理你的 MCP 接入凭证</text>
       <view
         @tap="goToLogin"
         class="inline-flex items-center justify-center px-6 h-10 bg-brand text-white rounded-xl text-sm font-medium active:opacity-85"
@@ -102,7 +102,7 @@
         <!-- 服务地址 -->
         <view class="flex flex-col gap-2">
           <view class="flex items-center justify-between gap-2">
-            <text class="text-sm font-semibold text-fg">服务地址</text>
+            <text class="text-base font-semibold text-fg">服务地址</text>
             <text class="text-xs text-fg-subtle">点击复制</text>
           </view>
           <view
@@ -122,7 +122,7 @@
         <!-- Token 凭证 -->
         <view class="flex flex-col gap-2.5">
           <view class="flex items-center justify-between gap-2">
-            <text class="text-sm font-semibold text-fg">访问令牌 (Token)</text>
+            <text class="text-base font-semibold text-fg">访问令牌 (Token)</text>
             <view v-if="freshToken" class="flex items-center gap-1.5">
               <text class="w-1.5 h-1.5 rounded-full bg-warning"></text>
               <text class="text-xs text-warning font-medium">请立即保存</text>
@@ -226,7 +226,7 @@
       <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5">
-            <text class="text-sm font-semibold text-fg">客户端配置</text>
+            <text class="text-base font-semibold text-fg">客户端配置</text>
             <text class="text-xs px-1.5 py-0.5 rounded bg-surface-muted text-fg-subtle font-mono">JSON</text>
           </view>
           <view

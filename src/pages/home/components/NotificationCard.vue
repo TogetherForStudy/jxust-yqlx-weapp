@@ -15,7 +15,7 @@
     <!-- 通知公告内容 -->
     <view class="bg-surface rounded-xl shadow-sm">
       <!-- 加载状态 -->
-      <view v-if="notificationStore.isLoading" class="flex items-center justify-center py-8">
+      <view v-if="loading || notificationStore.isLoading" class="flex items-center justify-center py-8">
         <text class="text-fg-muted text-sm">加载中...</text>
       </view>
 
@@ -64,11 +64,11 @@
                   <text class="i-lucide-pin w-3 h-3"></text>
                   <text class="leading-none">置顶</text>
                 </view>
-                <text class="text-fg font-medium text-sm leading-snug line-clamp-1 flex-1 min-w-0">
+                <text class="text-fg font-medium text-base leading-snug line-clamp-1 flex-1 min-w-0">
                   {{ notification.title }}
                 </text>
                 <!-- 日程图标 -->
-                <text v-if="hasScheduleData(notification)" class="i-lucide-calendar text-brand shrink-0 w-3.5 h-3.5"></text>
+                <text v-if="hasScheduleData(notification)" class="i-lucide-calendar text-brand shrink-0 w-4 h-4"></text>
               </view>
               <!-- 发布时间 -->
               <text v-if="!notification.is_pinned" class="text-fg-subtle text-xs shrink-0 tabular-nums">
@@ -85,7 +85,9 @@
 </template>
 
 <script setup>
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed } from 'vue'
+import { useHomeSection } from '../../../composables/useHomeSection'
+import { HOME_NOTIFICATION_LIMIT } from '../../../api/home'
 import Taro from '@tarojs/taro'
 import { useNotificationStore } from '../../../stores/notifications'
 import { useAuthStore } from '../../../stores/auth'
@@ -93,67 +95,12 @@ import { formatDateTime } from '../../../utils/time'
 
 const notificationStore = useNotificationStore()
 const authStore = useAuthStore()
-const loadFailed = ref(false)
-
-let cardVisible = false
-let pendingRequest = null
-let backgroundedAt = 0
-
-// 计算属性
-const notifications = computed(() => {
-  return notificationStore.notifications.slice(0, 6)
-})
-
-// 加载通知
-const loadNotifications = async ({ background = false } = {}) => {
-  if (!authStore.isLoggedIn || pendingRequest) return
-  loadFailed.value = false
-  const task = notificationStore.fetchNotifications({
-    page: 1,
-    size: 6,
-    status: 3
-  }, { silent: true })
-  pendingRequest = task
-  try {
-    await task
-  } catch (error) {
-    console.error('加载信息失败:', error)
-    if (!background) loadFailed.value = true
-  } finally {
-    if (pendingRequest === task) pendingRequest = null
-  }
-}
-
-const activateCard = async () => {
-  cardVisible = true
-  if (!authStore.isLoggedIn) return
-  const loadedAt = notificationStore.notificationsLoadedAt
-  const refresh = backgroundedAt > loadedAt
-  backgroundedAt = 0
-  if (!loadedAt) {
-    await loadNotifications()
-  } else if (refresh) {
-    await loadNotifications({ background: true })
-  }
-}
-
-const deactivateCard = () => {
-  cardVisible = false
-}
-
-const handleAppHide = () => {
-  backgroundedAt = Date.now()
-}
-
-const handleAppShow = () => {
-  if (cardVisible && backgroundedAt) activateCard()
-}
-
-onMounted(() => {
-  Taro.onAppHide(handleAppHide)
-  Taro.onAppShow(handleAppShow)
-  activateCard()
-})
+const notifications = computed(() => notificationStore.notifications.slice(0, HOME_NOTIFICATION_LIMIT))
+const { loading, failed: loadFailed, reload: loadNotifications } = useHomeSection(
+  'notifications', notificationStore,
+  items => { notificationStore.notifications = items },
+  notificationStore.resetState
+)
 
 // 页面跳转
 const goToNotifications = () => {
@@ -223,27 +170,8 @@ const formatDate = (dateString) => {
 
 // 判断通知是否有日程数据
 const hasScheduleData = (notification) => {
-  return notification.schedule?.time_slots && Array.isArray(notification.schedule.time_slots) && notification.schedule.time_slots.length > 0
+  return notification.has_schedule ?? (notification.schedule?.time_slots?.length > 0)
 }
-
-Taro.useDidShow(activateCard)
-
-Taro.useDidHide(deactivateCard)
-
-watch(() => authStore.isLoggedIn ? authStore.userId : undefined, (userId) => {
-  pendingRequest = null
-  notificationStore.resetState()
-  if (cardVisible && userId != null) {
-    activateCard()
-  }
-}, { flush: 'sync' })
-
-onBeforeUnmount(() => {
-  Taro.offAppHide(handleAppHide)
-  Taro.offAppShow(handleAppShow)
-  deactivateCard()
-})
-
 </script>
 
 <style>

@@ -18,7 +18,7 @@
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5 min-w-0">
             <text class="i-lucide-award w-4 h-4 text-brand shrink-0"></text>
-            <text class="text-sm font-semibold text-fg">毕业证条件</text>
+            <text class="text-base font-semibold text-fg">毕业证条件</text>
           </view>
           <view class="h-6 px-2.5 rounded-full bg-brand-soft text-brand text-xs font-medium shrink-0 flex items-center">
             <text class="leading-none">无学分积欠</text>
@@ -38,13 +38,13 @@
 
         <view class="bg-brand-soft rounded-xl px-3.5 py-2.5 flex flex-col gap-1">
           <view class="flex items-center gap-1.5">
-            <text class="i-lucide-info w-3.5 h-3.5 text-brand shrink-0"></text>
-            <text class="text-xs font-medium text-brand">不同年级素质 / 实践学分对照</text>
+            <text class="i-lucide-info w-4 h-4 text-brand shrink-0"></text>
+            <text class="text-sm font-medium text-brand">不同年级素质 / 实践学分对照</text>
           </view>
-          <text class="text-xs text-fg-muted leading-relaxed">
+          <text class="text-sm text-fg-muted leading-relaxed">
             • 2025 级及以后：须修满第二课堂 6 学分（六大必修模块各 1 分，每学期至少 1 分，详见下方指南）。
           </text>
-          <text class="text-xs text-fg-muted leading-relaxed">
+          <text class="text-sm text-fg-muted leading-relaxed">
             • 2024 级及以前：按原培养方案修满综合素质 3 分 + 创新创业实践 2 分（超出要求的双创学分可认定为综素学分）。
           </text>
           <text class="text-xs text-fg-subtle leading-relaxed">
@@ -54,10 +54,10 @@
 
         <view class="bg-warning-soft rounded-xl px-3.5 py-2.5 flex flex-col gap-1">
           <view class="flex items-center gap-1.5">
-            <text class="i-lucide-alert-triangle w-3.5 h-3.5 text-warning shrink-0"></text>
-            <text class="text-xs font-medium text-warning">有学分积欠 → 仅发结业证</text>
+            <text class="i-lucide-alert-triangle w-4 h-4 text-warning shrink-0"></text>
+            <text class="text-sm font-medium text-warning">有学分积欠 → 仅发结业证</text>
           </view>
-          <text class="text-xs text-fg-muted leading-relaxed">
+          <text class="text-sm text-fg-muted leading-relaxed">
             结业后一年内，通过返校重修部分课程满足要求后，可申请换发毕业证、学位证。
           </text>
         </view>
@@ -68,21 +68,21 @@
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5 min-w-0">
             <text class="i-lucide-graduation-cap w-4 h-4 text-success shrink-0"></text>
-            <text class="text-sm font-semibold text-fg">学士学位证条件</text>
+            <text class="text-base font-semibold text-fg">学士学位证条件</text>
           </view>
           <view class="h-6 px-2.5 rounded-full bg-success-soft text-success text-xs font-medium shrink-0 flex items-center">
             <text class="leading-none">平均绩点分 ≥ 70</text>
           </view>
         </view>
 
-        <text class="text-xs text-fg-muted leading-relaxed">
+        <text class="text-sm text-fg-muted leading-relaxed">
           须先满足无学分积欠（取得毕业资格），且课程平均绩点分达到 70 分及以上（适用 2021 级及之后培养方案全日制本科生）。
         </text>
 
         <view class="bg-danger-soft rounded-xl px-3.5 py-2.5 flex flex-col gap-2">
           <view class="flex items-center gap-1.5">
-            <text class="i-lucide-ban w-3.5 h-3.5 text-danger shrink-0"></text>
-            <text class="text-xs font-medium text-danger">以下 4 项不计入学位绩点计算范围</text>
+            <text class="i-lucide-ban w-4 h-4 text-danger shrink-0"></text>
+            <text class="text-sm font-medium text-danger">以下 4 项不计入学位绩点计算范围</text>
           </view>
           <view class="flex flex-wrap gap-1.5">
             <view
@@ -97,10 +97,10 @@
 
         <view class="bg-warning-soft rounded-xl px-3.5 py-2.5 flex flex-col gap-1">
           <view class="flex items-center gap-1.5">
-            <text class="i-lucide-alert-triangle w-3.5 h-3.5 text-warning shrink-0"></text>
-            <text class="text-xs font-medium text-warning">未满 70 分 → 仅发毕业证</text>
+            <text class="i-lucide-alert-triangle w-4 h-4 text-warning shrink-0"></text>
+            <text class="text-sm font-medium text-warning">未满 70 分 → 仅发毕业证</text>
           </view>
-          <text class="text-xs text-fg-muted leading-relaxed">
+          <text class="text-sm text-fg-muted leading-relaxed">
             毕业后一年内返校重修部分课程达标后可申请学位证；或符合下方“低于 70 分替代条件”直接申请。
           </text>
         </view>
@@ -146,7 +146,7 @@
               <text class="i-lucide-compass w-4 h-4"></text>
             </view>
             <view class="min-w-0 flex-1 flex flex-col gap-0.5">
-              <text class="text-sm font-semibold text-fg">第二课堂 6 学分指南（2025 级起）</text>
+              <text class="text-base font-semibold text-fg">第二课堂 6 学分指南（2025 级起）</text>
               <text class="text-xs text-fg-subtle">六大必修模块 · 入口及打卡避坑</text>
             </view>
           </view>
@@ -161,18 +161,18 @@
         <view v-if="showSecondClass" class="mt-3 pt-3 border-t border-line flex flex-col gap-3">
           <!-- 核心指标 -->
           <view class="flex flex-col gap-1">
-            <text class="text-xs font-semibold text-fg">毕业硬指标与用途</text>
-            <text class="text-xs text-fg-muted leading-relaxed">
+            <text class="text-sm font-semibold text-fg">毕业硬指标与用途</text>
+            <text class="text-sm text-fg-muted leading-relaxed">
               自 2025 级本科生开始，须修满 6 学分（1 学分 = 100 绩点）方可毕业，每学期至少 1 学分（100 绩点），进度差距较大时学院定期预警。
             </text>
-            <text class="text-xs text-fg-muted leading-relaxed">
+            <text class="text-sm text-fg-muted leading-relaxed">
               成绩单采用 1–5 星金属等级评价（1 星达标），由学校统一存入毕业生档案，是综测、评奖评优、推优入党、研究生推免的重要依据。
             </text>
           </view>
 
           <!-- 六维能力地图 -->
           <view class="flex flex-col gap-2">
-            <text class="text-xs font-semibold text-fg">六大必修模块（每个模块 1 学分）</text>
+            <text class="text-sm font-semibold text-fg">六大必修模块（每个模块 1 学分）</text>
             <view class="grid grid-cols-2 gap-2">
               <view
                 v-for="mod in secondClassModules"
@@ -190,11 +190,11 @@
 
           <!-- 两个隐藏通道 -->
           <view class="bg-success-soft rounded-xl px-3.5 py-2.5 flex flex-col gap-1.5">
-            <text class="text-xs font-semibold text-success">学分认定特殊通道</text>
-            <text class="text-xs text-fg-muted leading-relaxed">
+            <text class="text-sm font-semibold text-success">学分认定特殊通道</text>
+            <text class="text-sm text-fg-muted leading-relaxed">
               • 卓越学分直通车：在高水准竞赛中获国奖，或为校园文化作出显著贡献，可予满学分认定。
             </text>
-            <text class="text-xs text-fg-muted leading-relaxed">
+            <text class="text-sm text-fg-muted leading-relaxed">
               • 学分互认：第二课堂高水平实践成果，经规范认定后可换算为第一课堂课程学分与成绩。
             </text>
           </view>
@@ -202,7 +202,7 @@
           <!-- 系统入口与打卡避坑 -->
           <view class="bg-surface-muted rounded-xl px-3.5 py-2.5 flex flex-col gap-1.5">
             <view class="flex items-center justify-between gap-2">
-              <text class="text-xs font-semibold text-fg">系统入口与使用提醒</text>
+              <text class="text-sm font-semibold text-fg">系统入口与使用提醒</text>
               <view
                 @tap="copySecondClassUrl"
                 class="h-6 px-2 rounded-md bg-surface text-brand text-xs font-medium flex items-center gap-1 active:opacity-75 shrink-0"
@@ -214,7 +214,7 @@
             <text
               v-for="(tip, idx) in secondClassTips"
               :key="idx"
-              class="text-xs text-fg-muted leading-relaxed"
+              class="text-sm text-fg-muted leading-relaxed"
             >
               {{ tip }}
             </text>
@@ -233,7 +233,7 @@
               <text class="i-lucide-shield-check w-4 h-4"></text>
             </view>
             <view class="min-w-0 flex-1 flex flex-col gap-0.5">
-              <text class="text-sm font-semibold text-fg">绩点低于 70 分仍可申请学位条件</text>
+              <text class="text-base font-semibold text-fg">绩点低于 70 分仍可申请学位条件</text>
               <text class="text-xs text-fg-subtle">考研 / 外语成绩 / 学科竞赛三选一</text>
             </view>
           </view>
@@ -251,11 +251,11 @@
             :key="rule.title"
             class="flex flex-col gap-1"
           >
-            <text class="text-xs font-semibold text-fg">{{ rule.title }}</text>
+            <text class="text-sm font-semibold text-fg">{{ rule.title }}</text>
             <text
               v-for="(line, idx) in rule.lines"
               :key="idx"
-              class="text-xs text-fg-muted leading-relaxed"
+              class="text-sm text-fg-muted leading-relaxed"
             >
               {{ line }}
             </text>
@@ -278,7 +278,7 @@
               <text class="i-lucide-layers w-4 h-4"></text>
             </view>
             <view class="min-w-0 flex-1 flex flex-col gap-0.5">
-              <text class="text-sm font-semibold text-fg">辅修学士学位关键规定</text>
+              <text class="text-base font-semibold text-fg">辅修学士学位关键规定</text>
               <text class="text-xs text-fg-subtle">第八条、第九条 · 不可单授及结业注意</text>
             </view>
           </view>
@@ -296,8 +296,8 @@
             :key="rule.title"
             class="flex flex-col gap-1"
           >
-            <text class="text-xs font-semibold text-fg">{{ rule.title }}</text>
-            <text class="text-xs text-fg-muted leading-relaxed">{{ rule.desc }}</text>
+            <text class="text-sm font-semibold text-fg">{{ rule.title }}</text>
+            <text class="text-sm text-fg-muted leading-relaxed">{{ rule.desc }}</text>
           </view>
         </view>
       </view>

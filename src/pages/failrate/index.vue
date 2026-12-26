@@ -261,7 +261,7 @@
               class="bg-surface rounded-xl px-4 py-3 shadow-sm active:bg-surface-muted transition-colors"
             >
               <view class="flex justify-between items-start gap-3">
-                <text class="text-fg font-medium text-sm leading-snug break-all min-w-0 flex-1">
+                <text class="text-fg font-medium text-base leading-snug break-all min-w-0 flex-1">
                   {{ item.course_name || '未知课程' }}
                 </text>
                 <!-- 挂科率胶囊 -->

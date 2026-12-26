@@ -62,7 +62,7 @@
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-center justify-between gap-2">
                 <view class="min-w-0">
-                  <text class="text-sm font-semibold text-fg block">通知文件</text>
+                  <text class="text-base font-semibold text-fg block">通知文件</text>
                   <text class="text-xs text-fg-subtle mt-0.5 block">点击通知展开附件与下载链接</text>
                 </view>
                 <view class="flex items-center bg-surface-muted rounded-lg p-0.5 shrink-0">
@@ -121,7 +121,7 @@
                         <text class="i-lucide-file-text mt-0.5 h-4 w-4 shrink-0 text-brand"></text>
                         <view class="flex-1 min-w-0">
                           <view class="flex items-start justify-between gap-2">
-                            <text class="flex-1 text-sm font-medium leading-snug text-fg">
+                            <text class="flex-1 text-base font-medium leading-snug text-fg">
                               {{ notice.name || '未命名通知' }}
                             </text>
                             <view
@@ -190,7 +190,7 @@
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex flex-col gap-2.5">
                 <view>
-                  <text class="text-sm font-semibold text-fg block">情况说明</text>
+                  <text class="text-base font-semibold text-fg block">情况说明</text>
                   <text class="text-xs text-fg-subtle mt-0.5 block">常规机会、特殊情形和禁止转专业情况</text>
                 </view>
                 <view class="grid grid-cols-3 gap-1 bg-surface-muted p-1 rounded-xl">
@@ -233,7 +233,7 @@
                     class="rounded-xl bg-page p-3.5 flex flex-col gap-2.5"
                   >
                     <view class="flex items-center justify-between gap-2">
-                      <text class="text-sm font-semibold text-fg" :user-select="true">
+                      <text class="text-base font-semibold text-fg" :user-select="true">
                         {{ chance.name || `机会 ${index + 1}` }}
                       </text>
                       <view class="px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-medium">
@@ -244,31 +244,31 @@
                     <view class="grid grid-cols-2 gap-2">
                       <view class="bg-surface rounded-lg px-2.5 py-2">
                         <text class="text-xs text-fg-subtle block">咨询时间</text>
-                        <text class="text-xs font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
+                        <text class="text-sm font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
                           {{ chance.consultTime || '未说明' }}
                         </text>
                       </view>
                       <view class="bg-surface rounded-lg px-2.5 py-2">
                         <text class="text-xs text-fg-subtle block">申请时间</text>
-                        <text class="text-xs font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
+                        <text class="text-sm font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
                           {{ chance.applyTime || '未说明' }}
                         </text>
                       </view>
                       <view class="bg-surface rounded-lg px-2.5 py-2">
                         <text class="text-xs text-fg-subtle block">考核时间</text>
-                        <text class="text-xs font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
+                        <text class="text-sm font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
                           {{ chance.assessmentTime || '未说明' }}
                         </text>
                       </view>
                       <view class="bg-surface rounded-lg px-2.5 py-2">
                         <text class="text-xs text-fg-subtle block">转入时间</text>
-                        <text class="text-xs font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
+                        <text class="text-sm font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
                           {{ chance.transferTime || '未说明' }}
                         </text>
                       </view>
                       <view v-if="chance.approvalTime" class="col-span-2 bg-surface rounded-lg px-2.5 py-2">
                         <text class="text-xs text-fg-subtle block">审批时间</text>
-                        <text class="text-xs font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
+                        <text class="text-sm font-medium text-fg mt-0.5 block leading-snug" :user-select="true">
                           {{ chance.approvalTime }}
                         </text>
                       </view>
@@ -276,7 +276,7 @@
 
                     <text
                       v-if="chance.principle"
-                      class="text-xs leading-relaxed text-fg-muted block"
+                      class="text-sm leading-relaxed text-fg-muted block"
                       :user-select="true"
                     >
                       {{ chance.principle }}
@@ -294,10 +294,10 @@
                     :key="`${item.title}-${index}`"
                     class="rounded-xl bg-page p-3.5 flex flex-col gap-1.5"
                   >
-                    <text class="text-sm font-semibold text-fg" :user-select="true">
+                    <text class="text-base font-semibold text-fg" :user-select="true">
                       {{ item.title || `特殊情况 ${index + 1}` }}
                     </text>
-                    <text class="text-xs leading-relaxed text-fg-muted block" :user-select="true">
+                    <text class="text-sm leading-relaxed text-fg-muted block" :user-select="true">
                       {{ item.content || '暂无说明' }}
                     </text>
                   </view>
@@ -326,7 +326,7 @@
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-center justify-between gap-2">
                 <view class="min-w-0">
-                  <text class="text-sm font-semibold text-fg block">学院与可转专业</text>
+                  <text class="text-base font-semibold text-fg block">学院与可转专业</text>
                   <text class="text-xs text-fg-subtle mt-0.5 block">
                     共 {{ filteredMajorRowCount }} 个专业条目
                   </text>
@@ -413,7 +413,7 @@
                 <view class="flex items-center justify-between gap-2">
                   <view class="flex items-center gap-2 min-w-0">
                     <view class="w-1 h-4 rounded-full bg-brand shrink-0"></view>
-                    <text class="text-sm font-semibold text-fg" :user-select="true">{{ group.college }}</text>
+                    <text class="text-base font-semibold text-fg" :user-select="true">{{ group.college }}</text>
                   </view>
                   <text class="text-xs text-fg-subtle shrink-0 tabular-nums">{{ group.rows.length }} 项</text>
                 </view>
@@ -455,7 +455,7 @@
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-start justify-between gap-3">
                 <view class="min-w-0">
-                  <text class="text-sm font-semibold text-fg block">转专业流向分析</text>
+                  <text class="text-base font-semibold text-fg block">转专业流向分析</text>
                   <text class="text-xs text-fg-subtle mt-0.5 block">点击桑基图节点或连线可高亮查看</text>
                 </view>
                 <view class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand text-xs font-medium shrink-0 tabular-nums">
@@ -580,7 +580,7 @@
           <template v-else>
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-center justify-between gap-2">
-                <text class="text-sm font-semibold text-fg">常见问题</text>
+                <text class="text-base font-semibold text-fg">常见问题</text>
                 <text class="text-xs text-fg-subtle tabular-nums">{{ filteredQA.length }} 问</text>
               </view>
               <view class="flex items-center gap-2 bg-surface-muted rounded-lg px-3 h-9">
@@ -631,7 +631,7 @@
                   >
                     {{ item.id || idx + 1 }}
                   </view>
-                  <text class="min-w-0 flex-1 text-sm font-medium leading-snug text-fg" :user-select="true">
+                  <text class="min-w-0 flex-1 text-base font-medium leading-snug text-fg" :user-select="true">
                     {{ item.title || '未命名问题' }}
                   </text>
                   <text

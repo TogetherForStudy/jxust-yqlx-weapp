@@ -30,7 +30,17 @@
 /* 柔和阴影体系：覆写 Tailwind 默认 shadow token。
    降低透明度 + 收紧偏移/模糊，阴影更贴合卡片而非漂浮；
    用 slate-900 替代纯黑，避免发灰。卡片靠阴影区分轮廓，不用边框。 */
+/* 字体大小统一采用固定逻辑像素 (px)，避免在不同屏宽与 Android DPI 下随 rpx 反向缩放或大屏失衡；
+   使用大写 PX 绕过 Taro pxtransform 与 weapp-tailwindcss px2rpx 转换。 */
 @theme {
+  --text-xs: 12PX;
+  --text-sm: 14PX;
+  --text-base: 16PX;
+  --text-lg: 18PX;
+  --text-xl: 20PX;
+  --text-2xl: 24PX;
+  --text-3xl: 30PX;
+  --text-4xl: 36PX;
   --shadow-xs: 0 1px 1px 0 rgb(15 23 42 / 0.03);
   --shadow-sm: 0 1px 2px 0 rgb(15 23 42 / 0.05), 0 1px 3px 0 rgb(15 23 42 / 0.04);
   --shadow-md: 0 2px 4px -1px rgb(15 23 42 / 0.05), 0 1px 2px -1px rgb(15 23 42 / 0.04);
@@ -62,6 +72,7 @@ page {
   --theme-skeleton-to: #efeff1;
   background-color: var(--theme-page);
   color: var(--theme-fg);
+  font-size: 16PX;
 }
 
 @media (prefers-color-scheme: dark) {

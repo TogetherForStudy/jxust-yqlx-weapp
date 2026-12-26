@@ -23,7 +23,7 @@
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5 min-w-0 flex-1">
             <text class="i-lucide-map-pin w-4 h-4 text-brand shrink-0"></text>
-            <text class="text-sm font-semibold text-fg shrink-0">{{ campus.name }}</text>
+            <text class="text-base font-semibold text-fg shrink-0">{{ campus.name }}</text>
             <text
               v-if="campus.subtitle"
               class="text-xs text-fg-subtle truncate"

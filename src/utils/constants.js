@@ -96,6 +96,7 @@ export const STATUS_CODES = {
 
 // 业务状态码（与后端 pkg/constant/error_code.go 对应）
 export const BIZ_STATUS_CODES = {
+  FORBIDDEN: 10006,
   COURSE_TABLE_SCHEDULE_NOT_FOUND: 22002
 }
 

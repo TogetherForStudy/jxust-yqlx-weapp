@@ -140,7 +140,7 @@
         <view class="px-4 py-2.5 border-b border-line shrink-0 flex flex-col gap-2.5">
           <view class="flex items-center justify-between gap-2 min-h-7">
             <view class="min-w-0 flex flex-col justify-center">
-              <text class="text-fg font-medium text-sm leading-snug block">
+              <text class="text-fg font-medium text-base leading-snug block">
                 {{ isLocalDataView ? '已添加课程' : '备份预览课程' }}
               </text>
               <text v-if="!isLocalDataView && activeBackupUpdatedAt" class="text-fg-subtle text-xs leading-snug block mt-0.5">
@@ -235,7 +235,7 @@
               <view class="flex-1 min-w-0" @tap="toggleCourseSelection(entry.index)">
                 <view class="flex items-center gap-1.5 mb-1">
                   <text
-                    class="font-medium text-sm truncate"
+                    class="font-medium text-base leading-snug truncate"
                     :class="Number(entry.course.score) < 60 ? 'text-danger' : 'text-fg'"
                   >
                     {{ entry.course.courseName }}
@@ -1687,6 +1687,8 @@ const populateImportItemsFromCourseData = (courseData) => {
 
 const loadScheduleCoursesForSemester = async (semesterId) => {
   const seq = ++scheduleImportSeq
+  const userId = authStore.userId
+  const classId = authStore.userClass
   scheduleImportLoading.value = true
   scheduleImportError.value = ''
   scheduleImportItems.value = []
@@ -1705,7 +1707,7 @@ const loadScheduleCoursesForSemester = async (semesterId) => {
 
     // 2. 尝试读取本地课表缓存
     if (!courseData && semesterId && authStore.userClass) {
-      const cached = courseTableCache.readCourseTable(semesterId, authStore.userClass)
+      const cached = courseTableCache.readCourseTable(semesterId, classId, userId)
       if (cached?.data && Object.keys(cached.data).length > 0) {
         courseData = cached.data
       }
@@ -1714,7 +1716,7 @@ const loadScheduleCoursesForSemester = async (semesterId) => {
     // 3. 联网拉取该学期课表
     if (!courseData && semesterId) {
       const result = await courseTableAPI.getCourseTable({ semester: semesterId }, { silent: true })
-      if (seq !== scheduleImportSeq) return
+      if (seq !== scheduleImportSeq || userId !== authStore.userId || classId !== authStore.userClass) return
       courseData = result?.course_data || {}
       if (result?.class_id && result.class_id !== authStore.userClass) {
         authStore.setBoundClass(result.class_id)
@@ -1725,7 +1727,8 @@ const loadScheduleCoursesForSemester = async (semesterId) => {
           result.course_data,
           result.last_modified,
           result.class_id || authStore.userClass,
-          result.has_personal_schedule === true
+          result.has_personal_schedule === true,
+          userId
         )
       }
     }

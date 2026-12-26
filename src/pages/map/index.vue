@@ -52,7 +52,7 @@
             <!-- 卡片头部 -->
             <view class="px-4 pt-3.5 pb-2.5 flex items-center gap-1.5">
               <text class="i-lucide-map w-4 h-4 text-brand shrink-0"></text>
-              <text class="text-sm font-semibold text-fg truncate">
+              <text class="text-base font-semibold text-fg truncate">
                 {{ currentCampus.name }}平面导览
               </text>
             </view>
@@ -127,7 +127,7 @@
             <view class="flex items-center justify-between gap-2">
               <view class="flex items-center gap-1.5">
                 <text class="i-lucide-map-pin w-4 h-4 text-brand shrink-0"></text>
-                <text class="text-sm font-semibold text-fg">校区地址</text>
+                <text class="text-base font-semibold text-fg">校区地址</text>
               </view>
               <view
                 @tap="copyAddress(currentCampus.address)"

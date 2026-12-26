@@ -139,7 +139,7 @@ export const useScheduleStore = defineStore('schedule', {
       const auth = useAuthStore()
       if (!auth.isLoggedIn || !auth.userClass) return
       const age = Date.now() - this.lastCheckedAt
-      if (!forceRefresh && age >= 0 && age < COURSE_CHECK_INTERVAL && Object.keys(this.courseData).length) {
+      if (!forceRefresh && this.lastCheckedAt && age >= 0 && age < COURSE_CHECK_INTERVAL) {
         return { newSemester: this.semesterConfig?.current }
       }
       await this.fetchCourseTable(this.semester, forceRefresh, true)
@@ -296,7 +296,12 @@ export const useScheduleStore = defineStore('schedule', {
       this.currentSemesterInfo = targetSemester
       this.semester = targetSemester.id
       this.maxWeeks = targetSemester.weeks
-      this.semesterStartDate = new Date(targetSemester.startDate)
+      const startMatch = typeof targetSemester.startDate === 'string'
+        ? targetSemester.startDate.trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/)
+        : null
+      this.semesterStartDate = startMatch
+        ? new Date(Number(startMatch[1]), Number(startMatch[2]) - 1, Number(startMatch[3]))
+        : new Date(targetSemester.startDate)
 
       // 仅在需要时更新当前周数
       if (updateCurrentWeek) {
@@ -498,10 +503,22 @@ export const useScheduleStore = defineStore('schedule', {
       const currentClassId = authStore.userClass
       let cache = null
       if (!forceRefresh) {
-        if (semester === this.semester && this.courseVersion && Object.keys(this.courseData).length) {
+        if (semester === this.semester && this.courseVersion) {
           cache = { data: this.courseData, timestamp: this.courseVersion, personal: this.hasPersonalSchedule }
         } else {
-          cache = courseTableCache.readCourseTable(semester, currentClassId)
+          cache = courseTableCache.readCourseTable(semester, currentClassId, authStore.userId)
+          if (cache && semester === this.semester && cache.personal !== null && cache.checkedAt) {
+            this.courseData = cache.data
+            this.assignCourseColors()
+            this.hasPersonalSchedule = cache.personal
+            this.isLoading = false
+            const age = Date.now() - cache.checkedAt
+            if (age >= 0 && age < COURSE_CHECK_INTERVAL) {
+              this.courseVersion = cache.timestamp
+              this.lastCheckedAt = cache.checkedAt
+              return { course_data: cache.data, semester, from_cache: true }
+            }
+          }
         }
       }
       if (semester === this.semester) this.courseVersion = null
@@ -538,16 +555,18 @@ export const useScheduleStore = defineStore('schedule', {
             this.courseData,
             result.last_modified,
             result.class_id,
-            this.hasPersonalSchedule
+            this.hasPersonalSchedule,
+            authStore.userId
           )
+        } else if (matchesCache) {
+          courseTableCache.markChecked(this.semester, authStore.userId, result.last_modified)
         }
 
         this.lastCheckedAt = Date.now()
         return result
       } catch (error) {
         if (!isCurrent()) return
-        if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND) {
-          console.warn('该学期暂无课表:', semester)
+        if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND || error.httpStatusCode === 403) {
           courseTableCache.clearCache(semester)
           if (this.semester === semester) this.invalidateCourseTable()
           throw error

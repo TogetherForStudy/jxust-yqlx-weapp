@@ -8,7 +8,7 @@
       class="flex items-center py-1.5 border-b border-line grid-line"
       @tap="goToCurrentWeek"
     >
-      <view class="w-10 shrink-0"></view>
+      <view class="w-10 shrink-0" style="min-width: 40px;"></view>
       <view
         v-for="(day, index) in displayDays"
         :key="index"
@@ -33,7 +33,7 @@
     <!-- 课程表内容 - 可滑动区域 -->
     <view class="flex-1 flex min-h-0">
       <!-- 时间列 - 固定不滑动 -->
-      <view class="w-10 flex flex-col border-r border-line grid-line shrink-0">
+      <view class="w-10 flex flex-col border-r border-line grid-line shrink-0" style="min-width: 40px;">
         <view
           v-for="timeSlot in timeSlots"
           :key="timeSlot.period"

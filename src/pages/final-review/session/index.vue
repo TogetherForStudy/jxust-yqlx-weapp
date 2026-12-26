@@ -217,7 +217,7 @@
       >
         <view
           v-if="loadingQuestion"
-          class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-surface/75 text-fg-subtle text-sm"
+          class="absolute inset-0 z-10 flex flex-col items-center justify-center rounded-2xl bg-surface opacity-90 text-fg-subtle text-sm"
         >
           正在加载下一题...
         </view>
@@ -263,7 +263,7 @@
           <!-- 题干 -->
           <view>
             <text
-              class="block text-fg text-[32rpx] leading-relaxed whitespace-pre-wrap break-words"
+              class="block text-fg text-base leading-relaxed whitespace-pre-wrap break-words"
               :user-select="true"
             >
               {{ currentQuestion.title }}
@@ -346,7 +346,7 @@
                 <view class="flex items-start gap-1.5">
                   <text class="text-xs font-semibold text-brand mt-1 shrink-0">({{ item.index + 1 }})</text>
                   <text
-                    class="flex-1 text-fg text-[30rpx] leading-relaxed whitespace-pre-wrap break-words"
+                    class="flex-1 text-fg text-base leading-relaxed whitespace-pre-wrap break-words"
                     :user-select="true"
                   >
                     {{ formatSubQuestionTitle(item.sub.title) }}
@@ -403,7 +403,7 @@
                     :class="getOptionClass(item.sub, option.key, item.sub.id)"
                     @tap="handleOptionTap(option.key, item.sub, item.sub.id)"
                   >
-                    <text class="text-[29rpx] leading-relaxed flex-1 break-words">{{ option.label }}</text>
+                    <text class="text-sm leading-relaxed flex-1 break-words">{{ option.label }}</text>
                     <view v-if="getOptionBadge(item.sub, option.key, item.sub.id)" class="shrink-0 flex items-center gap-1">
                       <text
                         v-if="getOptionBadge(item.sub, option.key, item.sub.id).icon"
@@ -497,7 +497,7 @@
               :class="getOptionClass(currentQuestion, option.key)"
               @tap="handleOptionTap(option.key, currentQuestion)"
             >
-              <text class="text-[30rpx] leading-relaxed flex-1 break-words">{{ option.label }}</text>
+              <text class="text-sm leading-relaxed flex-1 break-words">{{ option.label }}</text>
               <view v-if="getOptionBadge(currentQuestion, option.key)" class="shrink-0 flex items-center gap-1">
                 <text
                   v-if="getOptionBadge(currentQuestion, option.key).icon"
@@ -557,7 +557,7 @@
                 </view>
               </view>
               <text
-                class="block text-fg whitespace-pre-wrap leading-relaxed text-[30rpx] break-words"
+                class="block text-fg whitespace-pre-wrap leading-relaxed text-sm break-words"
                 :user-select="true"
               >
                 {{ currentCorrectText }}

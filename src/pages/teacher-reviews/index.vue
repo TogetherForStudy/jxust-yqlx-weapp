@@ -40,7 +40,7 @@
         >
           <view class="flex justify-between items-start">
             <view class="flex-1">
-              <text class="text-lg font-medium text-fg">{{
+              <text class="text-base font-semibold text-fg">{{
                 searchResult.teacherName
               }}</text>
               <view class="flex items-center mt-1">
@@ -70,13 +70,13 @@
         <text
           class="i-lucide-search-x w-12 h-12 text-fg-subtle mb-4 block mx-auto"
         ></text>
-        <text class="text-fg-muted mb-2"
+        <text class="text-sm text-fg-muted mb-2"
           >未找到教师"{{ searchKeyword }}"的相关评价</text
         >
-        <text class="text-sm text-fg-subtle mb-4">请检查教师姓名是否正确</text>
+        <text class="text-xs text-fg-subtle mb-4">请检查教师姓名是否正确</text>
         <view
           @tap="showAddReviewModal"
-          class="bg-brand text-white px-4 py-2 rounded-lg inline-block"
+          class="bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium inline-block"
         >
           为该教师写评价
         </view>
@@ -89,10 +89,10 @@
         <text
           class="i-lucide-search w-12 h-12 text-fg-subtle mb-4 block mx-auto"
         ></text>
-        <text class="text-fg-muted mb-4">请搜索教师姓名查看评价</text>
+        <text class="text-sm text-fg-muted mb-4">请搜索教师姓名查看评价</text>
         <view
           @tap="showAddReviewModal"
-          class="bg-brand text-white px-4 py-2 rounded-lg inline-block"
+          class="bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium inline-block"
         >
           写个评价
         </view>
@@ -105,7 +105,7 @@
         <text
           class="i-lucide-search w-12 h-12 text-fg-subtle mb-4 block mx-auto"
         ></text>
-        <text class="text-fg-muted mb-4">请输入教师姓名回车搜索</text>
+        <text class="text-sm text-fg-muted mb-4">请输入教师姓名回车搜索</text>
       </view>
     </view>
 
@@ -157,7 +157,7 @@
                 <view class="flex items-center">
                   <view>
                     <view class="flex items-center">
-                      <text class="text-sm text-fg mr-2 max-w-[70%] truncate">{{
+                      <text class="text-base font-medium text-fg mr-2 max-w-[70%] truncate">{{
                         review.course_name
                       }}</text>
                       <view
@@ -177,7 +177,7 @@
               </view>
 
               <!-- 评价内容 -->
-              <text class="text-fg">{{
+              <text class="text-sm text-fg leading-relaxed block">{{
                 review.content
               }}</text>
 
@@ -218,7 +218,7 @@
               <input
                 v-model="newReview.teacher_name"
                 placeholder="请输入教师姓名"
-                class="border border-line rounded-lg p-3"
+                class="border border-line rounded-lg p-3 text-sm"
               />
             </view>
 
@@ -228,7 +228,7 @@
               <input
                 v-model="newReview.course_name"
                 placeholder="请输入课程名称"
-                class="border border-line rounded-lg p-3"
+                class="border border-line rounded-lg p-3 text-sm"
               />
             </view>
 
@@ -240,7 +240,7 @@
                 :range="campusOptions"
                 @change="onCampusChange"
               >
-                <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                <view class="flex items-center justify-between border border-line rounded-lg p-3 text-sm">
                   <text
                     :class="newReview.campus ? 'text-fg' : 'text-fg-subtle'"
                   >
@@ -281,7 +281,7 @@
               <textarea
                 v-model="newReview.content"
                 placeholder="请描述您对这位教师的上课体验，包括教学风格、课程难度、考试情况等"
-                class="border border-line rounded-lg p-2 box-border w-full"
+                class="border border-line rounded-lg p-2 text-sm box-border w-full"
                 maxlength="500"
               />
               <text class="text-xs text-fg-subtle">{{ newReview.content.length }}/500</text>
@@ -292,14 +292,14 @@
       <template #footer>
         <view
           @tap="hideAddReviewModal"
-          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center text-sm font-medium"
         >
           取消
         </view>
         <view
           @tap="submitReview"
           :class="[
-            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            'flex-1 py-3 px-4 rounded-lg text-center text-white text-sm font-medium',
             canSubmit ? 'bg-brand' : 'bg-line',
           ]"
         >
@@ -413,7 +413,10 @@ const getAttitudeClass = (attitude) => reviewsStore.getAttitudeClass(attitude);
 
 const formatDate = (dateStr) => {
   if (!dateStr) return '';
-  const date = new Date(dateStr);
+  let date = new Date(dateStr);
+  if (isNaN(date.getTime())) {
+    date = new Date(String(dateStr).trim().replace(/-/g, '/'));
+  }
   if (isNaN(date.getTime())) return '';
   const now = new Date();
   const diff = now - date;

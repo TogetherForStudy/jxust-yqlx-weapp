@@ -25,7 +25,7 @@ const normalizeTimestampToMs = (timestamp) => {
   return numericTimestamp > 1e12 ? numericTimestamp : numericTimestamp * 1000
 }
 
-let ongoingRefreshPromise = null
+let ongoingRefresh = null
 const DEFAULT_AUTH_EXPIRED_TITLE = '请重新登录'
 
 const normalizeExpireTokenTitle = (title) => {
@@ -45,6 +45,7 @@ export const useAuthStore = defineStore('auth', {
     accessTokenExpiresAt: null,
     userInfo: null,
     isLoggedIn: false,
+    sessionVersion: 0,
     // 内测/灰度功能开关列表，来自 /api/v0/user/features
     features: [],
     featuresLoaded: false
@@ -147,6 +148,7 @@ export const useAuthStore = defineStore('auth', {
           userInfo: nextUserInfo = null
         } = normalizedAuthData
 
+        if (this.userId !== nextUserInfo?.id) this.sessionVersion++
         this.token = token
         this.refreshToken = refreshToken
         this.accessTokenExpiresAt = accessTokenExpiresAt || null
@@ -178,6 +180,7 @@ export const useAuthStore = defineStore('auth', {
     },
 
     clearAuthState() {
+      this.sessionVersion++
       this.token = null
       this.refreshToken = null
       this.accessTokenExpiresAt = null
@@ -218,13 +221,17 @@ export const useAuthStore = defineStore('auth', {
         return this.token
       }
 
-      if (ongoingRefreshPromise) {
-        return ongoingRefreshPromise
+      const version = this.sessionVersion
+      if (ongoingRefresh?.version === version) {
+        return ongoingRefresh.promise
       }
 
       const currentRefreshToken = this.refreshToken
-      ongoingRefreshPromise = (async () => {
+      const promise = (async () => {
         const result = await authAPI.refresh(currentRefreshToken, { silent })
+        if (version !== this.sessionVersion || currentRefreshToken !== this.refreshToken) {
+          throw new Error('登录状态已变化')
+        }
         if (!result?.token || !result?.refresh_token || !result?.user_info) {
           throw new Error('刷新登录态失败')
         }
@@ -239,13 +246,14 @@ export const useAuthStore = defineStore('auth', {
         return result.token
       })()
 
+      ongoingRefresh = { version, promise }
       try {
-        return await ongoingRefreshPromise
+        return await promise
       } catch (error) {
         console.error('刷新访问令牌失败:', error)
         throw error
       } finally {
-        ongoingRefreshPromise = null
+        if (ongoingRefresh?.promise === promise) ongoingRefresh = null
       }
     },
 

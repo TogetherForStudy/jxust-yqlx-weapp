@@ -1,69 +1,88 @@
 <template>
-  <AppModal :title="isEditMode ? '编辑课程' : '添加课程'" @close="$emit('close')">
+  <AppModal :title="isEditMode ? '编辑课程' : '添加课程'" @close="handleCancel">
     <template #default>
-      <scroll-view :scroll-y="true" class="shrink" style="max-height: 60vh;">
-        <view class="p-4">
-          <view class="space-y-4">
-            <!-- 时间显示（只读） -->
-            <view class="flex flex-col">
-              <view class="text-sm font-medium text-fg-muted mb-2">时间</view>
-              <view class="text-base text-fg bg-page px-3 py-2 rounded-lg">
-                {{ timeInfo.dayName }} 第{{ timeInfo.period }}节 ({{ timeInfo.time }})
-              </view>
-            </view>
+      <scroll-view
+        :scroll-y="true"
+        :enhanced="true"
+        :show-scrollbar="false"
+        class="shrink"
+        style="max-height: 68vh;"
+      >
+        <view class="p-4 flex flex-col gap-3">
+          <!-- 时间显示（只读） -->
+          <view class="flex items-center justify-between gap-2 bg-page px-3 py-2.5 rounded-xl">
+            <text class="text-xs text-fg-muted shrink-0">上课时间</text>
+            <text class="text-sm font-medium text-fg tabular-nums">
+              {{ timeInfo.dayName }} {{ periodLabel }} ({{ timeInfo.time }})
+            </text>
+          </view>
 
-            <!-- 课程名称 -->
-            <view class="flex flex-col">
-              <view class="text-sm font-medium text-fg-muted mb-2">课程名称 *</view>
-              <input
-                v-model="formData.course"
-                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-                placeholder="请输入课程名称"
-                maxlength="50"
-              />
-            </view>
+          <!-- 课程名称 -->
+          <view class="flex flex-col gap-1.5">
+            <text class="text-sm font-medium text-fg">课程名称 *</text>
+            <input
+              v-model="formData.course"
+              class="border-solid border-[1px] border-line rounded-xl px-3 h-10 text-sm box-border"
+              placeholder="请输入课程名称"
+              maxlength="50"
+            />
+          </view>
 
-            <!-- 教室 -->
-            <view class="flex flex-col">
-              <view class="text-sm font-medium text-fg-muted mb-2">教室</view>
+          <!-- 教室与教师 -->
+          <view class="grid grid-cols-2 gap-2.5">
+            <view class="flex flex-col gap-1.5">
+              <text class="text-sm font-medium text-fg">教室</text>
               <input
                 v-model="formData.classroom"
-                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-                placeholder="请输入教室"
+                class="border-solid border-[1px] border-line rounded-xl px-3 h-10 text-sm box-border"
+                placeholder="如 三教3421"
                 maxlength="30"
               />
             </view>
 
-            <!-- 教师 -->
-            <view class="flex flex-col">
-              <view class="text-sm font-medium text-fg-muted mb-2">教师</view>
+            <view class="flex flex-col gap-1.5">
+              <text class="text-sm font-medium text-fg">教师</text>
               <input
                 v-model="formData.teacher"
-                class="border-solid border-[1px] border-line rounded-lg px-3 py-2 text-base focus:border-brand focus:outline-none"
-                placeholder="请输入教师姓名"
+                class="border-solid border-[1px] border-line rounded-xl px-3 h-10 text-sm box-border"
+                placeholder="教师姓名"
                 maxlength="30"
               />
             </view>
+          </view>
 
-            <!-- 上课周次 -->
-            <view class="flex flex-col">
-              <view class="text-sm font-medium text-fg-muted mb-2">上课周次 *</view>
-              <input
-                v-model="formData.week"
-                class="border-solid border-[1px] rounded-lg px-3 py-2 text-base focus:outline-none transition-colors"
-                :class="errors.week ? 'border-danger focus:border-danger' : 'border-line focus:border-brand'"
-                placeholder="例如：1-18周、1-8,10-18周"
-                maxlength="50"
-                @blur="validateWeek"
-                @input="errors.week && validateWeek()"
-              />
-              <!-- 错误提示 -->
-              <view v-if="errors.week" class="text-xs text-danger mt-1">
-                {{ errors.week }}
+          <!-- 上课周次 -->
+          <view class="flex flex-col gap-1.5">
+            <text class="text-sm font-medium text-fg">上课周次 *</text>
+            <input
+              v-model="formData.week"
+              class="border-solid border-[1px] rounded-xl px-3 h-10 text-sm box-border"
+              :class="errors.week ? 'border-danger' : 'border-line'"
+              placeholder="例如：1-16周、1-8,10-16周"
+              maxlength="50"
+              @blur="validateWeek"
+              @input="errors.week && validateWeek()"
+            />
+
+            <!-- 常用周次快捷胶囊 -->
+            <view class="flex flex-wrap gap-1.5 pt-0.5">
+              <view
+                v-for="preset in weekPresets"
+                :key="preset.label"
+                class="px-2.5 py-1 rounded-lg text-xs transition-colors active:opacity-75"
+                :class="formData.week.trim() === preset.value ? 'bg-brand-soft text-brand font-medium' : 'bg-surface-muted text-fg-muted'"
+                @tap="applyWeekPreset(preset.value)"
+              >
+                {{ preset.label }}
               </view>
-              <!-- 格式说明 -->
-              <view v-else class="text-xs text-fg-subtle mt-1">支持格式：1-18周、1-8,10-18周、1-18单周、2-18双周</view>
             </view>
+
+            <text v-if="errors.week" class="text-xs text-danger">
+              {{ errors.week }}
+            </text>
+            <text v-else class="text-xs text-fg-subtle">
+              支持 1-16周、1-8,10-16周、1-16单周、2-16双周
+            </text>
           </view>
         </view>
       </scroll-view>
@@ -71,16 +90,16 @@
     <template #footer>
       <view
         @tap="handleCancel"
-        class="flex-1 bg-surface-muted text-fg-muted text-center py-3 rounded-lg active:bg-line transition-colors"
+        class="flex-1 bg-surface-muted text-fg-muted text-sm font-medium text-center py-2.5 rounded-xl active:bg-line"
       >
         取消
       </view>
       <view
         @tap="handleSubmit"
-        class="flex-1 bg-brand-soft text-brand text-center py-3 rounded-lg active:bg-brand-soft transition-colors"
-        :class="{ 'opacity-50': !canSubmit }"
+        class="flex-1 bg-brand text-white text-sm font-medium text-center py-2.5 rounded-xl"
+        :class="!canSubmit || submitting ? 'opacity-50' : 'active:opacity-85'"
       >
-        {{ isEditMode ? '保存' : '添加' }}
+        {{ submitting ? '保存中...' : (isEditMode ? '保存' : '添加') }}
       </view>
     </template>
   </AppModal>
@@ -103,11 +122,15 @@ const props = defineProps({
   },
   operationType: {
     type: String,
-    default: 'add' // 'add', 'edit'
+    default: 'add'
   },
   originalCourse: {
     type: Object,
     default: null
+  },
+  submitting: {
+    type: Boolean,
+    default: false
   }
 })
 
@@ -116,10 +139,38 @@ const emit = defineEmits(['close', 'submit'])
 const scheduleStore = useScheduleStore()
 const authStore = useAuthStore()
 
-// 是否编辑模式
-const isEditMode = computed(() => props.operationType === 'edit')
+const PERIOD_LABELS = {
+  1: '第1–2节',
+  2: '第3–4节',
+  3: '第5–6节',
+  4: '第7–8节',
+  5: '第9–10节'
+}
 
-// 表单数据（不包含班级，直接使用用户班级）
+const periodLabel = computed(() => PERIOD_LABELS[props.timeInfo.period] || `第${props.timeInfo.period}大节`)
+const isEditMode = computed(() => props.operationType === 'edit')
+const maxWeeks = computed(() => Math.max(1, Number(scheduleStore.maxWeeks) || 20))
+
+const weekPresets = computed(() => {
+  const max = maxWeeks.value
+  const current = Math.min(max, Math.max(1, Number(scheduleStore.currentWeek) || 1))
+  const list = [
+    { label: `1-${Math.min(16, max)}周`, value: `1-${Math.min(16, max)}周` },
+    { label: `1-${Math.min(18, max)}周`, value: `1-${Math.min(18, max)}周` },
+    { label: '1-8周', value: '1-8周' },
+    { label: `9-${Math.min(16, max)}周`, value: `9-${Math.min(16, max)}周` },
+    { label: '单周', value: `1-${Math.min(16, max)}单周` },
+    { label: '双周', value: `2-${Math.min(16, max)}双周` },
+    { label: `仅第${current}周`, value: `${current}周` }
+  ]
+  const seen = new Set()
+  return list.filter((item) => {
+    if (seen.has(item.value)) return false
+    seen.add(item.value)
+    return true
+  })
+})
+
 const formData = ref({
   course: '',
   classroom: '',
@@ -127,73 +178,67 @@ const formData = ref({
   week: ''
 })
 
-// 错误状态
 const errors = ref({
   week: ''
 })
 
-// 周格式验证函数
+// 容错归一化：中文逗号/顿号转英文逗号、全角破折号/波浪号转连字符、缺「周」自动补全
+const normalizeWeekInput = (raw) => {
+  if (!raw) return ''
+  let normalized = String(raw)
+    .trim()
+    .replace(/[，、]/g, ',')
+    .replace(/[—–～~]/g, '-')
+    .replace(/\s+/g, '')
+    .replace(/,+$/g, '')
+  if (normalized && /\d$/.test(normalized) && !normalized.includes('周')) {
+    normalized += '周'
+  } else if (normalized && /[单双]$/.test(normalized) && !normalized.includes('周')) {
+    normalized += '周'
+  }
+  return normalized
+}
+
 const validateWeekFormat = (weekStr) => {
-  if (!weekStr || !weekStr.trim()) {
+  const trimmed = normalizeWeekInput(weekStr)
+  if (!trimmed) {
     return '请输入上课周次'
   }
 
-  const trimmed = weekStr.trim()
-
-  // 支持的格式正则表达式
-  const patterns = [
-    /^(\d+)-(\d+)周$/,                           // 1-18周
-    /^(\d+)-(\d+)[单双]周$/,                      // 1-18单周, 2-18双周
-    /^(\d+)-(\d+),(\d+)-(\d+)周$/,              // 1-8,10-18周
-    /^(\d+)-(\d+)[单双],(\d+)-(\d+)[单双]周$/,   // 1-8单,10-18双周
-    /^(\d+)周$/,                                // 单独一周：5周
-    /^(\d+)[单双]周$/,                           // 单独一周单双：5单周
-    /^((\d+)-(\d+)([单双]?),?)+周$/              // 复杂组合格式
-  ]
-
-  // 简化验证：检查基本格式
-  const basicPattern = /^[\d\-,单双周\s]+$/
+  const basicPattern = /^[\d\-,单双周]+$/
   if (!basicPattern.test(trimmed)) {
     return '周次格式不正确，请参考示例格式'
   }
 
-  // 检查是否包含"周"字
   if (!trimmed.includes('周')) {
-    return '周次必须包含"周"字，如：1-18周'
+    return '周次需包含“周”字，如：1-16周'
   }
 
-  // 检查是否包含数字
   const numbers = trimmed.match(/\d+/g)
   if (!numbers || numbers.length === 0) {
-    return '周次必须包含数字，如：1-18周'
+    return '周次必须包含数字，如：1-16周'
   }
 
-  // 检查连字符格式
   if (trimmed.includes('-')) {
-    // 先检查是否有孤立的连字符
     if (trimmed.startsWith('-') || trimmed.endsWith('-')) {
-      return '范围格式不完整，应为：起始周-结束周，如：1-18周'
+      return '范围格式不完整，应为：起始周-结束周'
     }
 
-    // 检查是否有连续的连字符或其他异常情况
     if (trimmed.includes('--') || /\-[^\d]/.test(trimmed) || /[^\d]\-/.test(trimmed.replace(/[单双]/g, ''))) {
-      return '范围格式不完整，应为：起始周-结束周，如：1-18周'
+      return '范围格式不完整，应为：起始周-结束周'
     }
 
-    // 检查完整的范围格式
     const ranges = trimmed.match(/(\d+)-(\d+)/g)
     if (!ranges) {
-      return '范围格式错误，应为：起始周-结束周，如：1-18周'
+      return '范围格式错误，应为：起始周-结束周'
     }
 
-    // 验证所有连字符都是完整的范围格式
     const dashCount = (trimmed.match(/-/g) || []).length
     const rangeMatches = ranges.join('').match(/-/g) || []
     if (dashCount !== rangeMatches.length) {
-      return '范围格式不完整，应为：起始周-结束周，如：1-18周'
+      return '范围格式不完整，应为：起始周-结束周'
     }
 
-    // 检查范围逻辑（起始周应小于结束周）
     for (const range of ranges) {
       const [start, end] = range.split('-').map(Number)
       if (start >= end) {
@@ -202,32 +247,35 @@ const validateWeekFormat = (weekStr) => {
     }
   }
 
-  // 检查周数范围（1-20周是合理范围）
+  const max = maxWeeks.value
   for (const num of numbers) {
-    const week = parseInt(num)
-    if (week < 1 || week > 20) {
-      return '周数应在1-20之间'
+    const week = parseInt(num, 10)
+    if (week < 1 || week > max) {
+      return `周数应在 1-${max} 之间`
     }
   }
 
   return ''
 }
 
-// 验证周次格式
 const validateWeek = () => {
+  const normalized = normalizeWeekInput(formData.value.week)
+  if (normalized) {
+    formData.value.week = normalized
+  }
   errors.value.week = validateWeekFormat(formData.value.week)
 }
 
-// 是否可以提交
+const applyWeekPreset = (value) => {
+  formData.value.week = value
+  errors.value.week = ''
+}
+
 const canSubmit = computed(() => {
-  return formData.value.course.trim() &&
-         formData.value.week.trim() &&
-         !errors.value.week
+  return Boolean(formData.value.course.trim() && formData.value.week.trim() && !errors.value.week)
 })
 
-// 初始化表单数据
 const initFormData = () => {
-  // 清理错误状态
   errors.value.week = ''
 
   if (isEditMode.value && props.course) {
@@ -238,24 +286,23 @@ const initFormData = () => {
       week: props.course.week || ''
     }
   } else {
-    // 新增模式，设置默认值
+    const defaultEnd = Math.min(16, maxWeeks.value)
     formData.value = {
       course: '',
       classroom: '',
       teacher: '',
-      week: '1-18周'
+      week: `1-${defaultEnd}周`
     }
   }
 }
 
-// 处理取消
 const handleCancel = () => {
+  if (props.submitting) return
   emit('close')
 }
 
-// 处理提交
 const handleSubmit = () => {
-  // 最终验证
+  if (props.submitting) return
   validateWeek()
 
   if (!canSubmit.value) return
@@ -264,7 +311,7 @@ const handleSubmit = () => {
     course: formData.value.course.trim(),
     classroom: formData.value.classroom.trim() || '',
     teacher: formData.value.teacher.trim() || '',
-    class: authStore.userClass || '', // 自动使用用户班级
+    class: authStore.userClass || '',
     week: formData.value.week.trim()
   }
 
@@ -275,20 +322,14 @@ const handleSubmit = () => {
   })
 }
 
-// 组件挂载时初始化表单
 onMounted(() => {
   initFormData()
 })
 </script>
 
 <style scoped>
-/* 输入框样式 */
 input {
   -webkit-appearance: none;
   appearance: none;
-}
-
-input:focus {
-  box-shadow: 0 0 0 3px rgba(59, 130, 246, 0.1);
 }
 </style>

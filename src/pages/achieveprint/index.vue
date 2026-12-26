@@ -17,7 +17,7 @@
       <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
         <view class="flex items-center gap-1.5">
           <text class="i-lucide-map-pin w-4 h-4 text-brand shrink-0"></text>
-          <text class="text-sm font-semibold text-fg">各校区自助打印点</text>
+          <text class="text-base font-semibold text-fg">各校区自助打印点</text>
         </view>
 
         <view class="flex flex-col gap-2.5">
@@ -39,7 +39,7 @@
         <view class="flex flex-col gap-2">
           <view class="flex items-center gap-1.5">
             <text class="i-lucide-file-text w-4 h-4 text-brand shrink-0"></text>
-            <text class="text-sm font-semibold text-fg">支持打印项目</text>
+            <text class="text-base font-semibold text-fg">支持打印项目</text>
           </view>
           <view class="flex flex-wrap gap-2">
             <view

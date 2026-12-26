@@ -185,6 +185,7 @@
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { mealAPI } from '../../../api'
+import { getHomeSection } from '../../../api/home'
 import MealTip from '../../../components/MealTip.vue'
 import { useAuthStore } from '../../../stores/auth'
 
@@ -470,7 +471,7 @@ async function requestCurrent() {
   loading.value = '加载中…'
   errorText.value = ''
   try {
-    const result = await mealAPI.current()
+    const result = await getHomeSection('meal')
     if (version !== requestVersion) return
     status.value = result
     period.value = result.period

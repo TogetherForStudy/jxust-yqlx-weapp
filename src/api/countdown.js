@@ -1,8 +1,8 @@
 import { get, post, put, del } from '../utils/request'
 
 export const countdownAPI = {
-  getList() {
-    return get('/api/v0/countdowns')
+  getList(options) {
+    return get('/api/v0/countdowns/', undefined, options)
   },
 
   getDetail(id) {

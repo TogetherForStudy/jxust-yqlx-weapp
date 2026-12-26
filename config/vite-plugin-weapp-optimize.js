@@ -209,6 +209,8 @@ export default function weappOptimizePlugin() {
             : Buffer.from(chunk.source).toString('utf8')
 
           let nextSource = deduplicateLucideIcons(rawSource)
+          // 还原用于跳过 pxtransform / px2rpx 的大写 PX 为标准小写 px，确保各端 WXSS 解析一致
+          nextSource = nextSource.replace(/(\d+(?:\.\d+)?)PX\b/g, '$1px')
           if (isProd) {
             nextSource = minifyWxss(nextSource, fileName)
           }

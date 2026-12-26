@@ -130,7 +130,7 @@
                 :class="itemIndex > 0 ? 'border-t border-line' : ''"
               >
                 <view class="min-w-0 flex-1 flex flex-col gap-1">
-                  <text class="text-sm font-medium leading-snug text-fg block" :user-select="true">
+                  <text class="text-base font-medium leading-snug text-fg block" :user-select="true">
                     {{ item.name }}
                   </text>
                   <view v-if="activeTab === ALL_TAB_KEY" class="flex items-center">

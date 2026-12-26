@@ -207,7 +207,7 @@
         <view v-else class="flex-1 flex flex-col min-h-0">
           <view class="px-4 pt-3 pb-1.5 flex items-center justify-between gap-2 shrink-0">
             <view class="flex items-center gap-1.5 min-w-0 flex-1">
-              <text class="text-sm font-semibold text-fg truncate">
+              <text class="text-base font-semibold text-fg truncate">
                 {{ currentBuilding.campus }} · {{ currentBuilding.building }}
               </text>
               <text v-if="buildings.length > 1" class="text-xs text-fg-subtle shrink-0 tabular-nums">
@@ -260,7 +260,7 @@
                         class="bg-surface rounded-2xl px-3.5 py-3 shadow-sm flex flex-col gap-2.5"
                       >
                         <view class="flex items-center justify-between">
-                          <text class="text-sm font-semibold text-fg">{{ floor.label }}</text>
+                          <text class="text-base font-semibold text-fg">{{ floor.label }}</text>
                           <text class="text-xs text-fg-subtle tabular-nums">
                             {{ onlyEmpty ? `${floor.emptyCount} 间空闲` : `${floor.emptyCount}/${floor.totalCount} 空闲` }}
                           </text>

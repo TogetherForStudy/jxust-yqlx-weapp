@@ -38,7 +38,7 @@
       <!-- 通知头部 -->
       <view class="mb-4 flex flex-col gap-3">
         <!-- 标题 -->
-        <text class="font-bold text-lg text-fg leading-snug block" :user-select="true">
+        <text class="font-bold text-xl text-fg leading-snug block" :user-select="true">
           {{ notification.title }}
         </text>
 

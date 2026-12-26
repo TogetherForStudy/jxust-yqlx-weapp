@@ -28,6 +28,13 @@
         <text class="text-fg-muted text-sm">纪念 · 期待</text>
       </view>
 
+      <view v-else-if="loadFailed && countdowns.length === 0" class="flex flex-col items-center py-8">
+        <text class="text-fg-muted text-sm mb-3">倒数日加载失败</text>
+        <view class="px-4 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-medium" @tap="reload">
+          重新加载
+        </view>
+      </view>
+
       <!-- 空状态 -->
       <view v-else-if="countdowns.length === 0" class="flex flex-col items-center justify-center py-8">
         <view class="i-lucide-calendar text-2xl text-fg-subtle mb-2"></view>
@@ -51,6 +58,7 @@
             v-for="countdown in displayCountdowns"
             :key="countdown.id"
             class="relative overflow-hidden rounded-2xl aspect-square"
+            style="min-height: 82px;"
             :class="getCardBackgroundClass(countdown.daysLeft)"
             @tap="showEditCountdownModal(countdown)"
           >
@@ -58,19 +66,19 @@
             <view class="absolute inset-0" :class="getGradientClass(countdown.daysLeft)"></view>
 
             <!-- 卡片内容 -->
-            <view class="relative h-full flex flex-col items-center justify-center p-2 text-white">
+            <view class="relative h-full flex flex-col items-center justify-center p-1.5 text-white">
               <!-- 天数数字 -->
-              <text class="text-xl font-black tabular-nums leading-tight">
+              <text class="text-xl font-black tabular-nums leading-none">
                 {{ Math.abs(countdown.daysLeft) }}
               </text>
 
               <!-- 单位文字 -->
-              <text class="text-xs font-medium opacity-90">
+              <text class="text-xs font-medium leading-tight opacity-90 mt-0.5">
                 {{ getDaysUnit(countdown.daysLeft) }}
               </text>
 
               <!-- 标题 -->
-              <text class="text-xs font-semibold text-center opacity-95 line-clamp-2 px-1">
+              <text class="text-xs font-semibold leading-tight text-center opacity-95 line-clamp-2 px-0.5 mt-0.5">
                 {{ countdown.title }}
               </text>
 
@@ -121,7 +129,7 @@
               <textarea
                 v-model="newCountdown.description"
                 placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
                 maxlength="200"
               />
               <text class="text-xs text-fg-subtle">{{ newCountdown.description.length }}/200</text>
@@ -135,7 +143,7 @@
                 :value="newCountdown.target_date"
                 @change="onDateChange"
               >
-                <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                <view class="flex items-center justify-between border border-line rounded-lg p-3 text-sm">
                   <text :class="newCountdown.target_date ? 'text-fg' : 'text-fg-subtle'">
                     {{ newCountdown.target_date || '请选择日期' }}
                   </text>
@@ -149,14 +157,14 @@
       <template #footer>
         <view
           @tap="hideAddModal"
-          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center text-sm font-medium"
         >
           取消
         </view>
         <view
           @tap="submitCountdown"
           :class="[
-            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            'flex-1 py-3 px-4 rounded-lg text-center text-white text-sm font-medium',
             canSubmit ? 'bg-brand' : 'bg-line',
           ]"
         >
@@ -191,7 +199,7 @@
               <textarea
                 v-model="editCountdown.description"
                 placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
                 maxlength="200"
               />
               <text class="text-xs text-fg-subtle">{{ editCountdown.description.length }}/200</text>
@@ -205,7 +213,7 @@
                 :value="editCountdown.target_date"
                 @change="onEditDateChange"
               >
-                <view class="flex items-center justify-between border border-line rounded-lg p-3">
+                <view class="flex items-center justify-between border border-line rounded-lg p-3 text-sm">
                   <text :class="editCountdown.target_date ? 'text-fg' : 'text-fg-subtle'">
                     {{ editCountdown.target_date || '请选择日期' }}
                   </text>
@@ -219,14 +227,14 @@
       <template #footer>
         <view
           @tap="hideEditModal"
-          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium"
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center text-sm font-medium"
         >
           取消
         </view>
         <view
           @tap="updateCountdown"
           :class="[
-            'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+            'flex-1 py-3 px-4 rounded-lg text-center text-white text-sm font-medium',
             canEditSubmit ? 'bg-brand' : 'bg-line',
           ]"
         >
@@ -239,7 +247,8 @@
 
 <script setup>
 import AppModal from '../../../components/AppModal.vue'
-import { computed, ref, onMounted, watch } from 'vue'
+import { computed, ref, watch } from 'vue'
+import { useHomeSection } from '../../../composables/useHomeSection'
 import Taro from '@tarojs/taro'
 import { showNativeModal } from '../../../utils/modal'
 import { useAuthStore } from '../../../stores/auth'
@@ -278,7 +287,26 @@ const editCountdown = ref({
 })
 
 // 计算属性
-const isLoading = computed(() => countdownStore.isLoading)
+const { loading, failed: loadFailed, visible, reload } = useHomeSection(
+  'countdowns', countdownStore,
+  items => { countdownStore.countdowns = items },
+  countdownStore.clearCountdowns
+)
+const isLoading = computed(() => loading.value || countdownStore.isLoading)
+
+// 日期在本机变化，无需等下一次网络请求才更新剩余天数。
+const today = ref(new Date().setHours(0, 0, 0, 0))
+watch(visible, (shown, _, onCleanup) => {
+  if (!shown) return
+  let timer
+  const updateDay = () => {
+    const date = new Date()
+    today.value = date.setHours(0, 0, 0, 0)
+    timer = setTimeout(updateDay, date.setDate(date.getDate() + 1) - Date.now())
+  }
+  updateDay()
+  onCleanup(() => clearTimeout(timer))
+}, { flush: 'sync' })
 const countdowns = computed(() => {
   return countdownStore.countdowns
     .map(countdown => ({
@@ -344,10 +372,7 @@ const parseLocalDate = (dateStr) => {
 const calculateDaysLeft = (targetDate) => {
   const target = parseLocalDate(targetDate)
   if (!target) return 0
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-
-  const diffTime = target.getTime() - today.getTime()
+  const diffTime = target.getTime() - today.value
   return Math.round(diffTime / (1000 * 60 * 60 * 24))
 }
 
@@ -512,40 +537,9 @@ const deleteCountdown = async () => {
   }
 }
 
-// 加载数据
-const loadData = async () => {
-  if (!authStore.isLoggedIn || isLoading.value) {
-    return
-  }
-
-  try {
-    await countdownStore.fetchCountdowns()
-  } catch (error) {
-    console.error('获取倒数日列表失败:', error)
-  }
-}
-
-onMounted(() => {
-  if (authStore.isLoggedIn && countdownStore.countdowns.length === 0 && !countdownStore.isFetchData) {
-    loadData()
-  }
-})
-
-// 监听登录态 / 账号切换，避免残留上个账号的倒数日
-watch(() => (authStore.isLoggedIn ? authStore.userId : undefined), (userId) => {
-  countdownStore.clearCountdowns()
+watch(() => authStore.isLoggedIn ? authStore.userId : undefined, () => {
   showAllCountdowns.value = false
   hideAddModal()
   hideEditModal()
-  if (userId != null) {
-    loadData()
-  }
-})
-
-// 页面显示时刷新数据
-Taro.useDidShow(() => {
-  if (authStore.isLoggedIn && countdownStore.countdowns.length === 0 && !countdownStore.isFetchData) {
-    loadData()
-  }
 })
 </script>

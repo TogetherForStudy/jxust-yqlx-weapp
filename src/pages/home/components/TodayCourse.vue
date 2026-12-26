@@ -27,8 +27,8 @@
           <text class="text-fg-muted text-sm">
             {{ authStore.isLoggedIn ? '绑定课表后查看今日课程' : '登录后查看今日课程' }}
           </text>
-          <text class="text-brand text-xs mt-1">
-            {{ authStore.isLoggedIn ? '点击前往绑定 ›' : '点击前往登录 ›' }}
+          <text v-if="authStore.isLoggedIn" class="text-brand text-xs mt-1">
+            点击前往绑定 ›
           </text>
         </view>
 
@@ -86,7 +86,7 @@
                   ></view>
                 </view>
                 <view class="flex-1 min-w-0">
-                  <view class="font-semibold text-fg text-sm mb-1 truncate">
+                  <view class="font-semibold text-fg text-base leading-snug mb-1 truncate">
                     {{ group.courses[0].course }}
                   </view>
                   <view class="grid grid-cols-3 text-sm text-fg-muted">
@@ -101,7 +101,7 @@
                   </view>
                 </view>
                 <view class="shrink-0 text-right ml-2">
-                  <view class="text-sm font-medium text-fg mb-1 w-24">
+                  <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
                     {{ getTimeSlotTime(group.period) }}
                   </view>
                   <view>
@@ -132,7 +132,7 @@
                     ></view>
                   </view>
                   <view class="flex-1 min-w-0">
-                    <view class="font-semibold text-fg text-sm mb-1 truncate">
+                    <view class="font-semibold text-fg text-base leading-snug mb-1 truncate">
                       {{ group.courses[0].course }}
                     </view>
                     <view class="grid grid-cols-3 text-sm text-fg-muted">
@@ -147,7 +147,7 @@
                     </view>
                   </view>
                   <view class="shrink-0 text-right ml-2">
-                    <view class="text-sm font-medium text-fg mb-1 w-24">
+                    <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
                       {{ getTimeSlotTime(group.period) }}
                     </view>
                     <view>
@@ -177,7 +177,7 @@
                       ></view>
                     </view>
                     <view class="flex-1 min-w-0">
-                      <view class="font-semibold text-fg text-sm mb-1 truncate">
+                      <view class="font-semibold text-fg text-base leading-snug mb-1 truncate">
                         {{ course.course }}
                       </view>
                       <view class="grid grid-cols-3 text-sm text-fg-muted">
@@ -192,7 +192,7 @@
                       </view>
                     </view>
                     <view class="shrink-0 text-right ml-2">
-                      <view class="text-sm font-medium text-fg mb-1 w-24">
+                      <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
                         {{ getTimeSlotTime(course.period) }}
                       </view>
                       <view>
@@ -231,7 +231,7 @@
   </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
@@ -457,6 +457,10 @@ const activateCard = () => {
 onMounted(activateCard)
 Taro.useDidShow(activateCard)
 Taro.useDidHide(stopStatusTimer)
+
+watch([() => authStore.userId, () => authStore.userClass], () => {
+  if (statusUpdateInterval) loadData()
+})
 
 onBeforeUnmount(stopStatusTimer)
 </script>

@@ -4,7 +4,7 @@ import { BIZ_STATUS_CODES } from '../utils/constants'
 export const courseTableAPI = {
   // 该学期尚无班级课表属于预期业务场景，交由页面展示友好提示
   getCourseTable(params, options = {}) {
-    return get('/api/v0/coursetable', params, {
+    return get('/api/v0/coursetable/', params, {
       silentBizCodes: [BIZ_STATUS_CODES.COURSE_TABLE_SCHEDULE_NOT_FOUND],
       ...options
     })

@@ -1,7 +1,7 @@
 <template>
   <!-- 学习清单卡片 -->
   <view class="px-4">
-    <view class="flex items-center gap-2 mb-2">
+    <view class="flex items-center gap-1.5 mb-2">
       <text class="shrink-0 text-fg font-medium">学习清单</text>
       <template v-if="authStore.isLoggedIn && stats.total_count > 0">
         <view
@@ -18,7 +18,7 @@
         </view>
         <view class="relative ml-auto -my-1 grid grid-cols-2 text-xs tabular-nums whitespace-nowrap" role="tablist" aria-label="任务状态">
           <view
-            class="flex h-9 items-center justify-center px-2 transition-colors"
+            class="flex h-9 items-center justify-center px-1.5 transition-colors"
             :class="activeTab === 'pending' ? 'font-medium text-fg' : 'text-fg-muted'"
             role="tab"
             :aria-selected="activeTab === 'pending'"
@@ -27,7 +27,7 @@
             未完成 {{ stats.pending_count }}
           </view>
           <view
-            class="flex h-9 items-center justify-center px-2 transition-colors"
+            class="flex h-9 items-center justify-center px-1.5 transition-colors"
             :class="activeTab === 'completed' ? 'font-medium text-fg' : 'text-fg-muted'"
             role="tab"
             :aria-selected="activeTab === 'completed'"
@@ -97,7 +97,7 @@
           :scroll-y="true"
           :enhanced="true"
           :show-scrollbar="false"
-          class="max-h-72 study-task-list"
+          class="max-h-80 study-task-list"
           :lower-threshold="100"
           @scrolltolower="loadMoreTasks"
         >
@@ -131,12 +131,16 @@
               </view>
               <view class="flex-1 min-w-0 flex items-center gap-2 py-3 pr-1" :class="{ 'border-t border-line': index > 0 }">
                 <view class="flex-1 min-w-0">
-                  <text class="text-sm line-clamp-2 break-all" :class="task.checked ? 'line-through text-fg-subtle' : 'text-fg'">
+                  <text class="text-base leading-snug line-clamp-2 break-all" :class="task.checked ? 'text-fg-muted' : 'text-fg'">
                     {{ task.title }}
                   </text>
-                  <text v-if="task.description" class="text-xs text-fg-muted block truncate mt-1">{{ task.description }}</text>
+                  <text
+                    v-if="task.description"
+                    class="text-sm block truncate mt-0.5"
+                    :class="task.checked ? 'text-fg-subtle' : 'text-fg-muted'"
+                  >{{ task.description }}</text>
                 </view>
-                <text v-if="task.timeLabel" class="text-xs shrink-0" :class="task.timeClass">{{ task.timeLabel }}</text>
+                <text v-if="task.timeLabel" class="text-xs shrink-0 tabular-nums" :class="task.timeClass">{{ task.timeLabel }}</text>
               </view>
             </view>
             <view v-if="loadingMore || hasMore" class="py-2 text-center text-xs text-fg-muted" @tap="loadMoreTasks">
@@ -163,7 +167,7 @@
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">任务描述（可选）</text>
               <textarea v-model="newTask.description" placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
               <text class="text-xs text-fg-subtle">{{ newTask.description.length }}/500</text>
             </view>
 
@@ -210,11 +214,11 @@
       </template>
       <template #footer>
         <view @tap="hideAddModal"
-          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center text-sm font-medium">
           取消
         </view>
         <view @tap="submitTask" :class="[
-          'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+          'flex-1 py-3 px-4 rounded-lg text-center text-white text-sm font-medium',
           canSubmit ? 'bg-success' : 'bg-line',
         ]">
           {{ submitting ? "添加中..." : "添加" }}
@@ -243,7 +247,7 @@
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">任务描述（可选）</text>
               <textarea v-model="editTask.description" placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 box-border w-full" maxlength="500" />
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
               <text class="text-xs text-fg-subtle">{{ editTask.description.length }}/500</text>
             </view>
 
@@ -290,11 +294,11 @@
       </template>
       <template #footer>
         <view @tap="hideEditModal"
-          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center font-medium">
+          class="flex-1 py-3 px-4 bg-surface-muted text-fg-muted rounded-lg text-center text-sm font-medium">
           取消
         </view>
         <view @tap="updateTask" :class="[
-          'flex-1 py-3 px-4 rounded-lg text-center text-white font-medium',
+          'flex-1 py-3 px-4 rounded-lg text-center text-white text-sm font-medium',
           canEditSubmit ? 'bg-success' : 'bg-line',
         ]">
           {{ submitting ? "更新中..." : "更新" }}
@@ -306,7 +310,9 @@
 
 <script setup>
 import AppModal from "../../../components/AppModal.vue";
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, ref, watch } from "vue";
+import { useHomeSection } from "../../../composables/useHomeSection";
+import { HOME_TASK_SIZE } from "../../../api/home";
 import Taro from "@tarojs/taro";
 import { showNativeModal } from "../../../utils/modal";
 import { useAuthStore } from "../../../stores/auth";
@@ -333,8 +339,6 @@ const updatingIds = ref(new Set());
 watch(() => showAddModal.value || showEditModal.value, visible => emit('modal-visibility-change', visible));
 
 // 待完成任务分页相关
-const pendingCurrentPage = ref(1);
-const pendingPageSize = ref(10);
 const isLoadingMorePending = ref(false);
 const hasMorePendingData = ref(true);
 
@@ -387,10 +391,10 @@ const priorityOptions = [
 ];
 
 // 计算属性
-const visible = ref(false);
 const now = ref(Date.now());
-const initializing = ref(false);
-const loadFailed = ref(false);
+const { visible, loading: initializing, failed: loadFailed, reload: loadData } = useHomeSection(
+  'tasks', studyTaskStore, applyTaskOverview, studyTaskStore.clearStudyTasks
+);
 const isLoading = computed(() => initializing.value || studyTaskStore.isLoading);
 const pendingTasks = computed(() => studyTaskStore.sortedPendingTasks);
 const completedTasks = computed(() => studyTaskStore.completedTasksList);
@@ -718,41 +722,34 @@ const toggleTaskStatus = async (task) => {
   }
 };
 
-// 首屏并行获取待完成任务和统计，已完成列表在首次打开时获取。
-const loadData = async () => {
-  if (!authStore.isLoggedIn || isLoading.value) return;
-  const version = studyTaskStore.version;
-  initializing.value = true;
-  loadFailed.value = false;
-  const [pending, counts] = await Promise.allSettled([
-    studyTaskStore.fetchStudyTasks({ page: 1, size: pendingPageSize.value, status: 1 }),
-    studyTaskStore.fetchStudyTaskStats(),
-  ]);
-  if (version !== studyTaskStore.version) return;
-  initializing.value = false;
-  const succeeded = pending.status === 'fulfilled' && counts.status === 'fulfilled';
-  studyTaskStore.isFetchData = succeeded;
-  loadFailed.value = !succeeded;
-  pendingCurrentPage.value = 1;
-  hasMorePendingData.value = pending.value?.data?.length === pendingPageSize.value &&
-    pendingTasks.value.length < stats.value.pending_count;
-};
+// 首屏与统计同时更新，完成记录只在打开对应标签时读取。
+function applyTaskOverview({ pending, stats }) {
+  studyTaskStore.homeRevision++;
+  studyTaskStore.pendingTasks = pending;
+  studyTaskStore.pendingPage = 1;
+  studyTaskStore.stats = stats;
+  hasMorePendingData.value = pending.length === HOME_TASK_SIZE && pending.length < stats.pending_count;
+  studyTaskStore.completedTasks = [];
+  completedCurrentPage.value = 1;
+  completedLoaded.value = false;
+  hasMoreCompletedData.value = true;
+  if (visible.value && activeTab.value === 'completed') loadMoreCompletedTasks();
+}
 
 const loadMorePendingTasks = async () => {
   if (isLoadingMorePending.value || !authStore.isLoggedIn || !hasMorePendingData.value) return;
   const version = studyTaskStore.version;
-  const page = pendingCurrentPage.value + 1;
+  const page = studyTaskStore.pendingPage + 1;
   isLoadingMorePending.value = true;
   try {
     const response = await studyTaskStore.fetchStudyTasks({
       page,
-      size: pendingPageSize.value,
+      size: HOME_TASK_SIZE,
       status: 1,
       append: true,
     });
-    if (version !== studyTaskStore.version) return;
-    pendingCurrentPage.value = page;
-    hasMorePendingData.value = response?.data?.length === pendingPageSize.value &&
+    if (!response || version !== studyTaskStore.version) return;
+    hasMorePendingData.value = response?.data?.length === HOME_TASK_SIZE &&
       pendingTasks.value.length < stats.value.pending_count;
   } catch (error) {
     console.error("加载更多待完成任务失败:", error);
@@ -770,6 +767,7 @@ const loadMoreCompletedTasks = async () => {
     return;
   }
   const version = studyTaskStore.version;
+  const revision = studyTaskStore.homeRevision;
   const page = completedLoaded.value ? completedCurrentPage.value + 1 : 1;
   isLoadingMoreCompleted.value = true;
   try {
@@ -779,7 +777,7 @@ const loadMoreCompletedTasks = async () => {
       size: completedPageSize.value,
       append: page > 1,
     });
-    if (version !== studyTaskStore.version) return;
+    if (!response || version !== studyTaskStore.version) return;
     completedCurrentPage.value = page;
     completedLoaded.value = true;
     hasMoreCompletedData.value = response?.data?.length === completedPageSize.value &&
@@ -787,7 +785,13 @@ const loadMoreCompletedTasks = async () => {
   } catch (error) {
     console.error("加载已完成任务失败:", error);
   } finally {
-    if (version === studyTaskStore.version) isLoadingMoreCompleted.value = false;
+    if (version === studyTaskStore.version) {
+      isLoadingMoreCompleted.value = false;
+      // 请求期间首页数据已刷新，旧分页结果已丢弃，重新读取当前完成列表。
+      if (revision !== studyTaskStore.homeRevision && visible.value && activeTab.value === 'completed' && !completedLoaded.value) {
+        loadMoreCompletedTasks();
+      }
+    }
   }
 };
 
@@ -807,27 +811,18 @@ const switchToCompletedTab = () => {
   if (!completedLoaded.value) return loadMoreCompletedTasks();
 };
 
-watch(() => authStore.isLoggedIn ? authStore.userId : undefined, (userId) => {
-  studyTaskStore.clearStudyTasks();
+watch(visible, shown => {
+  if (shown && activeTab.value === 'completed' && !completedLoaded.value) loadMoreCompletedTasks();
+});
+
+watch(() => authStore.isLoggedIn ? authStore.userId : undefined, () => {
   updatingIds.value.clear();
   activeTab.value = 'pending';
-  initializing.value = false;
   isLoadingMorePending.value = false;
   isLoadingMoreCompleted.value = false;
   completedLoaded.value = false;
   hasMoreCompletedData.value = true;
   hideAddModal();
   hideEditModal();
-  if (visible.value && userId != null) loadData();
 }, { flush: 'sync' });
-
-const activateCard = () => {
-  visible.value = true;
-  now.value = Date.now();
-  if (!studyTaskStore.isFetchData) return loadData();
-};
-
-onMounted(activateCard);
-Taro.useDidShow(activateCard);
-Taro.useDidHide(() => { visible.value = false; });
 </script>
