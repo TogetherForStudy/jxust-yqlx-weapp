@@ -8,7 +8,7 @@
 
 ## 本地开发
 
-建议使用 Node.js 22 或 24、pnpm 和微信开发者工具。在仓库根目录运行以下命令。
+建议使用 Node.js 24、pnpm 11.22.0 和微信开发者工具。在仓库根目录运行以下命令。
 
 ```sh
 pnpm install --frozen-lockfile
@@ -24,6 +24,8 @@ cp -n .env.example .env.local
 | `pnpm build:weapp` | 构建生产微信包 |
 
 构建入口为 [config/index.js](config/index.js)。pnpm 安装时通过 [工作区配置](pnpm-workspace.yaml) 应用 [marked 兼容补丁](patches/marked@18.0.11.patch)。
+
+面向 `main` 的相关 PR 在创建、重新打开或转为待评审时触发 [CI](.github/workflows/ci.yml)，执行单元测试并构建微信小程序。追加提交后可在 Actions 中手动运行。
 
 ## 页面与开发资料
 
