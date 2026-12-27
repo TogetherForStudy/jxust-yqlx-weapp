@@ -48,7 +48,7 @@
 		"eslint-plugin-vue": "^8.0.0",
 		"miniprogram-automator": "^0.13.0",
 		"tailwindcss": "^4.3.1",
-		"terser": "^5.16.8",
+		"terser": "^5.51.3",
 		"vite": "^4.2.0",
 		"weapp-tailwindcss": "^5.1.0"
 	}
