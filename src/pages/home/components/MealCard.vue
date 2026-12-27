@@ -51,7 +51,7 @@
           </view>
         </view>
 
-        <MealTip :meal-id="meal.id" />
+        <MealTip :tip="meal.tip" />
 
         <view
           class="mt-3 flex items-center justify-center gap-1.5 py-2 bg-surface-muted rounded-lg text-xs text-fg-muted"

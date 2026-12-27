@@ -33,7 +33,7 @@
           <text class="i-lucide-map-pin w-3.5 h-3.5 shrink-0"></text>
           <text class="break-all">{{ item.location }}</text>
         </view>
-        <MealTip :meal-id="item.meal_id" />
+        <MealTip :tip="item.tip" />
         <view class="flex gap-2 mt-3 text-sm" :class="saving[item.meal_id] ? 'opacity-50' : ''">
           <view
             class="flex flex-1 justify-center items-center gap-2 py-2 rounded-lg active:opacity-75"
