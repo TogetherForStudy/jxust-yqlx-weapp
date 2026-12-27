@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-folder-open w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看资料库</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">汇集往届真题、笔记重点、实验报告与保研资料</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -65,7 +64,7 @@
 
         <!-- 面包屑 + 排序（非搜索态） -->
         <view v-if="!isSearchMode && !searchFocused" class="flex items-center justify-between gap-2">
-          <view class="flex-1 min-w-0 overflow-hidden">
+          <view v-if="breadcrumb.length > 0" class="flex-1 min-w-0 overflow-hidden">
             <scroll-view
               :scroll-x="true"
               :scroll-left="breadcrumbScrollLeft"
@@ -75,8 +74,7 @@
             >
               <view class="inline-flex items-center gap-1.5 py-0.5">
                 <text
-                  :class="breadcrumb.length === 0 ? 'text-fg font-medium' : 'text-brand'"
-                  class="shrink-0"
+                  class="text-brand shrink-0"
                   @tap="navigateToRoot"
                 >
                   资料库
@@ -94,6 +92,7 @@
               </view>
             </scroll-view>
           </view>
+          <view v-else class="flex-1"></view>
 
           <view
             class="h-7 px-2.5 rounded-lg bg-surface-muted flex items-center gap-1 text-xs text-fg-muted shrink-0 active:opacity-75"
@@ -110,10 +109,10 @@
           class="flex items-center justify-between gap-2 text-xs"
         >
           <view class="min-w-0 flex-1 text-fg-muted truncate">
-            <text v-if="loading">正在搜索「{{ currentSearchKeywords }}」...</text>
-            <text v-else-if="loadError">搜索「{{ currentSearchKeywords }}」失败</text>
+            <text v-if="loading">搜索中...</text>
+            <text v-else-if="loadError">搜索失败</text>
             <text v-else>
-              共找到 <text class="text-brand font-medium tabular-nums">{{ searchTotal }}</text> 份「{{ currentSearchKeywords }}」相关资料
+              共找到 <text class="text-brand font-medium tabular-nums">{{ searchTotal }}</text> 份资料
             </text>
           </view>
           <view
@@ -319,7 +318,6 @@
           >
             <text class="i-lucide-alert-circle w-10 h-10 text-danger block mx-auto mb-2.5"></text>
             <text class="text-fg font-medium text-sm block">{{ loadError }}</text>
-            <text class="text-fg-subtle text-xs mt-1 block">请检查网络后重试</text>
             <view
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
               @tap="loadData(1)"
@@ -470,6 +468,7 @@ import { showNativeModal } from '../../utils/modal'
 import { materialAPI } from '../../api'
 import { useAuthStore } from '../../stores/auth'
 import { formatFileSize, getFileVisual, splitMaterialTags } from '../../utils/materialFile'
+import { createSearchTracker } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
 const authStore = useAuthStore()
@@ -704,6 +703,7 @@ const toggleSort = () => {
 }
 
 let listRequestId = 0
+const searchTracker = createSearchTracker('material')
 const loadData = async (page = 1, { silentRefresh = false } = {}) => {
   const requestId = ++listRequestId
   const categoryId = currentCategoryId.value
@@ -761,7 +761,12 @@ const loadData = async (page = 1, { silentRefresh = false } = {}) => {
       materials.value = nextItems
     }
     currentPage.value = page
-    if (keywords) searchTotal.value = result.total || 0
+    if (keywords) {
+      searchTotal.value = result.total || 0
+      if (!append && !silentRefresh) {
+        searchTracker.query(result.total || 0)
+      }
+    }
     hasMore.value = (result.total || 0) > page * PAGE_SIZE
   } catch (error) {
     if (requestId !== listRequestId) return
@@ -901,6 +906,7 @@ const navigateToBreadcrumb = (index) => {
 }
 
 const enterMaterial = (material) => {
+  if (isSearchMode.value) searchTracker.click()
   Taro.navigateTo({
     url: `/pages/materials/detail/index?md5=${material.md5}`,
   })

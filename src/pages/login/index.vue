@@ -131,9 +131,7 @@ const handleWechatLogin = async () => {
     }, 1000)
     // 注意：登录成功后不重新启用按钮
 
-  } catch (error) {
-    console.error('登录失败:', error)
-
+  } catch {
     // 登录失败，等待2秒（错误提示消失）后再启用按钮
     setTimeout(() => {
       loginButtonDisabled.value = false
@@ -144,7 +142,8 @@ const handleWechatLogin = async () => {
 }
 
 // 页面显示时检查是否已登录
-Taro.useDidShow(() => {
+Taro.useDidShow(async () => {
+  await authStore.waitForCredentials()
   if (authStore.isLoggedIn) {
     // 已登录，跳转到首页
     Taro.switchTab({ url: '/pages/home/index' })

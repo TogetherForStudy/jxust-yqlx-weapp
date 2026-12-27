@@ -1,16 +1,8 @@
-import { get, request } from '../utils/request'
+import { get } from '../utils/request'
 
 export const systemAPI = {
   healthCheck() {
-    return request({
-      url: '/health',
-      method: 'GET',
-      data: {},
-      silent: true,
-      skipAuthRefresh: true,
-      retryOnAuthFailure: false,
-      handleAuthFailure: false
-    })
+    return get('/health', null, { publicRequest: true, silent: true })
   }
 }
 

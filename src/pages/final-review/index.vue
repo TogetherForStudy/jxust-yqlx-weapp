@@ -75,7 +75,7 @@
         <view class="flex items-center justify-between gap-2">
           <view class="flex items-center gap-1.5">
             <text class="i-lucide-history w-4 h-4 text-brand"></text>
-            <text class="text-xs font-medium text-brand">继续上次复习</text>
+            <text class="text-xs font-medium text-brand">最近复习</text>
           </view>
           <text class="text-xs text-fg-subtle whitespace-nowrap">
             {{ recentSession.modeLabel }} · {{ recentSession.current }}/{{ recentSession.total }}
@@ -89,7 +89,7 @@
             </text>
           </view>
           <view class="px-3.5 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-medium whitespace-nowrap shrink-0">
-            继续刷题
+            继续
           </view>
         </view>
       </view>

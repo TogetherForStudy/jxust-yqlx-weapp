@@ -6,13 +6,12 @@
   />
   <view class="min-h-screen bg-page text-fg" :class="[themeStore.rootClass]">
     <!-- 未登录或未绑定班级时的提示页面 -->
-    <view v-if="(!authStore.isLoggedIn || !authStore.userClass) && !scheduleStore.isLoading" class="flex flex-col items-center justify-center h-screen px-8 text-center">
+    <view v-if="(!authStore.isLoggedIn || !authStore.userClass) && !isBlockingLoading" class="flex flex-col items-center justify-center h-screen px-8 text-center">
       <view class="w-16 h-16 rounded-2xl bg-brand-soft text-brand flex items-center justify-center mb-4">
         <view class="i-lucide-calendar-days w-8 h-8"></view>
       </view>
-      <view class="text-base font-semibold text-fg mb-1.5">课程表</view>
       <view class="text-sm text-fg-muted mb-7">
-        {{ authStore.isLoggedIn ? '绑定班级后即可查看专属课程表' : '登录后即可查看你的专属课程表' }}
+        {{ authStore.isLoggedIn ? '绑定班级后查看课表' : '登录后查看课表' }}
       </view>
       <view
         class="bg-brand text-white px-8 py-3 rounded-xl text-sm font-medium shadow-sm active:opacity-85"
@@ -23,7 +22,7 @@
     </view>
 
     <!-- 课程表页面 -->
-    <view v-if="authStore.isLoggedIn && authStore.userClass && !scheduleStore.isLoading" class="h-screen flex flex-col">
+    <view v-if="authStore.isLoggedIn && authStore.userClass && !isBlockingLoading" class="h-screen flex flex-col">
       <!-- 顶部控制栏：左右等宽 flex-1 保证中间周次严格居中 -->
       <view class="bg-surface px-2 py-1.5 flex items-center gap-1 shrink-0 relative z-10">
         <!-- 左侧：帮助按钮 + 班级名（点击仍可切换班级） -->
@@ -57,7 +56,7 @@
           <view
             @tap="handleWeekClick"
             class="px-1.5 py-1 rounded-lg text-sm font-semibold tabular-nums transition-all duration-200 active:bg-surface-muted"
-            :class="previousWeekAnimate || nextWeekAnimate ? 'text-brand scale-105' : 'text-fg'"
+            :class="previousWeekAnimate || nextWeekAnimate || scheduleRevealActive ? 'text-brand scale-105' : 'text-fg'"
           >
             {{ scheduleStore.isInSemester ? `第${scheduleStore.currentWeek}周` : '假期中' }}
           </view>
@@ -104,6 +103,7 @@
         <schedule-table
           :show-weekend="showWeekend"
           :show-not-current-week="showNotCurrentWeek"
+          :reveal-active="scheduleRevealActive"
           @course-click="handleCourseClick"
           @empty-cell-click="handleEmptyCellClick"
           @swipe-gesture="handleSwipeGesture"
@@ -137,7 +137,7 @@
     </view>
 
     <!-- 加载状态 -->
-    <view v-if="scheduleStore.isLoading" class="flex flex-col items-center justify-center h-screen gap-2">
+    <view v-if="isBlockingLoading" class="flex flex-col items-center justify-center h-screen gap-2">
       <text class="i-lucide-loader-circle w-6 h-6 text-brand animate-spin"></text>
       <text class="text-sm text-fg-muted">加载课表中...</text>
     </view>
@@ -195,7 +195,7 @@
         <!-- 离线数据提醒 -->
         <view class="mt-3 mx-4 flex items-center gap-2 px-3 py-2 bg-warning-soft rounded-xl">
           <view class="i-lucide-alert-triangle w-4 h-4 text-warning shrink-0"></view>
-          <view class="text-xs text-warning leading-relaxed">课表为离线数据，可能与实际有差异，请与教务系统核对后使用，点击任意格子均可自由编辑。</view>
+          <view class="text-xs text-warning leading-relaxed">课表为离线数据，可能与实际有差异，请以教务系统为准。</view>
         </view>
 
         <!-- 功能说明网格 -->
@@ -205,49 +205,37 @@
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-arrow-left-right w-4 h-4 text-brand mb-1"></view>
                 <view class="text-sm font-medium text-fg">切换班级</view>
-                <view class="text-xs text-fg-subtle mt-0.5">点击左上角班级名</view>
+                <view class="text-xs text-fg-subtle mt-0.5">左上角班级名</view>
               </view>
 
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-edit w-4 h-4 text-success mb-1"></view>
                 <view class="text-sm font-medium text-fg">编辑课程</view>
-                <view class="text-xs text-fg-subtle mt-0.5">点击格子新增或编辑</view>
-              </view>
-
-              <view class="bg-page rounded-xl px-3 py-2.5">
-                <view class="i-lucide-move-horizontal w-4 h-4 text-purple-500 mb-1"></view>
-                <view class="text-sm font-medium text-fg">切换周次</view>
-                <view class="text-xs text-fg-subtle mt-0.5">左右滑动或点箭头</view>
+                <view class="text-xs text-fg-subtle mt-0.5">点课程或空格</view>
               </view>
 
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-calendar-check w-4 h-4 text-danger mb-1"></view>
                 <view class="text-sm font-medium text-fg">选择周数</view>
-                <view class="text-xs text-fg-subtle mt-0.5">点击顶部「第X周」</view>
-              </view>
-
-              <view class="bg-page rounded-xl px-3 py-2.5">
-                <view class="i-lucide-corner-down-left w-4 h-4 text-warning mb-1"></view>
-                <view class="text-sm font-medium text-fg">回到本周</view>
-                <view class="text-xs text-fg-subtle mt-0.5">点击星期栏快速返回</view>
+                <view class="text-xs text-fg-subtle mt-0.5">顶部「第X周」</view>
               </view>
 
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-calendar-days w-4 h-4 text-teal-500 mb-1"></view>
                 <view class="text-sm font-medium text-fg">显示周末</view>
-                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-calendar-days w-3 h-3 inline-block align-middle"></view> 按钮</view>
+                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-calendar-days w-3 h-3 inline-block align-middle"></view></view>
               </view>
 
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-eye w-4 h-4 text-cyan-500 mb-1"></view>
                 <view class="text-sm font-medium text-fg">非本周课程</view>
-                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-eye w-3 h-3 inline-block align-middle"></view> 按钮</view>
+                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-eye w-3 h-3 inline-block align-middle"></view></view>
               </view>
 
               <view class="bg-page rounded-xl px-3 py-2.5">
                 <view class="i-lucide-calendar-range w-4 h-4 text-indigo-500 mb-1"></view>
                 <view class="text-sm font-medium text-fg">切换学期</view>
-                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-calendar-range w-3 h-3 inline-block align-middle"></view> 按钮</view>
+                <view class="text-xs text-fg-subtle mt-0.5">右上角 <view class="i-lucide-calendar-range w-3 h-3 inline-block align-middle"></view></view>
               </view>
             </view>
           </view>
@@ -255,13 +243,7 @@
       </template>
       <template #footer>
         <view
-          @tap="handleHelpModalConfirm(true)"
-          class="bg-surface-muted text-fg-muted text-center py-2.5 flex-1 rounded-xl text-sm font-medium active:bg-line"
-        >
-          不再显示
-        </view>
-        <view
-          @tap="handleHelpModalConfirm(false)"
+          @tap="showHelpModal = false"
           class="bg-brand text-white text-center py-2.5 flex-1 rounded-xl text-sm font-medium active:opacity-85"
         >
           我知道了
@@ -273,7 +255,11 @@
     <semester-change-modal
       :visible="showSemesterChangeModal"
       :new-semester="newSemesterName"
+      :previous-semester="previousSemesterName"
+      :status="semesterChangeStatus"
+      :error-message="semesterChangeError"
       @confirm="handleSemesterChangeConfirm"
+      @exited="handleSemesterChangeExited"
     />
 
     <!-- 学期切换弹窗 -->
@@ -330,12 +316,14 @@
 <script setup>
 import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
-import { ref, onMounted, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
-import { showNativeModal } from '../../utils/modal'
+import { showNativeLoading, showNativeModal } from '../../utils/modal'
 import { useScheduleStore } from '../../stores/schedule'
 import { useAuthStore } from '../../stores/auth'
 import { BIZ_STATUS_CODES } from '../../utils/constants'
+import { semesterCache } from '../../utils/semesterCache'
+import { trackEvent } from '../../utils/telemetry'
 import ScheduleTable from './components/ScheduleTable.vue'
 import CourseDetailModal from './components/CourseDetailModal.vue'
 import CourseEditModal from './components/CourseEditModal.vue'
@@ -382,7 +370,34 @@ const showHelpModal = ref(false)
 const showSemesterModal = ref(false)
 const showSemesterChangeModal = ref(false)
 const newSemesterName = ref('')
+const previousSemesterName = ref('')
+const semesterChangeStatus = ref('idle')
+const semesterChangeError = ref('')
+const scheduleRevealActive = ref(false)
 let hasShownNoScheduleTip = false
+let semesterConfirmVersion = 0
+let scheduleRevealTimer = null
+
+const isBlockingLoading = computed(() => {
+  return scheduleStore.isLoading && !showSemesterChangeModal.value && semesterChangeStatus.value === 'idle'
+})
+
+const triggerScheduleReveal = () => {
+  if (scheduleRevealTimer) {
+    clearTimeout(scheduleRevealTimer)
+    scheduleRevealTimer = null
+  }
+  scheduleRevealActive.value = false
+  scheduleRevealTimer = setTimeout(() => {
+    scheduleRevealActive.value = true
+    scheduleRevealTimer = setTimeout(() => {
+      scheduleRevealActive.value = false
+      scheduleRevealTimer = null
+    }, 680)
+  }, 30)
+}
+
+const waitMs = (ms) => new Promise((resolve) => setTimeout(resolve, ms))
 
 // 编辑相关状态
 const editModalVisible = ref(false)
@@ -464,6 +479,7 @@ const applyWeekendVisibility = () => {
 const toggleWeekend = () => {
   showWeekend.value = !showWeekend.value
   weekendUserPref.value = showWeekend.value
+  trackEvent('schedule_action', { action: 'weekend_toggle', value: showWeekend.value ? 'on' : 'off' })
   try {
     Taro.setStorageSync(WEEKEND_PREF_KEY, showWeekend.value)
   } catch (error) {
@@ -478,6 +494,7 @@ watch(
 
 const toggleNotCurrentWeek = () => {
   showNotCurrentWeek.value = !showNotCurrentWeek.value
+  trackEvent('schedule_action', { action: 'not_current_week_toggle', value: showNotCurrentWeek.value ? 'on' : 'off' })
   try {
     Taro.setStorageSync(NOT_CURRENT_WEEK_PREF_KEY, showNotCurrentWeek.value)
   } catch (error) {
@@ -628,18 +645,22 @@ const handleSemesterSelect = async (semesterId) => {
     return
   }
 
+  const hideLoading = showNativeLoading({ title: '加载中...', mask: true })
   try {
-    Taro.showLoading({ title: '加载中...', mask: true })
     const switched = await scheduleStore.switchSemester(semesterId)
+    hideLoading()
     if (!switched) return
+    trackEvent('schedule_action', { action: 'semester_switch' })
     showSemesterModal.value = false
     hasShownNoScheduleTip = false
+    triggerScheduleReveal()
 
     Taro.showToast({
       title: '切换成功',
       icon: 'success'
     })
   } catch (error) {
+    hideLoading()
     if (isCourseTableNotFoundError(error)) {
       console.warn('该学期暂无课表:', semesterId)
       showCourseTableNotFoundModal()
@@ -651,34 +672,7 @@ const handleSemesterSelect = async (semesterId) => {
       icon: 'error'
     })
   } finally {
-    Taro.hideLoading()
-  }
-}
-
-const shouldShowHelpModal = () => {
-  try {
-    const dontShowHelpModal = Taro.getStorageSync('dontShowHelpModal')
-    return !dontShowHelpModal
-  } catch (error) {
-    console.error('读取存储失败:', error)
-    return true
-  }
-}
-
-const handleHelpModalConfirm = (dontShowAgain = false) => {
-  if (dontShowAgain) {
-    try {
-      Taro.setStorageSync('dontShowHelpModal', true)
-    } catch (error) {
-      console.error('保存存储失败:', error)
-    }
-  }
-  showHelpModal.value = false
-}
-
-const showHelpGuide = () => {
-  if (shouldShowHelpModal()) {
-    showHelpModal.value = true
+    hideLoading()
   }
 }
 
@@ -688,16 +682,21 @@ const loadCourseData = async () => {
       await scheduleStore.initialize()
       hasShownNoScheduleTip = false
 
-      if (scheduleStore.hasChanged) {
-        newSemesterName.value = scheduleStore.newSemester
+      if (scheduleStore.hasChanged && !showSemesterChangeModal.value && semesterChangeStatus.value === 'idle') {
+        const nextSem = scheduleStore.newSemester
+        const lastKnown = semesterCache.getLastKnownCurrent()
+        const prevCandidate = (lastKnown && lastKnown !== nextSem)
+          ? lastKnown
+          : (scheduleStore.semester && scheduleStore.semester !== nextSem ? scheduleStore.semester : '')
+
+        previousSemesterName.value = prevCandidate
+        newSemesterName.value = nextSem
+        semesterChangeStatus.value = 'idle'
+        semesterChangeError.value = ''
         showSemesterChangeModal.value = true
       }
 
       applyWeekendVisibility()
-
-      if (Object.keys(scheduleStore.courseData).length > 0) {
-        showHelpGuide()
-      }
     } catch (error) {
       if (error.message && error.message.includes('未设置班级')) {
         return
@@ -715,30 +714,56 @@ const loadCourseData = async () => {
 }
 
 const handleSemesterChangeConfirm = async () => {
-  showSemesterChangeModal.value = false
+  if (semesterChangeStatus.value !== 'idle') return
+
+  const confirmVersion = ++semesterConfirmVersion
+  semesterChangeStatus.value = 'loading'
+  semesterChangeError.value = ''
+  const startedAt = Date.now()
+
   try {
-    Taro.showLoading({ title: '切换中...', mask: true })
     const switched = await scheduleStore.switchSemester(newSemesterName.value)
-    if (!switched) return
+    if (confirmVersion !== semesterConfirmVersion) return
+    if (!switched) {
+      semesterChangeStatus.value = 'idle'
+      return
+    }
+    trackEvent('schedule_action', { action: 'semester_switch' })
     scheduleStore.acknowledgeCurrentSemester()
     hasShownNoScheduleTip = false
-    Taro.showToast({
-      title: '切换成功',
-      icon: 'success'
-    })
+
+    // 保证加载态停留短暂一拍，避免秒返时状态闪烁
+    const elapsed = Date.now() - startedAt
+    if (elapsed < 380) {
+      await waitMs(380 - elapsed)
+      if (confirmVersion !== semesterConfirmVersion) return
+    }
+
+    semesterChangeStatus.value = 'success'
+    await waitMs(420)
+    if (confirmVersion !== semesterConfirmVersion) return
+
+    showSemesterChangeModal.value = false
+    triggerScheduleReveal()
   } catch (error) {
+    if (confirmVersion !== semesterConfirmVersion) return
     if (isCourseTableNotFoundError(error)) {
       console.warn('新学期暂无课表:', newSemesterName.value)
+      semesterChangeStatus.value = 'idle'
+      showSemesterChangeModal.value = false
       showCourseTableNotFoundModal()
     } else {
       console.error('切换学期失败:', error)
-      Taro.showToast({
-        title: '切换失败',
-        icon: 'error'
-      })
+      semesterChangeStatus.value = 'idle'
+      semesterChangeError.value = '切换失败，请稍后重试'
     }
-  } finally {
-    Taro.hideLoading()
+  }
+}
+
+const handleSemesterChangeExited = () => {
+  if (!showSemesterChangeModal.value) {
+    semesterChangeStatus.value = 'idle'
+    semesterChangeError.value = ''
   }
 }
 
@@ -750,7 +775,20 @@ onMounted(async () => {
   Taro.eventCenter.on('reloadSchedule', reloadScheduleHandler)
 })
 
+onBeforeUnmount(() => {
+  semesterConfirmVersion += 1
+  if (scheduleRevealTimer) {
+    clearTimeout(scheduleRevealTimer)
+    scheduleRevealTimer = null
+  }
+})
+
 Taro.useUnload(() => {
+  semesterConfirmVersion += 1
+  if (scheduleRevealTimer) {
+    clearTimeout(scheduleRevealTimer)
+    scheduleRevealTimer = null
+  }
   Taro.eventCenter.off('reloadSchedule', reloadScheduleHandler)
 })
 

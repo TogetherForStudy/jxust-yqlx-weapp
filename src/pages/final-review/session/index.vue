@@ -155,10 +155,11 @@
 
         <view
           v-if="mode === 'practice' && sessionStats.unanswered > 0"
-          class="text-xs text-fg-muted active:opacity-70"
+          class="inline-flex items-center justify-center gap-0.5 text-xs text-brand active:opacity-70"
           @tap="showAnswerSheet = true"
         >
-          还有 {{ sessionStats.unanswered }} 题未作答，点此打开答题卡补做 →
+          <text>{{ sessionStats.unanswered }} 题未作答 · 补做</text>
+          <text class="i-lucide-chevron-right w-3.5 h-3.5"></text>
         </view>
 
         <view class="flex flex-col gap-2.5 pt-1">
@@ -462,7 +463,7 @@
             <textarea
               v-if="mode === 'practice' && !hasSubmitted"
               class="box-border border-solid border-[1px] border-line rounded-xl min-h-[160rpx] w-full p-3 text-sm leading-relaxed bg-page"
-              placeholder="选填：可在此默写思路，也可直接点下方「查看参考答案」"
+              placeholder="默写思路（选填）"
               :value="answerState.textAnswer"
               :auto-height="true"
               @input="onTextAnswerInput"
@@ -481,7 +482,7 @@
               class="p-4 rounded-xl border border-dashed border-line bg-page text-center active:opacity-80"
               @tap="showAnswer = true"
             >
-              <text class="text-sm text-fg-muted">答案已隐藏 · 点击查看参考答案</text>
+              <text class="text-sm text-fg-muted">查看参考答案</text>
             </view>
           </view>
 
@@ -660,7 +661,6 @@
     <AppModal
       v-if="showSettingsModal"
       title="刷题偏好"
-      subtitle="修改后自动保存，对所有期末题库生效"
       icon="i-lucide-sliders-horizontal"
       sheet
       @close="showSettingsModal = false"
@@ -670,10 +670,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('instantJudge')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">单选/判断点击即判</view>
-            <view class="text-xs text-fg-muted mt-0.5">点选项立刻出对错，无需再点提交按钮</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">单选/判断点击即判</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.instantJudge ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -686,10 +683,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('autoNextOnCorrect')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">答对自动下一题</view>
-            <view class="text-xs text-fg-muted mt-0.5">考试模式做对自动翻页，做错停留看正确答案</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">答对自动下一题</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.autoNextOnCorrect ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -702,10 +696,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('tapCorrectToNext')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">判题后点正确项下一题</view>
-            <view class="text-xs text-fg-muted mt-0.5">判题后点击正确答案选项可直接进入下一题</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">判题后点正确项下一题</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.tapCorrectToNext ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -718,10 +709,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('autoRemoveWrong')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">错题答对自动移出</view>
-            <view class="text-xs text-fg-muted mt-0.5">在错题本中答对或标记已掌握后自动移出</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">错题答对自动移出</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.autoRemoveWrong ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -734,10 +722,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleStudyMaskMode"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">学习模式默认默背</view>
-            <view class="text-xs text-fg-muted mt-0.5">切到下一题时自动隐藏答案，点击后再揭晓</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">学习模式默认隐藏答案</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.studyMaskMode ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -750,10 +735,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('subSingleMode')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">复合题逐题展示</view>
-            <view class="text-xs text-fg-muted mt-0.5">开启后阅读/听力等组题逐小题做，关闭则展开全部</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">复合题逐题展示</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.subSingleMode ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -765,9 +747,9 @@
         <!-- 本项目错题本管理 -->
         <view class="pt-3 border-t border-line flex items-center justify-between gap-4">
           <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">清空本项目错题本</view>
+            <view class="text-sm font-medium text-fg">本项目错题本</view>
             <view class="text-xs text-fg-muted mt-0.5">
-              {{ wrongBookIds.length > 0 ? `当前共有 ${wrongBookIds.length} 道错题` : '当前错题本为空' }}
+              {{ wrongBookIds.length > 0 ? `${wrongBookIds.length} 道错题` : '暂无错题' }}
             </view>
           </view>
           <view
@@ -775,7 +757,7 @@
             :class="wrongBookIds.length > 0 ? 'border border-danger text-danger bg-danger-soft active:scale-95' : 'border border-line text-fg-subtle bg-surface-muted'"
             @tap="clearWrongBook"
           >
-            清空错题
+            清空
           </view>
         </view>
       </view>
@@ -790,6 +772,8 @@ import { reactive, ref, computed, onMounted, onBeforeUnmount, nextTick } from "v
 import Taro from "@tarojs/taro";
 import { questionsAPI } from "../../../api";
 import { safeNavigateBack } from "../../../utils";
+import { isTelemetryEnabledByUser, trackEvent } from "../../../utils/telemetry";
+import { practiceOutcome, reviewSegment } from "../reviewTelemetry";
 import AppModal from "../../../components/AppModal.vue";
 import AnswerSheetModal from "../components/AnswerSheetModal.vue";
 import ScoreHistoryModal from "../components/ScoreHistoryModal.vue";
@@ -847,8 +831,35 @@ const projectScores = ref([]);
 const lastScoreSaved = ref(false);
 const lastFinishedDurationSec = ref(0);
 let sessionAttemptId = "";
+let telemetryCheckpoint = null;
 let accumulatedElapsedSec = 0;
 let activeTimerStartAt = 0;
+
+const reportReviewSessionSummary = (completed) => {
+  if (!projectId) return;
+  if (!isTelemetryEnabledByUser()) {
+    telemetryCheckpoint = { disabled: true };
+    return;
+  }
+  const segment = reviewSegment(
+    questionIds.value, sessionAnswerMap, mode.value, getTotalElapsedSec(), completed, telemetryCheckpoint
+  );
+  if (!segment) return;
+  const queued = trackEvent("review_session_summary", {
+    project_id: projectId,
+    scope: useWrongBook.value ? "wrongbook" : scopeType.value,
+    ...segment.props,
+    settings: {
+      instantJudge: Boolean(settings.instantJudge),
+      autoNextOnCorrect: Boolean(settings.autoNextOnCorrect),
+      tapCorrectToNext: Boolean(settings.tapCorrectToNext),
+      autoRemoveWrong: Boolean(settings.autoRemoveWrong),
+      studyMaskMode: Boolean(settings.studyMaskMode),
+      subSingleMode: Boolean(settings.subSingleMode),
+    },
+  }, segment.checkpoint.sample);
+  telemetryCheckpoint = queued ? segment.checkpoint : { disabled: true };
+};
 
 const createAttemptId = () => `${Date.now()}_${Math.random().toString(36).slice(2, 6)}`;
 
@@ -1097,14 +1108,11 @@ const sessionStats = computed(() => {
     if (!entry) continue;
     if (entry.hasSubmitted) {
       answered += 1;
-      if (entry.resultStatus === "correct" || entry.essayMastered === true) {
+      const outcome = practiceOutcome(entry);
+      if (outcome === true) {
         judged += 1;
         correct += 1;
-      } else if (
-        entry.resultStatus === "incorrect" ||
-        entry.resultStatus === "partial" ||
-        entry.essayMastered === false
-      ) {
+      } else if (outcome === false) {
         judged += 1;
         wrong += 1;
       }
@@ -1384,6 +1392,7 @@ const resetSessionState = () => {
   lastScoreSaved.value = false;
   lastFinishedDurationSec.value = 0;
   sessionAttemptId = createAttemptId();
+  telemetryCheckpoint = null;
   accumulatedElapsedSec = 0;
   activeTimerStartAt = Date.now();
 };
@@ -1961,6 +1970,8 @@ const onTextAnswerInput = (event) => {
 };
 
 const finishCurrentSession = () => {
+  pauseDurationClock();
+  reportReviewSessionSummary(true);
   endSession();
   sessionFinished.value = true;
   currentQuestion.value = null;
@@ -2252,6 +2263,7 @@ const saveProgress = () => {
       answerSnapshot: serializeAnswerSnapshot(sessionAnswerMap, questionIds.value.length),
       elapsedSec: getTotalElapsedSec(),
       attemptId: sessionAttemptId,
+      telemetryCheckpoint,
       timestamp: Date.now(),
       version: sessionVersion.value,
     };
@@ -2412,6 +2424,7 @@ const initResumeSession = async () => {
   if (progress.elapsedSec) {
     accumulatedElapsedSec = Math.max(0, Number(progress.elapsedSec) || 0);
   }
+  telemetryCheckpoint = progress.telemetryCheckpoint || null;
   if (progress.attemptId) {
     sessionAttemptId = String(progress.attemptId);
   }
@@ -2462,6 +2475,7 @@ Taro.useDidHide(() => {
 
 onBeforeUnmount(() => {
   pauseDurationClock();
+  reportReviewSessionSummary(false);
   flushSaveProgressOnLeave();
   endSession();
 });

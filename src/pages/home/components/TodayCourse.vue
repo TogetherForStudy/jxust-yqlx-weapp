@@ -25,10 +25,10 @@
         >
           <view class="i-lucide-book-open text-2xl text-fg-subtle mb-2"></view>
           <text class="text-fg-muted text-sm">
-            {{ authStore.isLoggedIn ? '绑定课表后查看今日课程' : '登录后查看今日课程' }}
+            {{ authStore.isLoggedIn ? '绑定班级后查看今日课程' : '登录后查看今日课程' }}
           </text>
           <text v-if="authStore.isLoggedIn" class="text-brand text-xs mt-1">
-            点击前往绑定 ›
+            去绑定 ›
           </text>
         </view>
 
@@ -40,8 +40,7 @@
         >
           <view class="i-lucide-info text-2xl text-warning mb-2"></view>
           <text class="text-fg font-medium">非本学期课表</text>
-          <text class="text-fg-muted text-sm mt-0.5">查看今日课程需切换至当前学期</text>
-          <text class="text-brand text-xs mt-1.5">点击前往切换 ›</text>
+          <text class="text-brand text-xs mt-1.5">去切换 ›</text>
         </view>
 
         <!-- 今日无课程状态 -->

@@ -84,14 +84,13 @@
         class="px-4 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-medium active:opacity-75"
         @tap="triggerSearch"
       >
-        点击重试
+        重试
       </view>
     </view>
 
     <!-- 搜索结果 -->
     <view v-else-if="searchResults.length > 0" class="bg-surface rounded-xl shadow-sm overflow-hidden">
-      <view class="px-4 py-3 border-b border-line flex items-center justify-between">
-        <text class="text-sm font-medium text-fg">搜索结果</text>
+      <view class="px-4 py-2.5 border-b border-line flex items-center justify-end">
         <text class="text-xs text-fg-subtle tabular-nums">共 {{ totalCount }} 个班级</text>
       </view>
 
@@ -149,39 +148,25 @@
       <text class="text-xs text-fg-subtle mt-1">可尝试输入更短的关键词，如专业简称或年级</text>
     </view>
 
-    <!-- 初始引导 -->
-    <view v-else class="bg-surface rounded-xl shadow-sm p-8 flex flex-col items-center text-center">
-      <view class="w-12 h-12 rounded-2xl bg-brand-soft text-brand flex items-center justify-center mb-3">
-        <text class="i-lucide-search w-6 h-6"></text>
-      </view>
-      <text class="text-sm font-medium text-fg">输入班级关键词快速查找</text>
-      <text class="text-xs text-fg-subtle mt-1">支持年级、专业或班号模糊搜索</text>
-    </view>
-
     <!-- 重置个人课表：仅在用户编辑过当前学期课表时显示 -->
     <view
       v-if="authStore.userInfo?.class_id && scheduleStore.hasPersonalSchedule"
       class="bg-surface rounded-xl p-4 shadow-sm flex items-center justify-between gap-3"
     >
-      <view class="flex-1 min-w-0 flex flex-col gap-0.5">
-        <text class="text-sm font-medium text-fg">重置当前学期个人课表</text>
-        <text class="text-xs text-fg-subtle leading-relaxed">
-          恢复为班级初始课表，清除手动编辑内容
-        </text>
-      </view>
+      <text class="text-sm font-medium text-fg flex-1 min-w-0">恢复班级初始课表</text>
       <view
         @tap="handleResetSchedule"
         class="shrink-0 px-3.5 py-2 rounded-xl bg-danger-soft text-danger text-xs font-medium active:opacity-80"
       >
-        重置课表
+        重置
       </view>
     </view>
 
     <!-- 确认绑定弹窗 -->
-    <AppModal v-if="selectedClass" title="确认绑定班级" :closable="false">
-      <view class="p-4 flex flex-col gap-1.5">
-        <text class="text-sm text-fg-muted">将课表班级切换为：</text>
-        <text class="text-base font-semibold text-fg">{{ selectedClass.class_id }}</text>
+    <AppModal v-if="selectedClass" :closable="false">
+      <view class="px-6 pt-6 pb-5 flex flex-col items-center text-center gap-2">
+        <text class="text-base font-semibold text-fg">确认绑定班级</text>
+        <text class="text-lg font-semibold text-brand">{{ selectedClass.class_id }}</text>
       </view>
       <template #footer>
         <view
@@ -212,6 +197,7 @@ import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
 import { courseTableAPI } from '../../../api/index'
 import { safeNavigateBack } from '../../../utils/index'
+import { createSearchTracker } from '../../../utils/telemetry'
 
 const themeStore = useThemePage()
 
@@ -293,6 +279,7 @@ const isBinding = ref(false)
 // 防抖搜索与请求序号防并发串台
 let searchTimer = null
 let searchRequestVersion = 0
+const searchTracker = createSearchTracker('class')
 
 onBeforeUnmount(() => {
   if (searchTimer) {
@@ -336,7 +323,7 @@ const handleSearchInput = (e) => {
   }
 
   searchTimer = setTimeout(() => {
-    runSearch(val.trim(), 1)
+    runSearch(val.trim())
   }, 450)
 }
 
@@ -359,10 +346,11 @@ const triggerSearch = () => {
     })
     return
   }
-  runSearch(keyword, 1)
+  runSearch(keyword)
 }
 
-const runSearch = async (keyword, page = 1) => {
+const runSearch = async (keyword, targetPage) => {
+  const page = targetPage ?? 1
   const version = ++searchRequestVersion
   isLoading.value = true
   searchError.value = false
@@ -374,6 +362,9 @@ const runSearch = async (keyword, page = 1) => {
     totalPages.value = Math.max(1, Math.ceil(totalCount.value / pageSize))
     currentPage.value = page
     hasSearched.value = true
+    if (targetPage === undefined) {
+      searchTracker.query(totalCount.value)
+    }
   } catch (error) {
     if (version !== searchRequestVersion) return
     console.error('搜索班级失败:', error)
@@ -396,6 +387,7 @@ const nextPage = () => {
 }
 
 const selectClass = (classItem) => {
+  if (hasSearched.value) searchTracker.click()
   selectedClass.value = classItem
 }
 

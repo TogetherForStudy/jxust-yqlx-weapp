@@ -96,9 +96,8 @@
             <view class="w-9 h-9 rounded-xl bg-warning-soft text-warning flex items-center justify-center shrink-0">
               <text class="i-lucide-map-pin w-4 h-4"></text>
             </view>
-            <view class="min-w-0 flex-1 flex flex-col gap-0.5">
+            <view class="min-w-0 flex-1">
               <text class="text-sm font-semibold text-fg">选择所在校区</text>
-              <text class="text-xs text-fg-subtle">选择后自动记住，随时可切换</text>
             </view>
           </view>
 
@@ -156,9 +155,8 @@
           <view class="w-11 h-11 rounded-2xl bg-surface text-warning shadow-xs flex items-center justify-center shrink-0 meal-float">
             <text class="i-lucide-utensils-crossed w-5 h-5"></text>
           </view>
-          <view class="flex-1 min-w-0 flex flex-col gap-0.5">
+          <view class="flex-1 min-w-0">
             <text class="text-sm font-semibold text-fg">{{ readyTitle }}</text>
-            <text class="text-xs text-fg-muted">{{ readySubtitle }}</text>
           </view>
         </view>
 
@@ -254,11 +252,6 @@ const buttonLabel = computed(() => {
 const readyTitle = computed(() => {
   if (period.value === '夜宵') return '今晚夜宵吃什么？'
   return `今天${period.value}吃什么？`
-})
-
-const readySubtitle = computed(() => {
-  if (!authStore.isLoggedIn) return '登录后为你随机推荐'
-  return `在${campus.value}随机推荐一家`
 })
 
 function getBeijingNow() {

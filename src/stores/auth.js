@@ -3,13 +3,19 @@ import Taro from '@tarojs/taro'
 import { showNativeModal } from '../utils/modal'
 import { authAPI, userAPI } from '../api'
 import { getSafeErrorMessage, isTechnicalErrorMessage } from '../utils/errorMessage'
+import { clearCredentials, readCredentials, saveCredentials } from '../utils/authStorage'
 
 const STORAGE_KEYS = {
-  token: 'token',
-  refreshToken: 'refreshToken',
-  accessTokenExpiresAt: 'accessTokenExpiresAt',
   userInfo: 'userInfo',
   features: 'userFeatures'
+}
+
+// 两枚凭据均留在认证模块内，避免被 Pinia 状态快照持久化。
+let credentials = null
+let restoring = null
+
+export function getAccessToken() {
+  return credentials?.token || null
 }
 
 const normalizeTimestampToMs = (timestamp) => {
@@ -38,11 +44,31 @@ const normalizeExpireTokenTitle = (title) => {
   return normalizedTitle
 }
 
+// 续签凭据不经过 Pinia action 的参数或返回值，避免被调试插件记录。
+async function applyCredentials(store, result, renewing = false) {
+  const { token, refresh_token: refreshToken, access_token_expires_at: accessTokenExpiresAt, user_info: userInfo } = result
+  if (!renewing) {
+    store.sessionVersion++
+    clearCredentials()
+    store.features = []
+    store.featuresLoaded = false
+  }
+  const version = store.sessionVersion
+  credentials = { userId: userInfo.id, token, refreshToken, accessTokenExpiresAt }
+  store.userInfo = userInfo
+  store.isLoggedIn = true
+  try {
+    if (!renewing) Taro.removeStorageSync(STORAGE_KEYS.features)
+    Taro.setStorageSync(STORAGE_KEYS.userInfo, userInfo)
+  } catch {
+    console.warn('保存用户信息失败')
+  }
+  await saveCredentials(credentials)
+  if (version !== store.sessionVersion) throw new Error('登录状态已变化')
+}
+
 export const useAuthStore = defineStore('auth', {
   state: () => ({
-    token: null,
-    refreshToken: null,
-    accessTokenExpiresAt: null,
     userInfo: null,
     isLoggedIn: false,
     sessionVersion: 0,
@@ -66,32 +92,48 @@ export const useAuthStore = defineStore('auth', {
   },
 
   actions: {
-    // 初始化认证状态
+    // 同步恢复账号信息，保留首页和离线课表的初始化顺序。发请求前等待凭据解密。
     initAuth() {
+      if (restoring) return restoring
+      const version = this.sessionVersion
       try {
-        const token = Taro.getStorageSync(STORAGE_KEYS.token)
-        const refreshToken = Taro.getStorageSync(STORAGE_KEYS.refreshToken)
-        const accessTokenExpiresAt = Taro.getStorageSync(STORAGE_KEYS.accessTokenExpiresAt)
         const userInfo = Taro.getStorageSync(STORAGE_KEYS.userInfo)
-        const features = Taro.getStorageSync(STORAGE_KEYS.features)
-
-        if (token && userInfo) {
-          this.token = token
-          this.refreshToken = refreshToken || null
-          this.accessTokenExpiresAt = accessTokenExpiresAt || null
-          this.userInfo = userInfo
-          this.isLoggedIn = true
-          this.features = Array.isArray(features) ? features : []
-          this.featuresLoaded = Array.isArray(features)
+        if (!userInfo?.id) {
+          clearCredentials()
+          return
         }
-      } catch (error) {
-        console.error('初始化认证状态失败:', error)
+        const features = Taro.getStorageSync(STORAGE_KEYS.features)
+        this.userInfo = userInfo
+        this.isLoggedIn = true
+        this.features = Array.isArray(features) ? features : []
+        this.featuresLoaded = Array.isArray(features)
+        restoring = readCredentials(userInfo.id).then(pair => {
+          if (version !== this.sessionVersion) return
+          if (!pair) throw new Error('登录凭据不可用')
+          credentials = pair
+        }).catch(() => {
+          if (version === this.sessionVersion) this.expireToken({ showToast: false, navigate: false })
+        }).finally(() => { restoring = null })
+        return restoring
+      } catch {
+        console.warn('初始化认证状态失败')
+        this.clearAuthState()
+        clearCredentials()
       }
+    },
+
+    waitForCredentials() {
+      return restoring
+    },
+
+    canRefresh() {
+      return Boolean(credentials?.refreshToken)
     },
 
     // 微信登录
     async wechatLogin() {
-
+      if (restoring) await restoring
+      const version = this.sessionVersion
       try {
         // 获取微信登录code
         const { code } = await Taro.login()
@@ -101,25 +143,14 @@ export const useAuthStore = defineStore('auth', {
 
         // 调用后端登录接口
         const result = await authAPI.wechatLogin(code)
-        if (result.token && result.refresh_token && result.user_info) {
-          // 保存认证信息
-          this.setAuth({
-            token: result.token,
-            refreshToken: result.refresh_token,
-            accessTokenExpiresAt: result.access_token_expires_at,
-            userInfo: result.user_info
-          })
-          Taro.showToast({
-            title: '登录成功',
-            icon: 'success'
-          })
-          return result
-        } else {
+        if (version !== this.sessionVersion) throw new Error('登录状态已变化')
+        if (!result?.token || !result.refresh_token || !result.user_info?.id) {
           throw new Error('登录响应数据异常')
         }
+        await applyCredentials(this, result)
+        Taro.showToast({ title: '登录成功', icon: 'success' })
+        return result.user_info
       } catch (error) {
-        console.error('微信登录失败:', error)
-
         await showNativeModal({
           title: '登录失败',
           content: getSafeErrorMessage(error, '登录失败，请稍后重试'),
@@ -131,59 +162,9 @@ export const useAuthStore = defineStore('auth', {
       }
     },
 
-    // 设置认证信息
-    setAuth(authData, userInfo) {
-      try {
-        const normalizedAuthData = typeof authData === 'object' && authData !== null
-          ? authData
-          : {
-              token: authData,
-              userInfo
-            }
-
-        const {
-          token,
-          refreshToken = null,
-          accessTokenExpiresAt = null,
-          userInfo: nextUserInfo = null
-        } = normalizedAuthData
-
-        if (this.userId !== nextUserInfo?.id) this.sessionVersion++
-        this.token = token
-        this.refreshToken = refreshToken
-        this.accessTokenExpiresAt = accessTokenExpiresAt || null
-        this.userInfo = nextUserInfo
-        this.isLoggedIn = true
-        // 登录态变化后功能开关需重新拉取，避免沿用上一个账号的白名单
-        this.features = []
-        this.featuresLoaded = false
-
-        // 持久化存储
-        Taro.setStorageSync(STORAGE_KEYS.token, token)
-        Taro.setStorageSync(STORAGE_KEYS.userInfo, nextUserInfo)
-        Taro.removeStorageSync(STORAGE_KEYS.features)
-
-        if (refreshToken) {
-          Taro.setStorageSync(STORAGE_KEYS.refreshToken, refreshToken)
-        } else {
-          Taro.removeStorageSync(STORAGE_KEYS.refreshToken)
-        }
-
-        if (accessTokenExpiresAt) {
-          Taro.setStorageSync(STORAGE_KEYS.accessTokenExpiresAt, accessTokenExpiresAt)
-        } else {
-          Taro.removeStorageSync(STORAGE_KEYS.accessTokenExpiresAt)
-        }
-      } catch (error) {
-        console.error('保存认证信息失败:', error)
-      }
-    },
-
     clearAuthState() {
       this.sessionVersion++
-      this.token = null
-      this.refreshToken = null
-      this.accessTokenExpiresAt = null
+      credentials = null
       this.userInfo = null
       this.isLoggedIn = false
       this.features = []
@@ -191,16 +172,14 @@ export const useAuthStore = defineStore('auth', {
     },
 
     clearAuthStorage() {
-      Taro.removeStorageSync(STORAGE_KEYS.token)
-      Taro.removeStorageSync(STORAGE_KEYS.refreshToken)
-      Taro.removeStorageSync(STORAGE_KEYS.accessTokenExpiresAt)
+      clearCredentials()
       Taro.removeStorageSync(STORAGE_KEYS.userInfo)
       Taro.removeStorageSync(STORAGE_KEYS.features)
     },
 
     isAccessTokenExpiringSoon(bufferMs = 60 * 1000) {
-      const expiresAtMs = normalizeTimestampToMs(this.accessTokenExpiresAt)
-      if (!this.token || !this.refreshToken || !expiresAtMs) {
+      const expiresAtMs = normalizeTimestampToMs(credentials?.accessTokenExpiresAt)
+      if (!credentials?.refreshToken || !expiresAtMs) {
         return false
       }
 
@@ -213,12 +192,12 @@ export const useAuthStore = defineStore('auth', {
         force = false
       } = options
 
-      if (!this.refreshToken) {
+      if (!credentials?.refreshToken) {
         throw new Error('缺少刷新令牌，请重新登录')
       }
 
-      if (!force && this.token && !this.isAccessTokenExpiringSoon()) {
-        return this.token
+      if (!force && !this.isAccessTokenExpiringSoon()) {
+        return
       }
 
       const version = this.sessionVersion
@@ -226,47 +205,31 @@ export const useAuthStore = defineStore('auth', {
         return ongoingRefresh.promise
       }
 
-      const currentRefreshToken = this.refreshToken
+      const currentRefreshToken = credentials.refreshToken
       const promise = (async () => {
         const result = await authAPI.refresh(currentRefreshToken, { silent })
-        if (version !== this.sessionVersion || currentRefreshToken !== this.refreshToken) {
+        if (version !== this.sessionVersion || currentRefreshToken !== credentials?.refreshToken) {
           throw new Error('登录状态已变化')
         }
-        if (!result?.token || !result?.refresh_token || !result?.user_info) {
+        if (!result?.token || !result.refresh_token || !result.user_info?.id || result.user_info.id !== this.userId) {
           throw new Error('刷新登录态失败')
         }
 
-        this.setAuth({
-          token: result.token,
-          refreshToken: result.refresh_token,
-          accessTokenExpiresAt: result.access_token_expires_at,
-          userInfo: result.user_info
-        })
-
-        return result.token
+        await applyCredentials(this, result, true)
       })()
 
       ongoingRefresh = { version, promise }
       try {
         return await promise
-      } catch (error) {
-        console.error('刷新访问令牌失败:', error)
-        throw error
       } finally {
         if (ongoingRefresh?.promise === promise) ongoingRefresh = null
       }
     },
 
     async ensureValidAccessToken(bufferMs = 60 * 1000) {
-      if (!this.token || !this.refreshToken) {
-        return this.token
+      if (this.isAccessTokenExpiringSoon(bufferMs)) {
+        await this.refreshAccessToken({ silent: true, force: true })
       }
-
-      if (!this.isAccessTokenExpiringSoon(bufferMs)) {
-        return this.token
-      }
-
-      return this.refreshAccessToken({ silent: true })
     },
 
     // 退出登录
@@ -276,7 +239,10 @@ export const useAuthStore = defineStore('auth', {
         showToast = true
       } = options
 
-      const accessToken = this.token
+      const version = this.sessionVersion
+      if (restoring) await restoring
+      if (version !== this.sessionVersion) return
+      const accessToken = getAccessToken()
 
       this.clearAuthState()
       this.clearAuthStorage()
@@ -293,12 +259,12 @@ export const useAuthStore = defineStore('auth', {
           authAPI.logout({
             authToken: accessToken,
             silent: true
-          }).catch(error => {
-            console.error('服务端退出登录失败:', error)
+          }).catch(() => {
+            console.warn('服务端退出登录失败')
           })
         }
-      } catch (error) {
-        console.error('服务端退出登录失败:', error)
+      } catch {
+        console.warn('服务端退出登录失败')
       }
     },
 
@@ -314,7 +280,7 @@ export const useAuthStore = defineStore('auth', {
       } = normalizedOptions
       const safeTitle = normalizeExpireTokenTitle(title)
 
-      if (!this.isLoggedIn && !this.token && !this.refreshToken) {
+      if (!this.isLoggedIn && !credentials) {
         return
       }
 
@@ -333,8 +299,8 @@ export const useAuthStore = defineStore('auth', {
         if (navigate) {
           Taro.navigateTo({ url: '/pages/login/index' })
         }
-      } catch (error) {
-        console.error('expireToken处理失败:', error)
+      } catch {
+        console.warn('清理过期登录状态失败')
       }
     },
 
@@ -396,8 +362,10 @@ export const useAuthStore = defineStore('auth', {
         return []
       }
 
+      const version = this.sessionVersion
       try {
         const res = await userAPI.getFeatures()
+        if (version !== this.sessionVersion) return this.features
         const list = Array.isArray(res?.features) ? res.features : []
         this.features = list
         this.featuresLoaded = true

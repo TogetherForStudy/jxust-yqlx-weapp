@@ -2,7 +2,7 @@ import { get, post } from '../utils/request'
 
 export const reviewAPI = {
   getTeacherReviews(params) {
-    return get('/api/v0/reviews/teacher', params)
+    return get('/api/v0/reviews/teacher', params, { publicRequest: true })
   },
 
   createReview(data) {

@@ -4,7 +4,7 @@
     :background-color="themeStore.nativeTheme.pageBg"
     :background-text-style="themeStore.nativeTheme.backgroundTextStyle"
   />
-  <view class="min-h-screen bg-page text-fg px-4 py-4 space-y-4" :class="[themeStore.rootClass]">
+  <view class="discover-page min-h-screen bg-page text-fg px-4 py-4 space-y-4" :class="[themeStore.rootClass]">
     <view v-for="section in sections" :key="section.title">
       <view class="flex justify-between items-center mb-2">
         <text class="text-fg font-medium">{{ section.title }}</text>
@@ -18,19 +18,14 @@
           </text>
         </view>
       </view>
-      <view class="grid grid-cols-4 bg-surface rounded-2xl shadow-sm px-1.5 py-2">
+      <view class="grid grid-cols-4 bg-surface rounded-2xl px-1.5 py-[14rpx]" :class="section.iconClass">
         <view
           v-for="item in section.items"
           :key="item.label"
-          class="flex flex-col items-center py-2.5 rounded-xl active:bg-page active:scale-95 transition-transform duration-150"
+          class="discover-entry flex flex-col items-center justify-center rounded-xl active:bg-page active:scale-95 transition-transform duration-150"
           @tap="handleItemTap(item)"
         >
-          <view
-            class="w-11 h-11 rounded-[28rpx] flex items-center justify-center mb-1.5"
-            :class="item.toneClass"
-          >
-            <text class="w-5.5 h-5.5" :class="item.icon"></text>
-          </view>
+          <view class="highlight-icon discover-icon" :style="item.icon" aria-hidden="true"></view>
           <text class="text-fg text-sm font-medium leading-tight text-center">
             {{ item.label }}
           </text>
@@ -41,6 +36,7 @@
 </template>
 
 <script setup>
+import { discoverIcons } from "./icons";
 import { useThemePage } from '../../composables/useThemePage'
 import { ref, onMounted, onBeforeUnmount } from "vue";
 import { useAuthStore } from "../../stores/auth";
@@ -58,16 +54,6 @@ const authStore = useAuthStore();
 const systemOnlineCount = ref(null);
 const systemOnlineCountTimer = ref(null);
 let lastOnlineFetchAt = 0;
-
-// 统一淡彩圆角方底色板：复用全局语义色，补齐紫/青两档，确保浅深色模式下对比度一致
-const ICON_TONES = {
-  brand: "bg-brand-soft text-brand",
-  success: "bg-success-soft text-success",
-  warning: "bg-warning-soft text-warning",
-  danger: "bg-danger-soft text-danger",
-  violet: "bg-violet-500/10 text-violet-600 dark:bg-violet-400/15 dark:text-violet-400",
-  teal: "bg-teal-500/10 text-teal-600 dark:bg-teal-400/15 dark:text-teal-400",
-};
 
 const fetchSystemOnline = async () => {
   // 未登录时不请求
@@ -234,46 +220,50 @@ const goToGraduation = () => {
 const sections = [
   {
     title: "江理一起来学",
+    iconClass: "discover-core",
     showOnline: true,
     items: [
-      { label: "信息海洋", icon: "i-lucide-bell", toneClass: ICON_TONES.brand, action: goToNotice },
-      { label: "资料库", icon: "i-lucide-folder-open", toneClass: ICON_TONES.success, action: goToDatabase },
-      { label: "英雄榜", icon: "i-lucide-crown", toneClass: ICON_TONES.warning, action: goToHero },
-      { label: "了解我们", icon: "i-lucide-info", toneClass: ICON_TONES.violet, action: goToAbout },
+      { label: "信息海洋", icon: discoverIcons.bell, action: goToNotice },
+      { label: "资料库", icon: discoverIcons.folder, action: goToDatabase },
+      { label: "英雄榜", icon: discoverIcons.crown, action: goToHero },
+      { label: "了解我们", icon: discoverIcons.about, action: goToAbout },
     ],
   },
   {
     title: "学业",
+    iconClass: "discover-study",
     items: [
-      { label: "期末刷题", icon: "i-lucide-list-checks", toneClass: ICON_TONES.violet, action: goToFinalReview },
-      { label: "选课助手", icon: "i-lucide-book-open-check", toneClass: ICON_TONES.brand, action: goToTeacherReviews },
-      { label: "挂科率", icon: "i-lucide-triangle-alert", toneClass: ICON_TONES.danger, action: goToFailRate },
-      { label: "毕业论文", icon: "i-lucide-scroll-text", toneClass: ICON_TONES.success, action: goToGraduationPaper },
-      { label: "教务指南", icon: "i-lucide-book-marked", toneClass: ICON_TONES.teal, action: goToJw },
-      { label: "绩点计算", icon: "i-lucide-calculator", toneClass: ICON_TONES.warning, action: goToGpaCalculator },
-      { label: "毕业条件", icon: "i-lucide-clipboard-check", toneClass: ICON_TONES.success, action: goToGraduation },
-      { label: "保研", icon: "i-lucide-graduation-cap", toneClass: ICON_TONES.brand, action: goToBaoYan },
+      { label: "期末刷题", icon: discoverIcons.practice, action: goToFinalReview },
+      { label: "选课助手", icon: discoverIcons.courses, action: goToTeacherReviews },
+      { label: "挂科率", icon: discoverIcons.chart, action: goToFailRate },
+      { label: "毕业论文", icon: discoverIcons.thesis, action: goToGraduationPaper },
+      { label: "教务指南", icon: discoverIcons.guide, action: goToJw },
+      { label: "绩点计算", icon: discoverIcons.calculator, action: goToGpaCalculator },
+      { label: "毕业条件", icon: discoverIcons.requirements, action: goToGraduation },
+      { label: "保研", icon: discoverIcons.graduation, action: goToBaoYan },
     ],
   },
   {
     title: "校园",
+    iconClass: "discover-campus",
     items: [
-      { label: "成绩打印", icon: "i-lucide-printer", toneClass: ICON_TONES.brand, action: goToAchievePrint },
-      { label: "校历", icon: "i-lucide-calendar-days", toneClass: ICON_TONES.success, action: goToCalendar },
-      { label: "快递地址", icon: "i-lucide-package", toneClass: ICON_TONES.warning, action: goToAddress },
-      { label: "地图", icon: "i-lucide-map", toneClass: ICON_TONES.teal, action: goToMap },
-      { label: "空教室", icon: "i-lucide-door-open", toneClass: ICON_TONES.teal, action: goToEmptyClassroom },
-      { label: "旁听", icon: "i-lucide-presentation", toneClass: ICON_TONES.warning, action: goToAuditCourse },
-      { label: "寻师", icon: "i-lucide-user-search", toneClass: ICON_TONES.violet, action: goToFindTeacher },
+      { label: "成绩打印", icon: discoverIcons.printer, action: goToAchievePrint },
+      { label: "校历", icon: discoverIcons.calendar, action: goToCalendar },
+      { label: "快递地址", icon: discoverIcons.parcel, action: goToAddress },
+      { label: "地图", icon: discoverIcons.map, action: goToMap },
+      { label: "空教室", icon: discoverIcons.classroom, action: goToEmptyClassroom },
+      { label: "旁听", icon: discoverIcons.lecture, action: goToAuditCourse },
+      { label: "寻师", icon: discoverIcons.teacher, action: goToFindTeacher },
     ],
   },
   {
     title: "发展",
+    iconClass: "discover-growth",
     items: [
-      { label: "交换生", icon: "i-lucide-globe", toneClass: ICON_TONES.teal, action: goToExchange },
-      { label: "转专业", icon: "i-lucide-arrow-left-right", toneClass: ICON_TONES.brand, action: goToMajorTransfer },
-      { label: "竞赛", icon: "i-lucide-trophy", toneClass: ICON_TONES.warning, action: goToCompetition },
-      { label: "考级考证", icon: "i-lucide-badge-check", toneClass: ICON_TONES.violet, action: goToQualification },
+      { label: "交换生", icon: discoverIcons.exchange, action: goToExchange },
+      { label: "转专业", icon: discoverIcons.transfer, action: goToMajorTransfer },
+      { label: "竞赛", icon: discoverIcons.trophy, action: goToCompetition },
+      { label: "考级考证", icon: discoverIcons.certificate, action: goToQualification },
     ],
   },
 ];
@@ -297,4 +287,31 @@ Taro.useShareTimeline(() => {
 });
 </script>
 
-<style scoped></style>
+<style>
+.discover-page.theme-light {
+  --discover-core: #9edaff;
+  --discover-campus: #ffad87;
+  --discover-growth: #78e6ba;
+}
+
+.discover-page.theme-dark {
+  --discover-core: rgba(96, 193, 255, 0.3);
+  --discover-campus: rgba(255, 139, 86, 0.39);
+  --discover-growth: rgba(43, 226, 159, 0.35);
+}
+
+.discover-core { --highlight-mark: var(--discover-core); }
+.discover-study { --highlight-mark: var(--highlight-study); }
+.discover-campus { --highlight-mark: var(--discover-campus); }
+.discover-growth { --highlight-mark: var(--discover-growth); }
+
+.discover-entry {
+  min-height: 80PX;
+  gap: 8PX;
+}
+
+.discover-icon {
+  width: 32PX;
+  height: 32PX;
+}
+</style>

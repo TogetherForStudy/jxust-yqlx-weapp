@@ -19,9 +19,9 @@
           <text v-if="prompting" class="text-sm text-brand shrink-0">还记得吗？</text>
           <text v-else class="text-sm text-fg-muted truncate">{{ dailyCard.meaning }}</text>
         </template>
-        <text v-else class="text-sm text-fg-subtle">{{ loadingWord ? '加载中...' : '每日一词 · 点击重试' }}</text>
+        <text v-else class="text-sm text-fg-subtle">{{ loadingWord ? '加载中...' : '每日一词 · 重试' }}</text>
       </view>
-      <view @tap="showSettingsModal" class="flex items-center justify-center w-11 h-11 shrink-0 mr-1 active:opacity-60" role="button" aria-label="首页卡片管理">
+      <view @tap="showSettingsModal" class="flex items-center justify-center w-11 h-11 shrink-0 mr-1 active:opacity-60" role="button" aria-label="卡片管理">
         <view class="i-lucide-settings w-4.5 h-4.5 text-fg-muted"></view>
       </view>
     </view>
@@ -37,8 +37,7 @@
     </view>
 
     <!-- 每日一词详情弹窗 -->
-    <AppModal v-if="isWordDetailVisible && dailyWord" :title="dailyWord.word" icon="i-lucide-book"
-      :subtitle="isRefreshingWord ? '加载新词中...' : '左右滑动切换单词'" @close="hideWordDetail">
+    <AppModal v-if="isWordDetailVisible && dailyWord" :title="dailyWord.word" icon="i-lucide-book" @close="hideWordDetail">
       <!-- 用原生 scroll-view 承载滚动：滚到边界后剩余手势由外层 catch-move 截断，不会传给页面 -->
       <scroll-view
         :scroll-y="true"
@@ -139,49 +138,62 @@
     </AppModal>
 
     <!-- 设置弹窗 -->
-    <AppModal v-if="isSettingsVisible" title="首页卡片管理" icon="i-lucide-sliders-horizontal" subtitle="可调整顺序或隐藏不常用卡片" @close="hideSettingsModal">
+    <AppModal v-if="isSettingsVisible" title="卡片管理" icon="i-lucide-sliders-horizontal" @close="hideSettingsModal">
       <template #default>
         <!-- 卡片列表 -->
-        <scroll-view :scroll-y="true" :enhanced="true" :show-scrollbar="false" class="shrink" style="max-height: 60vh;">
-          <view class="p-4 flex flex-col gap-2">
+        <scroll-view :scroll-y="true" :enhanced="true" :show-scrollbar="false" class="shrink bg-surface" style="max-height: 60vh;">
+          <view class="px-4 divide-y divide-line">
             <view
               v-for="(card, index) in sortableCards"
               :key="card.name"
-              class="bg-page rounded-xl px-3 py-2 flex items-center justify-between gap-2 border border-line"
+              class="py-3 flex items-center justify-between gap-3"
             >
               <view
-                class="flex items-center gap-2.5 flex-1 min-w-0 active:opacity-70"
+                class="flex items-center gap-3 flex-1 min-w-0 py-0.5 active:opacity-70"
+                role="checkbox"
+                :aria-checked="!draftHiddenCards.includes(card.name)"
                 @tap="toggleCardVisibility(card.name)"
               >
                 <view
-                  class="w-7 h-7 rounded-lg flex items-center justify-center shrink-0"
-                  :class="draftHiddenCards.includes(card.name) ? 'bg-surface-muted text-fg-subtle' : 'bg-brand-soft text-brand'"
+                  class="w-5 h-5 box-border rounded-full flex items-center justify-center border-2 shrink-0 transition-colors"
+                  :class="draftHiddenCards.includes(card.name) ? 'border-fg-subtle bg-transparent' : 'bg-brand border-brand'"
                 >
-                  <text :class="[draftHiddenCards.includes(card.name) ? 'i-lucide-eye-off' : 'i-lucide-eye', 'w-3.5 h-3.5']"></text>
+                  <text v-if="!draftHiddenCards.includes(card.name)" class="i-lucide-check w-3 h-3 text-white"></text>
                 </view>
-                <text
-                  :class="[card.iconClass, 'w-4 h-4 shrink-0', { 'opacity-40': draftHiddenCards.includes(card.name) }]"
-                ></text>
-                <text
-                  class="text-sm text-fg truncate"
-                  :class="{ 'opacity-45 line-through': draftHiddenCards.includes(card.name) }"
-                >{{ card.label }}</text>
+                <view class="flex items-center gap-2.5 flex-1 min-w-0">
+                  <view
+                    class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition-opacity"
+                    :class="draftHiddenCards.includes(card.name) ? 'bg-surface-muted opacity-45' : card.iconBgClass"
+                  >
+                    <text
+                      :class="[draftHiddenCards.includes(card.name) ? card.iconName + ' text-fg-subtle' : card.iconClass, 'w-4 h-4']"
+                    ></text>
+                  </view>
+                  <text
+                    class="text-sm font-medium truncate"
+                    :class="draftHiddenCards.includes(card.name) ? 'text-fg-subtle' : 'text-fg'"
+                  >{{ card.label }}</text>
+                </view>
               </view>
 
-              <view class="flex items-center gap-1 shrink-0">
+              <view class="flex items-center gap-1.5 shrink-0">
                 <view
                   @tap="moveUp(index)"
-                  class="p-1.5 rounded-lg active:bg-line transition-colors"
-                  :class="{ 'opacity-30': index === 0 }"
+                  role="button"
+                  :aria-label="`上移${card.label}`"
+                  class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                  :class="index === 0 ? 'bg-surface-muted text-fg-subtle opacity-30' : 'bg-surface-muted text-fg active:bg-brand-soft active:text-brand'"
                 >
-                  <text class="i-lucide-chevron-up w-4 h-4 text-fg-muted"></text>
+                  <text class="i-lucide-chevron-up w-4 h-4"></text>
                 </view>
                 <view
                   @tap="moveDown(index)"
-                  class="p-1.5 rounded-lg active:bg-line transition-colors"
-                  :class="{ 'opacity-30': index === sortableCards.length - 1 }"
+                  role="button"
+                  :aria-label="`下移${card.label}`"
+                  class="w-8 h-8 rounded-lg flex items-center justify-center transition-colors"
+                  :class="index === sortableCards.length - 1 ? 'bg-surface-muted text-fg-subtle opacity-30' : 'bg-surface-muted text-fg active:bg-brand-soft active:text-brand'"
                 >
-                  <text class="i-lucide-chevron-down w-4 h-4 text-fg-muted"></text>
+                  <text class="i-lucide-chevron-down w-4 h-4"></text>
                 </view>
               </view>
             </view>
@@ -222,6 +234,7 @@ import PomodoroCard from './components/PomodoroCard.vue'
 import { useAuthStore } from '../../stores/auth'
 import { useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { dictionaryAPI } from '../../api'
+import { trackEvent } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
 
@@ -261,12 +274,12 @@ const wordTouchState = ref({
 
 // 默认卡片配置
 const defaultCards = [
-  { name: 'TodayCourse', label: '今日课程', iconClass: 'i-lucide-book-open text-brand', component: TodayCourse },
-  { name: 'NotificationCard', label: '信息海洋', iconClass: 'i-lucide-bell text-warning', component: NotificationCard },
-  { name: 'MealCard', label: '今天吃什么', iconClass: 'i-lucide-utensils text-warning', component: MealCard },
-  { name: 'StudyTaskCard', label: '学习清单', iconClass: 'i-lucide-clipboard-check text-success', component: StudyTaskCard },
-  { name: 'PomodoroCard', label: '番茄钟', iconClass: 'i-lucide-timer-reset text-danger', component: PomodoroCard },
-  { name: 'CountdownCard', label: '倒数日', iconClass: 'i-lucide-timer text-purple-500', component: CountdownCard }
+  { name: 'TodayCourse', label: '今日课程', iconName: 'i-lucide-book-open', iconClass: 'i-lucide-book-open text-brand', iconBgClass: 'bg-brand-soft', component: TodayCourse },
+  { name: 'NotificationCard', label: '信息海洋', iconName: 'i-lucide-bell', iconClass: 'i-lucide-bell text-warning', iconBgClass: 'bg-warning-soft', component: NotificationCard },
+  { name: 'MealCard', label: '今天吃什么', iconName: 'i-lucide-utensils', iconClass: 'i-lucide-utensils text-warning', iconBgClass: 'bg-warning-soft', component: MealCard },
+  { name: 'StudyTaskCard', label: '学习清单', iconName: 'i-lucide-clipboard-check', iconClass: 'i-lucide-clipboard-check text-success', iconBgClass: 'bg-success-soft', component: StudyTaskCard },
+  { name: 'PomodoroCard', label: '番茄钟', iconName: 'i-lucide-timer-reset', iconClass: 'i-lucide-timer-reset text-danger', iconBgClass: 'bg-danger-soft', component: PomodoroCard },
+  { name: 'CountdownCard', label: '倒数日', iconName: 'i-lucide-timer', iconClass: 'i-lucide-timer text-purple-500', iconBgClass: 'bg-purple-100 dark:bg-purple-400/25', component: CountdownCard }
 ]
 
 const HIDDEN_CARDS_KEY = 'homeHiddenCards'
@@ -403,6 +416,13 @@ const saveOrder = () => {
     hiddenCards.value = newHidden
     Taro.setStorageSync('homeCardOrder', newOrder)
     Taro.setStorageSync(HIDDEN_CARDS_KEY, newHidden)
+    const hiddenSet = new Set(newHidden)
+    const visibleTop = newOrder.find(name => !hiddenSet.has(name)) || newOrder[0] || ''
+    trackEvent('home_cards_layout', {
+      action: 'save',
+      top_card: visibleTop,
+      hidden_cards: newHidden
+    })
     Taro.showToast({
       title: '保存成功',
       icon: 'success'
@@ -421,6 +441,11 @@ const saveOrder = () => {
 const resetOrder = () => {
   sortableCards.value = [...defaultCards]
   draftHiddenCards.value = []
+  trackEvent('home_cards_layout', {
+    action: 'reset',
+    top_card: defaultCards[0]?.name || '',
+    hidden_cards: []
+  })
   Taro.showToast({
     title: '已恢复默认',
     icon: 'success'
@@ -488,6 +513,7 @@ const showNextWord = async () => {
   }
   wordBuffer.value = [...buffer, word].slice(-WORD_BUFFER_SIZE)
   currentWordIndex.value = wordBuffer.value.length - 1
+  trackEvent('daily_word_action', { action: 'next_word' })
 }
 
 const handleWordTouchStart = (e) => {

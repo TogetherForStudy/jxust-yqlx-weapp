@@ -145,9 +145,8 @@
             <view class="w-8 h-8 rounded-xl bg-success-soft text-success flex items-center justify-center shrink-0">
               <text class="i-lucide-compass w-4 h-4"></text>
             </view>
-            <view class="min-w-0 flex-1 flex flex-col gap-0.5">
+            <view class="min-w-0 flex-1">
               <text class="text-base font-semibold text-fg">第二课堂 6 学分指南（2025 级起）</text>
-              <text class="text-xs text-fg-subtle">六大必修模块 · 入口及打卡避坑</text>
             </view>
           </view>
           <text
@@ -277,9 +276,8 @@
             <view class="w-8 h-8 rounded-xl bg-surface-muted text-fg-muted flex items-center justify-center shrink-0">
               <text class="i-lucide-layers w-4 h-4"></text>
             </view>
-            <view class="min-w-0 flex-1 flex flex-col gap-0.5">
+            <view class="min-w-0 flex-1">
               <text class="text-base font-semibold text-fg">辅修学士学位关键规定</text>
-              <text class="text-xs text-fg-subtle">第八条、第九条 · 不可单授及结业注意</text>
             </view>
           </view>
           <text
@@ -327,12 +325,12 @@ const creditItems = [
 ]
 
 const secondClassModules = [
-  { name: '明理正心', tag: '德育', focus: '思想引领 · 1 学分' },
-  { name: '格理求真', tag: '智育', focus: '学术创新 · 1 学分' },
-  { name: '健理力行', tag: '体育', focus: '体育健康 · 1 学分' },
-  { name: '艺理浸润', tag: '美育', focus: '美育艺术 · 1 学分' },
-  { name: '行理悟知', tag: '劳育', focus: '劳动实践 · 1 学分' },
-  { name: '通理达用', tag: '综合', focus: '综合应用 · 1 学分' },
+  { name: '明理正心', tag: '德育', focus: '思想引领' },
+  { name: '格理求真', tag: '智育', focus: '学术创新' },
+  { name: '健理力行', tag: '体育', focus: '体能锻炼' },
+  { name: '艺理浸润', tag: '美育', focus: '艺术修养' },
+  { name: '行理悟知', tag: '劳育', focus: '劳动实践' },
+  { name: '通理达用', tag: '综合', focus: '综合应用' },
 ]
 
 const secondClassTips = [

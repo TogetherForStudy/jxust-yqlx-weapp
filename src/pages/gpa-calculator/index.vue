@@ -8,7 +8,7 @@
   <view class="h-screen bg-page flex flex-col text-fg" :class="[themeStore.rootClass]">
     <view class="px-4 pt-4 shrink-0">
       <!-- 绩点结果显示区域 -->
-      <view class="bg-surface rounded-xl shadow-sm px-6 py-3 mb-4">
+      <view class="bg-surface rounded-xl shadow-sm px-6 py-3 mb-3">
         <view class="text-center">
           <view class="grid grid-cols-3 gap-4">
             <!-- 五分制 -->
@@ -53,53 +53,17 @@
         </view>
       </view>
 
-      <!-- 功能按钮区域 -->
-      <view class="mb-3 grid grid-cols-4 gap-3">
-        <!-- 反向计算 -->
+      <view class="gpa-toolbar mb-3 grid grid-cols-4 rounded-xl bg-surface shadow-sm">
         <view
-          @tap="openReverseCalcModal"
-          class="bg-brand rounded-xl p-2 active:opacity-90 transition-opacity"
+          v-for="tool in tools"
+          :key="tool.label"
+          class="gpa-tool flex flex-col items-center justify-center rounded-xl"
+          :class="tool.localOnly && !isLocalDataView ? 'opacity-45' : 'active:bg-surface-muted'"
+          role="button"
+          @tap="tool.open()"
         >
-          <view class="flex flex-col items-center justify-center">
-            <text class="i-lucide-calculator w-5 h-5 text-white mb-1"></text>
-            <text class="text-white text-xs font-medium">反向计算</text>
-          </view>
-        </view>
-
-        <!-- 保研均分 -->
-        <view
-          @tap="openGraduateModal"
-          class="bg-brand rounded-xl p-2 active:opacity-90 transition-opacity"
-        >
-          <view class="flex flex-col items-center justify-center">
-            <text class="i-lucide-graduation-cap w-5 h-5 text-white mb-1"></text>
-            <text class="text-white text-xs font-medium">保研均分</text>
-          </view>
-        </view>
-
-        <!-- 添加课程 -->
-        <view
-          @tap="openAddModal"
-          :class="[
-            'bg-brand rounded-xl p-2 transition-opacity',
-            isLocalDataView ? 'active:opacity-90' : 'opacity-45'
-          ]"
-        >
-          <view class="flex flex-col items-center justify-center">
-            <text class="i-lucide-plus w-5 h-5 text-white mb-1"></text>
-            <text class="text-white text-xs font-medium">添加课程</text>
-          </view>
-        </view>
-
-        <!-- 备份恢复 -->
-        <view
-          @tap="openBackupModal"
-          class="bg-brand rounded-xl p-2 active:opacity-90 transition-opacity"
-        >
-          <view class="flex flex-col items-center justify-center">
-            <text class="i-lucide-database w-5 h-5 text-white mb-1"></text>
-            <text class="text-white text-xs font-medium">备份恢复</text>
-          </view>
+          <view class="highlight-icon gpa-tool-icon" :style="tool.icon" aria-hidden="true"></view>
+          <text class="text-xs font-medium text-fg">{{ tool.label }}</text>
         </view>
       </view>
 
@@ -286,8 +250,8 @@
         <view class="text-center">
           <text class="i-lucide-book-open w-12 h-12 text-fg-subtle block mx-auto mb-3"></text>
           <text class="text-fg-muted text-sm block">暂无课程数据</text>
-          <text class="text-fg-subtle text-xs mt-1 block">
-            {{ isLocalDataView ? '请在上方添加课程，或从课表批量导入' : '当前备份中没有可恢复的课程' }}
+          <text v-if="!isLocalDataView" class="text-fg-subtle text-xs mt-1 block">
+            当前备份中没有可恢复的课程
           </text>
           <view
             v-if="isLocalDataView"
@@ -426,7 +390,6 @@
       v-if="showScheduleImportModal"
       sheet
       title="从我的课表导入"
-      :subtitle="importSemester ? `学期：${importSemester}` : '选择学期读取已绑定课表'"
       @close="closeScheduleImportModal"
     >
       <scroll-view :scroll-y="true" style="max-height: 62vh;">
@@ -435,7 +398,6 @@
           <view v-if="!authStore.isLoggedIn" class="py-8 text-center">
             <text class="i-lucide-calendar-plus w-10 h-10 text-brand block mx-auto mb-2.5"></text>
             <text class="text-fg text-sm font-medium block">登录后可读取我的课表</text>
-            <text class="text-fg-subtle text-xs mt-1 block">自动提取去重课程名，填学分和成绩即可批量导入</text>
             <view
               @tap="goToLogin"
               class="mt-4 inline-flex items-center px-5 py-2 rounded-lg bg-brand text-white text-xs font-medium active:opacity-90"
@@ -449,7 +411,6 @@
           <view v-else-if="!authStore.userClass && !scheduleImportLoading" class="py-8 text-center">
             <text class="i-lucide-book-open w-10 h-10 text-fg-subtle block mx-auto mb-2.5"></text>
             <text class="text-fg text-sm font-medium block">暂未绑定班级</text>
-            <text class="text-fg-subtle text-xs mt-1 block">先绑定班级后即可一键导入该班各学期课表</text>
             <view
               @tap="goToBindClass"
               class="mt-4 inline-flex items-center px-5 py-2 rounded-lg bg-brand text-white text-xs font-medium active:opacity-90"
@@ -504,14 +465,13 @@
             <view v-else-if="scheduleImportItems.length === 0" class="py-8 text-center">
               <text class="i-lucide-book-open w-10 h-10 text-fg-subtle block mx-auto mb-2"></text>
               <text class="text-fg-muted text-sm block">该学期暂无课表课程</text>
-              <text class="text-fg-subtle text-xs mt-1 block">可切换上方其他学期查看</text>
             </view>
 
             <!-- 可导入课程列表 -->
             <view v-else class="flex flex-col gap-2.5">
               <view class="flex items-center justify-between gap-2">
                 <text class="text-fg-subtle text-xs">
-                  共 {{ scheduleImportItems.length }} 门课，点选要导入的课程填写学分和成绩
+                  共 {{ scheduleImportItems.length }} 门课
                 </text>
                 <view
                   @tap="toggleSelectAllImport"
@@ -595,7 +555,6 @@
     <AppModal
       v-if="showReverseCalcModal"
       title="反向计算"
-      subtitle="输入目标绩点和剩余学分，计算所需平均分"
       @close="closeReverseCalcModal"
     >
       <scroll-view :scroll-y="true" style="max-height: 60vh;">
@@ -631,7 +590,6 @@
             <view class="text-center">
               <text class="text-fg-muted text-xs block mb-1">所需平均分</text>
               <text class="text-3xl font-bold text-brand tabular-nums block">{{ reverseCalcResult.requiredScore }}</text>
-              <text class="text-fg-muted text-xs mt-2 block">各科平均需要达到此分数以上</text>
             </view>
           </view>
         </view>
@@ -659,7 +617,7 @@
     <AppModal
       v-if="showGraduateModal"
       title="保研均分查询"
-      :subtitle="`${graduateYear} 届各专业平均绩点与平均加分`"
+      :subtitle="`${graduateYear} 届`"
       @close="closeGraduateModal"
     >
       <view class="p-4 min-h-0 flex flex-col gap-3">
@@ -739,7 +697,7 @@
     </AppModal>
 
     <!-- 备份恢复弹窗 -->
-    <AppModal v-if="showBackupModal" sheet title="备份恢复" subtitle="云端存档，换设备也能接着算" @close="closeBackupModal">
+    <AppModal v-if="showBackupModal" sheet title="备份恢复" @close="closeBackupModal">
       <template #default>
         <scroll-view :scroll-y="true" style="max-height: 66vh;">
           <view class="px-5 py-4">
@@ -904,9 +862,6 @@
                 <text class="text-fg-muted text-sm block">
                   {{ isBackupListLoadFailed ? '备份加载失败' : '暂无云端存档' }}
                 </text>
-                <text class="text-fg-subtle text-xs block mt-1">
-                  {{ isBackupListLoadFailed ? '点击右上角刷新重试' : '点上方按钮把本地数据存到云端' }}
-                </text>
               </view>
             </template>
           </view>
@@ -1021,15 +976,17 @@
 
 <script setup>
 import AppModal from '../../components/AppModal.vue'
+import { studyIcons } from '../../assets/highlightIcons'
 import { useThemePage } from '../../composables/useThemePage'
 import { useAuthStore } from '../../stores/auth'
 import { useScheduleStore } from '../../stores/schedule'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
-import { showNativeModal } from '../../utils/modal'
+import { showNativeLoading, showNativeModal } from '../../utils/modal'
 import { configAPI, courseTableAPI, gpaAPI } from '../../api'
 import { BIZ_STATUS_CODES } from '../../utils/constants'
 import { courseTableCache } from '../../utils/courseTableCache'
+import { trackEvent } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
 const authStore = useAuthStore()
@@ -1612,6 +1569,7 @@ const openAddModal = () => {
     showReadonlyPreviewToast()
     return
   }
+  trackEvent('gpa_tool_action', { action: 'add_course' })
   showAddModal.value = true
 }
 
@@ -1867,6 +1825,7 @@ const confirmScheduleImport = () => {
 }
 
 const openReverseCalcModal = () => {
+  trackEvent('gpa_tool_action', { action: 'reverse_calc' })
   showReverseCalcModal.value = true
   reverseCalcResult.value = null
 }
@@ -1938,6 +1897,7 @@ const calculateReverse = () => {
 }
 
 const openGraduateModal = () => {
+  trackEvent('gpa_tool_action', { action: 'graduate_calc' })
   showGraduateModal.value = true
   graduateSearchKeyword.value = ''
   loadGraduateData()
@@ -1948,12 +1908,20 @@ const closeGraduateModal = () => {
 }
 
 const openBackupModal = async () => {
+  trackEvent('gpa_tool_action', { action: 'backup_open' })
   showBackupModal.value = true
   customBackupTitle.value = ''
   if (authStore.isLoggedIn) {
     await loadBackupList()
   }
 }
+
+const tools = [
+  { label: '反向计算', icon: studyIcons.calculator, open: openReverseCalcModal },
+  { label: '保研均分', icon: studyIcons.graduation, open: openGraduateModal },
+  { label: '添加课程', icon: studyIcons.addCourse, open: openAddModal, localOnly: true },
+  { label: '备份恢复', icon: studyIcons.backup, open: openBackupModal }
+]
 
 const closeBackupModal = () => {
   showBackupModal.value = false
@@ -2005,7 +1973,7 @@ const uploadCurrentLocalBackup = async () => {
   }
 
   isBackupSubmitting.value = true
-  Taro.showLoading({
+  const hideLoading = showNativeLoading({
     title: '上传中...',
     mask: true
   })
@@ -2014,6 +1982,7 @@ const uploadCurrentLocalBackup = async () => {
     await gpaAPI.createBackup(buildBackupPayload())
     customBackupTitle.value = ''
     await loadBackupList()
+    hideLoading()
     Taro.showToast({
       title: '上传成功',
       icon: 'success'
@@ -2022,7 +1991,7 @@ const uploadCurrentLocalBackup = async () => {
     console.error('上传绩点备份失败:', error)
   } finally {
     isBackupSubmitting.value = false
-    Taro.hideLoading()
+    hideLoading()
   }
 }
 
@@ -2080,7 +2049,7 @@ const deleteBackupItem = async (backupId) => {
   }
 
   isBackupLoading.value = true
-  Taro.showLoading({
+  const hideLoading = showNativeLoading({
     title: '删除中...',
     mask: true
   })
@@ -2097,6 +2066,7 @@ const deleteBackupItem = async (backupId) => {
       activeBackupUpdatedAt.value = ''
     }
 
+    hideLoading()
     Taro.showToast({
       title: '已删除',
       icon: 'success'
@@ -2105,7 +2075,7 @@ const deleteBackupItem = async (backupId) => {
     console.error('删除绩点备份失败:', error)
   } finally {
     isBackupLoading.value = false
-    Taro.hideLoading()
+    hideLoading()
   }
 }
 
@@ -2115,7 +2085,7 @@ const restoreBackupItem = async (backupId, { overwriteLocal = false } = {}) => {
   }
 
   isBackupLoading.value = true
-  Taro.showLoading({
+  const hideLoading = showNativeLoading({
     title: '恢复中...',
     mask: true
   })
@@ -2145,6 +2115,7 @@ const restoreBackupItem = async (backupId, { overwriteLocal = false } = {}) => {
 
     closeBackupModal()
 
+    hideLoading()
     Taro.showToast({
       title: overwriteLocal ? '已覆盖' : '已切换',
       icon: 'success'
@@ -2153,7 +2124,7 @@ const restoreBackupItem = async (backupId, { overwriteLocal = false } = {}) => {
     console.error('恢复绩点备份失败:', error)
   } finally {
     isBackupLoading.value = false
-    Taro.hideLoading()
+    hideLoading()
   }
 }
 
@@ -2298,4 +2269,22 @@ Taro.useShareTimeline(() => {
 })
 </script>
 
-<style scoped></style>
+<style>
+.gpa-toolbar {
+  --highlight-mark: var(--theme-brand);
+}
+
+.gpa-tool {
+  min-height: 68PX;
+  gap: 5PX;
+}
+
+.gpa-tool-icon {
+  width: 26PX;
+  height: 26PX;
+}
+
+.gpa-tool-icon::before {
+  opacity: 0.38;
+}
+</style>

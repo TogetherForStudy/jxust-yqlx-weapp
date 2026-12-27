@@ -162,6 +162,44 @@ textarea {
   color: inherit;
 }
 
+.theme-light {
+  --highlight-line: #2c2e33;
+  --highlight-study: #fae47c;
+}
+
+.theme-dark {
+  --highlight-line: #dcdce2;
+  --highlight-study: rgba(248, 220, 90, 0.35);
+}
+
+.highlight-icon {
+  position: relative;
+  color: var(--highlight-line);
+}
+
+.highlight-icon::before,
+.highlight-icon::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+}
+
+.highlight-icon::before {
+  background-color: var(--highlight-mark);
+  -webkit-mask-image: var(--mark-mask);
+  mask-image: var(--mark-mask);
+}
+
+.highlight-icon::after {
+  background-color: currentColor;
+  -webkit-mask-image: var(--line-mask);
+  mask-image: var(--line-mask);
+}
+
 .app-modal-panel > scroll-view {
   min-height: 0;
 }

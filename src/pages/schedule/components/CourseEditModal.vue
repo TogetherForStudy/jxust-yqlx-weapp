@@ -10,8 +10,8 @@
       >
         <view class="p-4 flex flex-col gap-3">
           <!-- 时间显示（只读） -->
-          <view class="flex items-center justify-between gap-2 bg-page px-3 py-2.5 rounded-xl">
-            <text class="text-xs text-fg-muted shrink-0">上课时间</text>
+          <view class="flex items-center justify-center gap-1.5 bg-page px-3 py-2.5 rounded-xl">
+            <text class="i-lucide-clock w-3.5 h-3.5 text-fg-muted shrink-0"></text>
             <text class="text-sm font-medium text-fg tabular-nums">
               {{ timeInfo.dayName }} {{ periodLabel }} ({{ timeInfo.time }})
             </text>
@@ -79,9 +79,6 @@
 
             <text v-if="errors.week" class="text-xs text-danger">
               {{ errors.week }}
-            </text>
-            <text v-else class="text-xs text-fg-subtle">
-              支持 1-16周、1-8,10-16周、1-16单周、2-16双周
             </text>
           </view>
         </view>

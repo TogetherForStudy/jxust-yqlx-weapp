@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-file-text w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看资料详情</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">查看完整路径、评分口碑与资料获取方式</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -133,8 +132,7 @@
       </view>
 
       <!-- 统计信息 -->
-      <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-3">
-        <text class="text-fg font-semibold text-sm">数据统计</text>
+      <view class="bg-surface rounded-2xl p-4 shadow-sm">
         <view class="grid grid-cols-3 gap-3">
           <view class="bg-surface-muted rounded-xl py-2.5 text-center flex flex-col gap-0.5">
             <text class="text-lg font-bold text-brand tabular-nums">{{ material.view_count || 0 }}</text>
@@ -174,10 +172,7 @@
         </view>
 
         <!-- 用户评分 -->
-        <view class="pt-3 border-t border-line flex flex-col items-center gap-2">
-          <text class="text-fg-muted text-xs">
-            {{ currentRating ? '您的评分（点击可修改）' : '这份资料有帮助吗？点击星星打个分' }}
-          </text>
+        <view class="pt-3 border-t border-line flex flex-col items-center">
           <view class="flex items-center justify-center gap-2">
             <view
               v-for="i in 5"
@@ -194,9 +189,6 @@
               ></text>
             </view>
           </view>
-          <text v-if="currentRating" class="text-xs text-warning font-medium">
-            {{ currentRating }} 星 · {{ RATING_LABELS[currentRating] }}
-          </text>
         </view>
       </view>
     </view>
@@ -240,14 +232,6 @@ import { formatFileSize, getFileVisual, splitMaterialTags } from '../../../utils
 
 const themeStore = useThemePage()
 const authStore = useAuthStore()
-
-const RATING_LABELS = {
-  1: '帮助不大',
-  2: '一般般',
-  3: '还可以',
-  4: '挺实用',
-  5: '非常有帮助',
-}
 
 const md5 = ref('')
 const material = ref(null)

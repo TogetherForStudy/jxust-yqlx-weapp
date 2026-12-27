@@ -33,7 +33,6 @@
 
           <view v-if="!authStore.isLoggedIn" class="min-w-0 flex-1">
             <text class="text-fg text-xl font-semibold block truncate">未登录</text>
-            <text class="text-fg-subtle text-sm block mt-0.5">登录后查看更多</text>
           </view>
           <view v-else class="min-w-0 flex-1">
             <text class="text-fg text-xl font-semibold block truncate">

@@ -43,7 +43,6 @@
       <view class="bg-surface rounded-xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-bar-chart-3 w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看课程挂科率</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持课程搜索、高挂科率榜单与历史学期参考</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-lg py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -151,7 +150,7 @@
           <text class="text-xs font-medium leading-none">换一批</text>
         </view>
         <text v-else class="text-xs text-fg-subtle shrink-0">
-          TOP {{ RANKING_LIMIT }} · 降序
+          TOP {{ RANKING_LIMIT }}
         </text>
       </view>
 
@@ -242,7 +241,6 @@
           <view v-else-if="loadError" class="bg-surface rounded-xl p-8 text-center shadow-sm">
             <text class="i-lucide-alert-circle w-10 h-10 text-danger block mx-auto mb-3"></text>
             <text class="text-fg font-medium text-sm block">加载失败</text>
-            <text class="text-fg-subtle text-xs mt-1 block">请检查网络后重试</text>
             <view
               @tap="retryLoad"
               class="mt-4 inline-flex items-center px-4 py-2 rounded-lg bg-brand text-white text-xs font-medium active:opacity-90"
@@ -305,7 +303,7 @@
               class="text-center py-2"
             >
               <text class="text-fg-subtle text-xs">
-                仅展示挂科率前 {{ displayedList.length }} 名，更多课程请搜索查询
+                仅展示前 {{ displayedList.length }} 名
               </text>
             </view>
           </template>
@@ -322,12 +320,8 @@
                   : '暂无挂科率数据'
               }}
             </text>
-            <text class="text-xs text-fg-subtle mt-1.5 block">
-              {{
-                isSearchMode
-                  ? (selectedSemester ? '可切换“全部学期”查看其他学期记录' : '试试输入课程简称或去掉括号，如“高等数学”')
-                  : '请稍后再试'
-              }}
+            <text v-if="!isSearchMode || !selectedSemester" class="text-xs text-fg-subtle mt-1.5 block">
+              {{ isSearchMode ? '试试输入课程简称或去掉括号，如“高等数学”' : '请稍后再试' }}
             </text>
             <view v-if="isSearchMode && selectedSemester" class="mt-4">
               <view
@@ -354,7 +348,6 @@
       v-if="selectedCourse"
       sheet
       :title="selectedCourse.course_name || '课程详情'"
-      subtitle="挂科率参考与复习资料直达"
       @close="selectedCourse = null"
     >
       <view class="px-5 py-4 flex flex-col gap-4">
@@ -362,15 +355,11 @@
           <view class="flex flex-col gap-1.5 min-w-0 flex-1">
             <view class="flex items-center text-xs text-fg-muted">
               <text class="i-lucide-building w-3.5 h-3.5 text-fg-subtle mr-1.5 shrink-0"></text>
-              <text class="truncate">单位/校区：{{ selectedCourse.department || '未知单位' }}</text>
+              <text class="truncate">{{ selectedCourse.department || '未知单位' }}</text>
             </view>
             <view class="flex items-center text-xs text-fg-muted">
               <text class="i-lucide-calendar w-3.5 h-3.5 text-fg-subtle mr-1.5 shrink-0"></text>
-              <text>统计学期：{{ selectedCourse.semester || '未知学期' }}</text>
-            </view>
-            <view class="flex items-center text-xs text-fg-muted">
-              <text class="i-lucide-info w-3.5 h-3.5 text-fg-subtle mr-1.5 shrink-0"></text>
-              <text>参考档位：{{ getFailRateLevelText(selectedCourse.failrate) }}</text>
+              <text class="tabular-nums">{{ selectedCourse.semester || '未知学期' }}</text>
             </view>
           </view>
           <view class="text-right shrink-0">
@@ -423,6 +412,7 @@ import { useAuthStore } from '../../stores/auth'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
 import { failRateAPI } from '../../api/index'
+import { createSearchTracker } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
 const authStore = useAuthStore()
@@ -488,6 +478,7 @@ const searchHistory = ref([])
 const selectedCourse = ref(null)
 
 let requestSeq = 0
+const searchTracker = createSearchTracker('failrate')
 let initialLoaded = false
 
 const availableSemesters = computed(() => {
@@ -526,15 +517,6 @@ const getFailRateTextClass = (rate) => {
   if (percentage <= 20) return 'text-brand'
   if (percentage <= 30) return 'text-warning'
   return 'text-danger'
-}
-
-const getFailRateLevelText = (rate) => {
-  if (rate === null || rate === undefined) return '暂无数据'
-  const percentage = Number(rate)
-  if (percentage <= 10) return '较低（常规通过率较高）'
-  if (percentage <= 20) return '中等（需要认真复习）'
-  if (percentage <= 30) return '偏高（建议提前准备）'
-  return '较高（重点关注，切勿裸考）'
 }
 
 const extractCleanCourseKeyword = (name = '') => {
@@ -705,6 +687,7 @@ const searchFailRate = async (keyword, page = 1) => {
 
     totalCount.value = total
     if (page === 1) {
+      searchTracker.query(total, Boolean(matchedFallbackKeyword.value))
       failRateList.value = newData
       if (newData.length > 0) {
         saveSearchHistory(keyword)
@@ -826,6 +809,7 @@ const loadMore = () => {
 }
 
 const openCourseAction = (item) => {
+  if (isSearchMode.value) searchTracker.click()
   selectedCourse.value = item
 }
 

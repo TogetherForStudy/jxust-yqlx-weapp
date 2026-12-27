@@ -155,15 +155,6 @@
               </view>
             </view>
           </view>
-
-          <!-- 滑动/分页提示（多课程时显示） -->
-          <view
-            v-if="course.hasMultipleCourses"
-            class="flex items-center justify-center gap-1 pt-1 text-xs text-fg-subtle"
-          >
-            <text class="i-lucide-arrow-left-right w-3.5 h-3.5"></text>
-            <text>左右滑动快速切换课程</text>
-          </view>
         </view>
       </scroll-view>
     </template>

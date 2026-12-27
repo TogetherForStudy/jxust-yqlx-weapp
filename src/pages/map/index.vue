@@ -10,7 +10,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-map w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看校园地图</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持各校区平面导览高清缩放查看</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -49,16 +48,8 @@
         >
           <!-- 地图展示卡片 -->
           <view class="bg-surface rounded-2xl shadow-sm overflow-hidden">
-            <!-- 卡片头部 -->
-            <view class="px-4 pt-3.5 pb-2.5 flex items-center gap-1.5">
-              <text class="i-lucide-map w-4 h-4 text-brand shrink-0"></text>
-              <text class="text-base font-semibold text-fg truncate">
-                {{ currentCampus.name }}平面导览
-              </text>
-            </view>
-
             <!-- 地图画布区 -->
-            <view class="px-3 pb-3">
+            <view class="p-3">
               <!-- 加载中 -->
               <view
                 v-if="currentCampus.loading"
@@ -94,7 +85,7 @@
                   :src="currentCampus.imageUrl"
                   mode="widthFix"
                   class="w-full block"
-                  @error="(e) => onImageError(currentCampus, e)"
+                  @error="onImageError(currentCampus)"
                 />
               </view>
 
@@ -104,20 +95,6 @@
                 class="py-12 px-6 rounded-xl bg-page text-center"
               >
                 <text class="text-fg-muted text-sm">暂无地图数据</text>
-              </view>
-            </view>
-
-            <!-- 地图快捷操作栏 -->
-            <view
-              v-if="currentCampus.imageUrl && !currentCampus.loading && !currentCampus.error"
-              class="px-3 pb-3.5"
-            >
-              <view
-                @tap="previewCurrentMap"
-                class="w-full h-10 rounded-xl bg-brand text-white flex items-center justify-center gap-1.5 active:opacity-90"
-              >
-                <text class="i-lucide-maximize-2 w-4 h-4"></text>
-                <text class="text-sm font-medium leading-none">全屏高清查看</text>
               </view>
             </view>
           </view>
@@ -170,7 +147,7 @@ import { useThemePage } from '../../composables/useThemePage'
 import { useAuthStore } from '../../stores/auth'
 import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import Taro from '@tarojs/taro'
-import { getSignedImageUrl, clearImageCache } from '../../utils/index.js'
+import { getSignedImageUrl, clearImageCache, trackImageRenderError } from '../../utils/image'
 import { loadPageImages, PAGE_IMAGE_FIELD, pickImageUri } from '../../utils/pageImages.js'
 
 defineOptions({
@@ -311,8 +288,8 @@ const reloadCampusMap = (campus) => {
   loadCampusMap(campus, { forceRefresh: true })
 }
 
-const onImageError = (campus, e) => {
-  console.error(`${campus.name}地图显示失败:`, e)
+const onImageError = (campus) => {
+  trackImageRenderError(campus.uri, 'map')
   campus.error = '地图显示失败，请重试'
   campus.loading = false
 }

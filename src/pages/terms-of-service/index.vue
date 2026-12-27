@@ -15,11 +15,8 @@
         <text class="text-xl font-bold text-fg text-center block">
           江理一起来学小程序
         </text>
-        <text class="text-xl font-bold text-fg text-center block mb-2">
+        <text class="text-xl font-bold text-fg text-center block">
           用户协议与法律协议
-        </text>
-        <text class="text-sm text-fg-muted text-center block">
-          请您在使用本小程序前仔细阅读本协议全部条款
         </text>
       </view>
 
@@ -220,7 +217,10 @@
                 2. 我们仅为提供、维护、改进服务之目的使用您的数据；经您同意的，亦可用于学情分析、产品优化及必要的运营服务。未经您许可，不会向无关第三方披露您的个人信息，但法律法规另有规定或司法、行政机关有合法要求的除外。
               </text>
               <text class="text-sm text-fg block leading-relaxed">
-                3. 您有权根据法律规定查询、更正或删除您的个人信息，具体操作请参考本小程序内的隐私政策或联系客服。
+                3. 为改进功能，匿名体验统计默认开启。我们会批量上报主题和功能使用情况、搜索结果数量区间与点击、图片和请求异常类型及接口模板。刷题时还会上报题库项目、模式、答题或浏览数量、正确数、用时、完成情况、续答间隔天数和设置开关，用于按日汇总。匿名统计日志中，刷题仅记录事件类型。上报内容不含账号、学号、搜索原文、具体题目、作答内容或教务成绩。服务器仅为上报限流使用来源 IP，在缓存中短期保留按日变化的哈希计数。您可随时在「我的 - 使用条款」底部的「匿名体验统计」中关闭，关闭后将清空本机待发送的统计。
+              </text>
+              <text class="text-sm text-fg block leading-relaxed">
+                4. 您有权根据法律规定查询、更正或删除您的个人信息，具体操作请参考本小程序内的隐私政策或联系客服。
               </text>
             </view>
           </view>
@@ -253,24 +253,66 @@
               </text>
             </view>
           </view>
+          <!-- 协议更新时间 -->
+          <view class="border-t border-line pt-4 text-center">
+            <text class="text-xs text-fg-muted">
+              本协议最后更新时间：2026-12-27
+            </text>
+          </view>
         </view>
       </view>
 
-      <!-- 底部提示 -->
-      <view class="text-center pt-6">
-        <text class="text-xs text-fg-muted">
-          本协议最后更新时间：2025-10-09
-        </text>
+      <!-- 匿名体验统计 -->
+      <view class="bg-surface rounded-xl shadow-sm mt-4 overflow-hidden">
+        <view
+          class="px-4 py-3 text-base flex items-center justify-between active:bg-page"
+          @tap="toggleTelemetry"
+        >
+          <view class="flex items-center gap-3 min-w-0 pr-3">
+            <text class="i-lucide-bar-chart-3 w-5 h-5 text-fg-muted shrink-0"></text>
+            <view class="min-w-0">
+              <text class="text-fg block leading-tight">匿名体验统计</text>
+              <text class="text-xs text-fg-subtle block mt-0.5 leading-tight">不含账号与输入内容，仅用于改进功能</text>
+            </view>
+          </view>
+          <view
+            class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
+            :class="telemetryEnabled ? 'bg-brand justify-end' : 'bg-line justify-start'"
+          >
+            <view class="w-5 h-5 rounded-full bg-white shadow-xs"></view>
+          </view>
+        </view>
       </view>
     </view>
   </view>
 </template>
 
 <script setup>
+import { ref } from 'vue'
+import Taro from '@tarojs/taro'
 import { useThemePage } from '../../composables/useThemePage'
+import { isTelemetryEnabledByUser, setTelemetryEnabledByUser } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
 const quot = '"'
+
+const telemetryEnabled = ref(isTelemetryEnabledByUser())
+const toggleTelemetry = () => {
+  const next = !telemetryEnabled.value
+  const saved = setTelemetryEnabledByUser(next)
+  telemetryEnabled.value = isTelemetryEnabledByUser()
+  const success = next ? '已开启匿名体验统计' : '已关闭匿名体验统计'
+  const failure = next ? '保存失败，统计仍关闭' : '本次已关闭，偏好保存失败'
+  Taro.showToast({
+    title: saved ? success : failure,
+    icon: 'none',
+    duration: 1500
+  })
+}
+
+Taro.useDidShow(() => {
+  telemetryEnabled.value = isTelemetryEnabledByUser()
+})
 </script>
 
 <style scoped>

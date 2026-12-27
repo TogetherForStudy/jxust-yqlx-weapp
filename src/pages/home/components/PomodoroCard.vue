@@ -34,7 +34,7 @@
           class="rounded-2xl p-4 bg-gradient-to-br text-fg shadow-sm border"
           :class="currentPreset.panelClass"
         >
-          <view class="flex items-center justify-between gap-3">
+          <view class="flex items-center justify-center">
             <view class="pomodoro-clock flex items-center text-fg">
               <text class="pomodoro-digits">{{ formattedMinutes }}</text>
               <view
@@ -46,12 +46,6 @@
               </view>
               <text class="pomodoro-digits">{{ formattedSeconds }}</text>
             </view>
-            <view
-              class="px-2.5 py-1 rounded-full text-xs font-medium border bg-surface shrink-0"
-              :class="currentPreset.badgeClass"
-            >
-              {{ isRunning ? '进行中' : '待开始' }}
-            </view>
           </view>
 
           <view class="mt-4">
@@ -61,10 +55,6 @@
                 :class="currentPreset.progressClass"
                 :style="{ width: `${progressPercent}%` }"
               ></view>
-            </view>
-            <view class="flex items-center justify-between mt-2 text-xs text-fg-muted">
-              <text>{{ progressText }}</text>
-              <text>{{ currentPreset.shortLabel }}</text>
             </view>
           </view>
 
@@ -165,6 +155,7 @@ import Taro from '@tarojs/taro'
 import { showNativeModal } from '../../../utils/modal'
 import { pomodoroAPI } from '../../../api'
 import { useAuthStore } from '../../../stores/auth'
+import { trackEvent } from '../../../utils/telemetry'
 
 defineOptions({
   name: 'PomodoroCard'
@@ -185,7 +176,6 @@ const modePresets = [
     panelClass: 'from-rose-50 to-orange-50 border-rose-100 dark:from-rose-900/40 dark:to-orange-900/30 dark:border-rose-800/50',
     activeClass: 'bg-rose-400 border-rose-400 text-white dark:bg-rose-500/80 dark:border-rose-500/75',
     inactiveClass: 'bg-surface border-line text-fg-muted',
-    badgeClass: 'text-rose-500 border-rose-200 dark:text-rose-300 dark:border-rose-800',
     trackClass: 'bg-black/5 dark:bg-white/10',
     progressClass: 'bg-rose-400 dark:bg-rose-400',
     primaryButtonClass: 'bg-rose-400 dark:bg-rose-500/90',
@@ -199,7 +189,6 @@ const modePresets = [
     panelClass: 'from-emerald-50 to-teal-50 border-emerald-100 dark:from-emerald-900/40 dark:to-teal-900/30 dark:border-emerald-800/50',
     activeClass: 'bg-emerald-500 border-emerald-500 text-white dark:bg-emerald-600/85 dark:border-emerald-600/80',
     inactiveClass: 'bg-surface border-line text-fg-muted',
-    badgeClass: 'text-emerald-600 border-emerald-200 dark:text-emerald-300 dark:border-emerald-800',
     trackClass: 'bg-black/5 dark:bg-white/10',
     progressClass: 'bg-emerald-500 dark:bg-emerald-400',
     primaryButtonClass: 'bg-emerald-500 dark:bg-emerald-600',
@@ -213,7 +202,6 @@ const modePresets = [
     panelClass: 'from-sky-50 to-indigo-50 border-sky-100 dark:from-sky-900/40 dark:to-indigo-900/30 dark:border-sky-800/50',
     activeClass: 'bg-sky-500 border-sky-500 text-white dark:bg-sky-600/85 dark:border-sky-600/80',
     inactiveClass: 'bg-surface border-line text-fg-muted',
-    badgeClass: 'text-sky-600 border-sky-200 dark:text-sky-300 dark:border-sky-800',
     trackClass: 'bg-black/5 dark:bg-white/10',
     progressClass: 'bg-sky-500 dark:bg-sky-400',
     primaryButtonClass: 'bg-sky-500 dark:bg-sky-600',
@@ -264,14 +252,6 @@ const progressPercent = computed(() => {
 
   const percent = ((total - remainingSeconds.value) / total) * 100
   return Math.min(100, Math.max(0, Number(percent.toFixed(1))))
-})
-const progressText = computed(() => {
-  if (remainingSeconds.value === currentPreset.value.duration) {
-    return '准备开始'
-  }
-
-  const elapsedMinutes = Math.floor((currentPreset.value.duration - remainingSeconds.value) / 60)
-  return `已进行 ${elapsedMinutes} 分钟`
 })
 
 const getTodayKey = () => {
@@ -490,6 +470,7 @@ const toggleTimer = () => {
     return
   }
 
+  const isFreshStart = remainingSeconds.value <= 0 || remainingSeconds.value === currentPreset.value.duration
   if (remainingSeconds.value <= 0) {
     remainingSeconds.value = currentPreset.value.duration
   }
@@ -498,6 +479,9 @@ const toggleTimer = () => {
   endTimestamp.value = Date.now() + remainingSeconds.value * 1000
   persistState()
   startTimer()
+  if (isFreshStart) {
+    trackEvent('pomodoro_event', { action: 'start', mode: mode.value })
+  }
 }
 
 const resetTimer = () => {
@@ -521,6 +505,9 @@ const confirmResetTimer = async () => {
     return
   }
 
+  if (remainingSeconds.value < currentPreset.value.duration) {
+    trackEvent('pomodoro_event', { action: 'reset_early', mode: mode.value })
+  }
   resetTimer()
 }
 
@@ -539,6 +526,7 @@ const handleSessionCompletion = async () => {
   endTimestamp.value = null
   remainingSeconds.value = 0
   persistState()
+  trackEvent('pomodoro_event', { action: 'complete', mode: completedMode })
 
   try {
     try {

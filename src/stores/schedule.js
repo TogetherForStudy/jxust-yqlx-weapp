@@ -4,6 +4,7 @@ import { useAuthStore } from './auth'
 import { BIZ_STATUS_CODES, COURSE_COLORS } from '../utils/constants'
 import { courseTableCache } from '../utils/courseTableCache'
 import { semesterCache } from '../utils/semesterCache'
+import { trackEvent } from '../utils/telemetry'
 
 const COURSE_CHECK_INTERVAL = 3 * 60 * 1000
 
@@ -140,6 +141,7 @@ export const useScheduleStore = defineStore('schedule', {
       if (!auth.isLoggedIn || !auth.userClass) return
       const age = Date.now() - this.lastCheckedAt
       if (!forceRefresh && this.lastCheckedAt && age >= 0 && age < COURSE_CHECK_INTERVAL) {
+        trackEvent('schedule_action', { action: 'memory_hit' })
         return { newSemester: this.semesterConfig?.current }
       }
       await this.fetchCourseTable(this.semester, forceRefresh, true)
@@ -307,13 +309,8 @@ export const useScheduleStore = defineStore('schedule', {
       if (updateCurrentWeek) {
         const realWeek = this.calculateWeekNumber()
 
-        // 判断当前日期是否在学期范围内
-        if (realWeek >= 1 && realWeek <= this.maxWeeks) {
-          this.setCurrentWeek(realWeek)
-        } else {
-          // 假期中，默认显示第一周
-          this.setCurrentWeek(1)
-        }
+        // 学期自动定位不计入用户切周，假期中默认显示第一周。
+        this.currentWeek = realWeek >= 1 && realWeek <= this.maxWeeks ? realWeek : 1
       }
     },
 
@@ -516,6 +513,7 @@ export const useScheduleStore = defineStore('schedule', {
             if (age >= 0 && age < COURSE_CHECK_INTERVAL) {
               this.courseVersion = cache.timestamp
               this.lastCheckedAt = cache.checkedAt
+              trackEvent('schedule_action', { action: 'disk_hit' })
               return { course_data: cache.data, semester, from_cache: true }
             }
           }
@@ -549,6 +547,7 @@ export const useScheduleStore = defineStore('schedule', {
         this.courseVersion = result.last_modified
         this.semester = result.semester || semester || this.semester
         this.hasPersonalSchedule = result.has_personal_schedule === true
+        trackEvent('schedule_action', { action: result.has_changes ? 'network_sync' : 'version_hit' })
         if (result.has_changes) {
           courseTableCache.saveCourseTable(
             this.semester,
@@ -580,7 +579,7 @@ export const useScheduleStore = defineStore('schedule', {
           this.courseVersion = cache.personal === null ? null : cache.timestamp
           this.hasPersonalSchedule = cache.personal === true
           this.semester = semester || this.semester
-          // 不抛出错误，使用缓存数据
+          trackEvent('schedule_action', { action: 'offline_fallback' })
           return {
             course_data: cache.data,
             semester: semester,
@@ -635,9 +634,11 @@ export const useScheduleStore = defineStore('schedule', {
       if (semester === this.semester) this.invalidateCourseTable()
     },
 
-    // 设置当前周
+    // 周选择器、箭头、左右滑动和回到本周共用此入口。
     setCurrentWeek(week) {
+      if (week === this.currentWeek) return
       this.currentWeek = week
+      trackEvent('schedule_action', { action: 'week_switch' })
     },
 
     // 获取课程详情

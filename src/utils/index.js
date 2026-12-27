@@ -37,6 +37,17 @@ export {
   clearPageLinksCache,
 } from './pageLinks'
 
+export {
+  initTelemetry,
+  trackEvent,
+  flushTelemetry,
+  isTelemetryEnabledByUser,
+  setTelemetryEnabledByUser,
+  toResultBucket,
+  sanitizeApiRoute,
+  resolveCurrentImagePage,
+} from './telemetry'
+
 /**
  * 安全返回：导航栈 > 1 时正常返回，否则跳转到 fallback 页面
  * @param {string} fallbackUrl - 无法返回时的跳转路径

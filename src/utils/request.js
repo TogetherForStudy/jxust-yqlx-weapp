@@ -1,8 +1,9 @@
 /* global API_BASE_URL */
 import Taro from '@tarojs/taro'
 import { showNativeModal } from './modal'
-import { useAuthStore } from '../stores/auth'
+import { getAccessToken, useAuthStore } from '../stores/auth'
 import { getSafeRequestErrorMessage } from './errorMessage'
+import { trackEvent, sanitizeApiRoute } from './telemetry'
 
 // API基础配置
 const BASE_URL = API_BASE_URL.replace(/\/$/, '')
@@ -176,15 +177,42 @@ const buildRequestErrorContent = (error) => {
   return `${message}\n\n问题编号：${requestId}`
 }
 
-const showRequestErrorModal = async (error) => {
+const classifyRequestErrorType = (error) => {
+  const bizCode = Number(error?.businessStatusCode)
+  if (Number.isFinite(bizCode) && bizCode > 0) {
+    return 'biz'
+  }
+  const httpStatus = Number(error?.httpStatusCode)
+  if (Number.isFinite(httpStatus) && httpStatus >= 500) {
+    return 'http_5xx'
+  }
+  if (Number.isFinite(httpStatus) && httpStatus >= 400) {
+    return 'http_4xx'
+  }
+  const rawMsg = String(error?.errMsg || error?.message || '').toLowerCase()
+  if (rawMsg.includes('timeout') || rawMsg.includes('超时')) {
+    return 'timeout'
+  }
+  return 'network'
+}
+
+const showRequestErrorModal = async (error, requestUrl = '') => {
   const content = buildRequestErrorContent(error)
 
   if (isRequestErrorModalVisible) {
-    queuedRequestError = error
+    queuedRequestError = { error, requestUrl }
     return
   }
 
   isRequestErrorModalVisible = true
+
+  const routeTemplate = sanitizeApiRoute(requestUrl || error?.requestUrl || '')
+  const bizCode = Number(error?.businessStatusCode)
+  trackEvent('request_error_modal', {
+    error_type: classifyRequestErrorType(error),
+    route_template: routeTemplate,
+    biz_code: Number.isFinite(bizCode) && bizCode > 0 ? bizCode : 0,
+  })
 
   try {
     await showNativeModal({
@@ -197,11 +225,11 @@ const showRequestErrorModal = async (error) => {
     isRequestErrorModalVisible = false
 
     if (queuedRequestError) {
-      const nextError = queuedRequestError
+      const next = queuedRequestError
       queuedRequestError = null
 
-      if (buildRequestErrorContent(nextError) !== content) {
-        await showRequestErrorModal(nextError)
+      if (buildRequestErrorContent(next.error) !== content) {
+        await showRequestErrorModal(next.error, next.requestUrl)
       }
     } else {
       queuedRequestError = null
@@ -253,7 +281,6 @@ const createResponseError = (response, fallbackMessage, extra = {}) => {
     requestId,
     statusMessage: message,
     statusCode: businessStatusCode ?? httpStatusCode,
-    response,
     ...extra
   })
 }
@@ -267,7 +294,7 @@ const getRequestPath = (url = '') => {
 }
 
 const shouldBypassAuthRefresh = (url = '') => {
-  const requestPath = getRequestPath(url)
+  const requestPath = getRequestPath(url).split(/[?#]/)[0]
   return AUTH_BYPASS_REFRESH_ENDPOINTS.some(endpoint => requestPath.endsWith(endpoint))
 }
 
@@ -280,27 +307,17 @@ const shouldRetryAfterAuthFailure = (error, options = {}) => {
     return false
   }
 
-  return Boolean(useAuthStore().refreshToken)
+  return useAuthStore().canRefresh()
 }
 
 // 请求拦截器
 const interceptors = {
   async request(config) {
-    const authStore = useAuthStore()
-    const authToken = config.authToken
-    const skipAuthRefresh = config.skipAuthRefresh || shouldBypassAuthRefresh(config.url)
-
-    if (!skipAuthRefresh) {
-      const version = authStore.sessionVersion
-      await authStore.ensureValidAccessToken(AUTH_REFRESH_BUFFER_MS)
-      if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
-    }
-
-    const token = authToken || authStore.token
-    if (token) {
+    const credentialsRequest = shouldBypassAuthRefresh(config.url)
+    if (config.authToken && !credentialsRequest) {
       config.header = {
         ...config.header,
-        'Authorization': `Bearer ${token}`
+        'Authorization': `Bearer ${config.authToken}`
       }
     }
 
@@ -314,7 +331,7 @@ const interceptors = {
     // 为写操作添加 X-Idempotency-Key
     const method = config.method?.toUpperCase()
     const writeMethod = ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)
-    if (writeMethod && !config.header['X-Idempotency-Key']) {
+    if (writeMethod && !credentialsRequest && !config.header['X-Idempotency-Key']) {
       // 使用相同请求内容的缓存 Key，防止快速重复点击
       config.header['X-Idempotency-Key'] = await getOrCreateIdempotencyKey(
         method,
@@ -364,7 +381,7 @@ const interceptors = {
   }
 }
 
-const executeRequest = async (options) => {
+const executeRequest = async (options, sessionChanged) => {
   let requestOptions = { ...options }
   const responseOptions = {
     returnEnvelope: requestOptions.returnEnvelope
@@ -372,19 +389,18 @@ const executeRequest = async (options) => {
   delete requestOptions.silent
   delete requestOptions.silentBizCodes
 
-  // 添加基础URL
-  if (!requestOptions.url.startsWith('http')) {
-    if (!BASE_URL) {
-      return Promise.reject(new Error('TARO_APP_API_BASE_URL is required'))
-    }
-
-    requestOptions.url = BASE_URL + requestOptions.url
-  }
-
-  // 应用请求拦截器
   requestOptions = await interceptors.request(requestOptions)
+  if (sessionChanged()) throw new Error('登录状态已变化')
 
-  return Taro.request(requestOptions).then(response => interceptors.response(response, responseOptions))
+  let response
+  try {
+    response = await Taro.request(requestOptions)
+  } catch (error) {
+    // 原生异常可能附带完整请求头和请求体，页面只需要网络错误类型。
+    const timeout = classifyRequestErrorType(error) === 'timeout'
+    throw new Error(timeout ? 'request:fail timeout' : 'request:fail')
+  }
+  return interceptors.response(response, responseOptions)
 }
 
 // 通用请求方法
@@ -393,85 +409,91 @@ export const request = async (options) => {
     return Promise.reject(new Error('Request URL is required'))
   }
 
-  // 是否静默（不显示全局错误 Toast），由调用方自行处理错误提示
+  // 公开查询与账号无关，凭据恢复或切换账号期间也能独立完成。
   const {
+    publicRequest = false,
     silent = false,
     silentBizCodes = [],
-    retryOnAuthFailure = true,
     handleAuthFailure = true
   } = options
 
   // 保存原始请求信息（用于清除幂等性 Key）
   const originalMethod = options.method
-  const originalUrl = options.url
+  if (!BASE_URL) throw new Error('TARO_APP_API_BASE_URL is required')
+  const originalUrl = options.url.startsWith('/') ? BASE_URL + options.url : options.url
+  if (!originalUrl.startsWith(BASE_URL + '/')) throw new Error('请求地址不属于当前 API')
   const originalData = options.data
+  const credentialsRequest = shouldBypassAuthRefresh(originalUrl)
 
-  const requestOptions = {
-    ...options,
-    silent,
-    silentBizCodes,
-    retryOnAuthFailure,
-    handleAuthFailure
+  const requestOptions = { ...options, url: originalUrl }
+  delete requestOptions.publicRequest
+  if (publicRequest) {
+    requestOptions.authToken = null
+    if (options.header) {
+      requestOptions.header = { ...options.header }
+      for (const key of Object.keys(requestOptions.header)) {
+        if (key.toLowerCase() === 'authorization') delete requestOptions.header[key]
+      }
+    }
   }
 
-  const authStore = useAuthStore()
-  const version = authStore.sessionVersion
-  const accessToken = authStore.token
+  const authStore = publicRequest ? null : useAuthStore()
+  const version = authStore?.sessionVersion
+  const sessionChanged = () => version !== authStore?.sessionVersion
+  let sent = false
   try {
-    const result = await executeRequest(requestOptions)
-    if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
+    if (authStore && !credentialsRequest && options.authToken === undefined) {
+      await authStore.waitForCredentials()
+      if (sessionChanged()) throw new Error('登录状态已变化')
+      if (!options.skipAuthRefresh) await authStore.ensureValidAccessToken(AUTH_REFRESH_BUFFER_MS)
+      if (sessionChanged()) throw new Error('登录状态已变化')
+      requestOptions.authToken = getAccessToken()
+    }
+    sent = true
+    const result = await executeRequest(requestOptions, sessionChanged)
+    if (sessionChanged()) throw new Error('登录状态已变化')
     return result
   } catch (error) {
     // 旧会话的迟到响应不能刷新、重试或注销新账号。
-    if (version !== authStore.sessionVersion) throw error
-    if (isBizCodeSilenced(error, silentBizCodes)) {
-      console.warn('Request error (expected):', {
-        message: error?.message,
-        httpStatusCode: error?.httpStatusCode,
-        businessStatusCode: error?.businessStatusCode
-      })
-    } else {
-      console.error('Request error:', {
-        message: error?.message,
-        httpStatusCode: error?.httpStatusCode,
-        businessStatusCode: error?.businessStatusCode,
-        requestId: error?.requestId,
-        error
-      })
-    }
+    if (sessionChanged()) throw error
+    const log = isBizCodeSilenced(error, silentBizCodes) ? console.warn : console.error
+    log('Request error:', {
+      httpStatusCode: error?.httpStatusCode,
+      businessStatusCode: error?.businessStatusCode,
+      requestId: error?.requestId
+    })
 
     let finalError = error
-    if (shouldRetryAfterAuthFailure(error, requestOptions)) {
+    if (authStore && sent && shouldRetryAfterAuthFailure(error, requestOptions)) {
       try {
         // 多个请求同时收到 401，较晚返回的直接使用已刷新的令牌重试。
-        if (authStore.token === accessToken) {
+        if (getAccessToken() === requestOptions.authToken) {
           await authStore.refreshAccessToken({ silent: true, force: true })
         }
 
-        if (version !== authStore.sessionVersion) throw new Error('登录状态已变化')
+        if (sessionChanged()) throw new Error('登录状态已变化')
         return await request({
           ...options,
           retryOnAuthFailure: false
         })
       } catch (refreshError) {
-        console.error('Retry after token refresh failed:', refreshError)
         finalError = refreshError
       }
     }
 
-    if (version !== authStore.sessionVersion) throw finalError
+    if (sessionChanged()) throw finalError
     if (finalError?.isAuthError) {
-      if (handleAuthFailure) {
+      if (authStore && handleAuthFailure) {
         authStore.expireToken()
       }
     } else if (!silent && !isBizCodeSilenced(finalError, silentBizCodes)) {
-      await showRequestErrorModal(finalError)
+      await showRequestErrorModal(finalError, originalUrl)
     }
 
     return Promise.reject(finalError)
   } finally {
     const method = originalMethod?.toUpperCase()
-    if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+    if (!credentialsRequest && ['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
       clearIdempotencyKey(method, originalUrl, originalData)
     }
   }

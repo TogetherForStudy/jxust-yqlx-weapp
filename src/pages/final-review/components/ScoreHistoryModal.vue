@@ -1,7 +1,6 @@
 <template>
   <AppModal
     title="考试成绩记录"
-    :subtitle="projectName || '本地保存最近 30 次成绩'"
     icon="i-lucide-trophy"
     sheet
     @close="$emit('close')"
@@ -66,11 +65,10 @@
             >
               <!-- 左侧分数徽标 -->
               <view
-                class="w-16 h-12 rounded-xl flex flex-col items-center justify-center shrink-0"
+                class="w-16 h-12 rounded-xl flex items-center justify-center shrink-0"
                 :class="getScoreBadgeClass(record.accuracy)"
               >
-                <text class="text-base font-bold leading-none">{{ record.accuracy }}%</text>
-                <text class="text-xs leading-none mt-1 opacity-85">{{ getScoreGradeText(record.accuracy) }}</text>
+                <text class="text-base font-bold leading-none tabular-nums">{{ record.accuracy }}%</text>
               </view>
 
               <!-- 中间明细 -->
@@ -187,14 +185,6 @@ const getScoreBadgeClass = (accuracy) => {
   if (acc >= 80) return 'bg-success-soft text-success'
   if (acc >= 60) return 'bg-brand-soft text-brand'
   return 'bg-danger-soft text-danger'
-}
-
-const getScoreGradeText = (accuracy) => {
-  const acc = Number(accuracy || 0)
-  if (acc >= 90) return '优秀'
-  if (acc >= 80) return '良好'
-  if (acc >= 60) return '及格'
-  return '待巩固'
 }
 
 const handleDeleteOne = (recordId) => {

@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-bell w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看信息海洋</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">聚合教务通知、竞赛公告、保研放假与校园动态</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -145,7 +144,6 @@
           >
             <text class="i-lucide-alert-circle w-10 h-10 text-danger block mx-auto mb-2.5"></text>
             <text class="text-fg font-medium text-sm block">{{ activeListError }}</text>
-            <text class="text-fg-subtle text-xs mt-1 block">请检查网络后重试</text>
             <view
               @tap="retryCurrentList"
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"

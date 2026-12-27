@@ -1,5 +1,6 @@
 import Taro from '@tarojs/taro'
 import { configAPI } from '../api/config'
+import { trackEvent } from './telemetry'
 
 /**
  * 后台单一 JSON 配置 key。
@@ -158,6 +159,7 @@ export async function navigateToLinkTarget(target, notFoundMessage = '链接暂�
  * @param {string} notFoundMessage 未配置时的 Toast 提示内容
  */
 export async function openPageLink(path, notFoundMessage = '链接暂未配置') {
+  trackEvent('discover_link_click', { link_key: path })
   try {
     const target = await getPageLinkTarget(path)
     await navigateToLinkTarget(target, notFoundMessage)

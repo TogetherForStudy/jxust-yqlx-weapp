@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-door-open w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看空教室</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持实时查空、跨节连空与全天排课时间轴</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -39,7 +38,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-alert-circle w-11 h-11 text-danger block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-sm block">{{ pageError }}</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">请检查网络后重试</text>
         <view
           @tap="reloadPage"
           class="mt-5 inline-flex items-center gap-1.5 bg-brand text-white px-5 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -183,7 +181,6 @@
           <view class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-alert-circle text-danger w-10 h-10 block mx-auto mb-2.5"></text>
             <text class="text-fg font-medium text-sm block">{{ listError }}</text>
-            <text class="text-fg-subtle text-xs mt-1 block">可点击下方按钮重新查询</text>
             <view
               @tap="fetchRooms"
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -250,7 +247,6 @@
                     <view v-if="onlyEmpty && item.emptyCount === 0" class="bg-surface rounded-2xl py-12 px-6 text-center shadow-sm">
                       <text class="i-lucide-door-closed text-fg-subtle w-10 h-10 block mx-auto mb-2.5"></text>
                       <text class="text-fg-muted text-sm block font-medium">该楼栋此时段暂无空闲教室</text>
-                      <text class="text-fg-subtle text-xs mt-1 block">可点上方其他楼栋标签切换，或关闭“只看空闲”</text>
                     </view>
 
                     <template v-else>
@@ -344,12 +340,6 @@
                   >
                     {{ roomStayHint.text }}
                   </text>
-                  <text
-                    v-else-if="selectedRoom.is_empty"
-                    class="block text-xs text-success mt-1"
-                  >
-                    {{ periods.length > 1 ? `连续 ${periods.length} 大节无排课，适合自习` : '当前时段无排课记录' }}
-                  </text>
                 </view>
               </view>
 
@@ -400,7 +390,6 @@
                   <text class="text-xs font-semibold text-fg">
                     {{ weekdayDisplay }}全天排课（1–5大节）
                   </text>
-                  <text v-if="roomDayLoading" class="text-xs text-fg-subtle">加载中...</text>
                 </view>
 
                 <view v-if="roomDayLoading" class="py-6 text-center bg-page rounded-xl">
@@ -450,15 +439,6 @@
                             · {{ roomDaySchedule[p].offerings[0].teacher_text }}
                           </text>
                         </text>
-                        <text
-                          v-else-if="roomDaySchedule[p]?.isEmpty"
-                          class="text-xs text-success mt-0.5 block"
-                        >
-                          空闲无课
-                        </text>
-                        <text v-else class="text-xs text-fg-muted mt-0.5 block">
-                          有排课
-                        </text>
                       </view>
                     </view>
 
@@ -491,7 +471,6 @@
         v-if="showPeriodModal"
         sheet
         title="选择节次范围"
-        subtitle="支持快捷时段或跨节次连续空闲查询"
         @close="showPeriodModal = false"
       >
         <template #default>
@@ -603,8 +582,7 @@
 
         <template #footer>
           <view class="min-w-0 pr-3 flex-1">
-            <text class="block text-xs text-fg-muted">已选范围</text>
-            <text class="block text-sm font-semibold text-fg mt-0.5 truncate">
+            <text class="block text-sm font-semibold text-fg truncate">
               {{ tempPeriodSummary }}
             </text>
           </view>

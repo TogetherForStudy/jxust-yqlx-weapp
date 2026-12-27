@@ -100,7 +100,7 @@
               class="px-4 py-1.5 rounded-full bg-brand-soft text-brand text-xs font-medium active:opacity-75"
               @tap="retryLoad"
             >
-              点击重试
+              重试
             </view>
           </view>
 

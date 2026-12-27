@@ -9,7 +9,7 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text :class="[icon, 'w-12 h-12 text-brand block mx-auto mb-3']"></text>
         <text class="text-fg font-medium text-base block">{{ loginTitle }}</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">{{ loginSubtitle }}</text>
+        <text v-if="loginSubtitle" class="text-fg-subtle text-xs mt-1.5 block">{{ loginSubtitle }}</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -76,20 +76,6 @@
             <text class="text-fg-muted text-sm">暂无图片数据</text>
           </view>
         </view>
-
-        <!-- 高清预览操作栏 -->
-        <view
-          v-if="imageUrl && !loading && !error"
-          class="px-3 pb-3.5"
-        >
-          <view
-            @tap="previewImage"
-            class="w-full h-10 rounded-xl bg-brand text-white flex items-center justify-center gap-1.5 active:opacity-90"
-          >
-            <text class="i-lucide-maximize-2 w-4 h-4"></text>
-            <text class="text-sm font-medium leading-none">全屏高清查看</text>
-          </view>
-        </view>
       </view>
 
       <slot name="footer" />
@@ -106,7 +92,7 @@ import { useThemePage } from '../composables/useThemePage'
 import { useAuthStore } from '../stores/auth'
 import { onBeforeUnmount, onMounted, ref } from 'vue'
 import Taro from '@tarojs/taro'
-import { clearImageCache, getSignedImageUrl } from '../utils/index.js'
+import { clearImageCache, getSignedImageUrl, trackImageRenderError } from '../utils/image'
 import { getPageImageUri } from '../utils/pageImages.js'
 
 const props = defineProps({
@@ -128,7 +114,7 @@ const props = defineProps({
   },
   loginSubtitle: {
     type: String,
-    default: '支持全屏高清缩放查看',
+    default: '',
   },
   footnote: {
     type: String,
@@ -195,8 +181,8 @@ const reloadImage = () => {
   loadImage({ forceRefresh: Boolean(lastUri) })
 }
 
-const onImageError = (e) => {
-  console.error('图片加载失败:', e)
+const onImageError = () => {
+  trackImageRenderError(lastUri)
   error.value = '图片显示失败，请重试'
   loading.value = false
 }

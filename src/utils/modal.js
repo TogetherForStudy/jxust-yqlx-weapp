@@ -10,3 +10,14 @@ export function showNativeModal({ destructive = false, ...options }) {
     cancelColor: tokens.themeFgMuted
   })
 }
+
+// 微信 showLoading 与 showToast 共用提示层；返回幂等关闭函数，避免在 showToast 之后重复 hideLoading。
+export function showNativeLoading(options = {}) {
+  let active = true
+  Taro.showLoading(options)
+  return () => {
+    if (!active) return
+    active = false
+    Promise.resolve(Taro.hideLoading({ noConflict: true })).catch(() => {})
+  }
+}

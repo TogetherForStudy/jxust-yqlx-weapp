@@ -7,7 +7,6 @@
   />
   <config-image-view
     :field="PAGE_IMAGE_FIELD.calendar"
-    title="官方校历"
     icon="i-lucide-calendar"
     login-title="登录后查看校历"
     footnote="具体放假调休安排以学校官方通知为准"

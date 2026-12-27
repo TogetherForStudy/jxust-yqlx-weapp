@@ -101,19 +101,13 @@
             </view>
           </view>
         </view>
-        <view class="flex items-center gap-0.5 text-xs text-brand shrink-0 whitespace-nowrap">
-          <text>查看</text>
-          <text class="i-lucide-chevron-right w-4 h-4"></text>
-        </view>
+        <text class="i-lucide-chevron-right w-4 h-4 text-fg-subtle shrink-0"></text>
       </view>
 
       <!-- 复习设置卡片 -->
       <view class="bg-surface rounded-2xl p-4 shadow-sm space-y-4">
         <view class="flex items-center justify-between gap-2">
-          <view class="min-w-0">
-            <view class="text-base font-semibold text-fg">复习设置</view>
-            <view class="text-xs text-fg-subtle mt-0.5">选好范围与顺序后，点下方卡片开始</view>
-          </view>
+          <view class="text-base font-semibold text-fg">复习设置</view>
           <view class="flex items-center gap-2 shrink-0">
             <view
               class="px-2.5 py-1 text-xs rounded-full border border-line text-fg-muted flex items-center gap-1 whitespace-nowrap active:bg-surface-muted"
@@ -168,14 +162,9 @@
 
           <!-- 50 题分组选择面板 -->
           <view v-if="scopeType === 'group' && questionGroups.length" class="p-3 rounded-xl bg-page">
-            <view class="flex items-center justify-between text-xs text-fg-muted">
-              <text>选择分组（每 {{ GROUP_SIZE }} 题一组）</text>
-              <text class="text-brand font-medium">{{ selectedGroup?.title }}</text>
-            </view>
             <scroll-view
               v-if="questionGroups.length > 12"
               :scroll-y="true"
-              class="mt-3"
               style="height: 152px;"
             >
               <view class="grid grid-cols-4 gap-2">
@@ -190,7 +179,7 @@
                 </view>
               </view>
             </scroll-view>
-            <view v-else class="grid grid-cols-4 gap-2 mt-3">
+            <view v-else class="grid grid-cols-4 gap-2">
               <view
                 v-for="group in questionGroups"
                 :key="group.index"
@@ -205,8 +194,7 @@
 
           <!-- 随机抽测题量选择面板 -->
           <view v-if="scopeType === 'mock' && availableMockCounts.length" class="p-3 rounded-xl bg-page">
-            <view class="text-xs text-fg-muted">随机抽取题量（不覆盖全量进度）</view>
-            <view class="grid grid-cols-3 gap-2 mt-3">
+            <view class="grid grid-cols-3 gap-2">
               <view
                 v-for="cnt in availableMockCounts"
                 :key="cnt"
@@ -242,10 +230,7 @@
         </view>
 
         <!-- 模式选择 -->
-        <view class="flex items-center gap-1.5 pt-1">
-          <text class="text-sm text-fg-muted shrink-0">选择模式开始</text>
-          <view class="flex-1 h-px bg-line"></view>
-        </view>
+        <view class="h-px bg-line"></view>
         <view class="grid grid-cols-2 gap-3">
           <view
             class="relative rounded-2xl border border-line bg-surface px-4 py-4 shadow-sm active:scale-[0.97] active:shadow transition-all duration-150"
@@ -259,13 +244,7 @@
               <text class="i-lucide-arrow-right w-4 h-4 text-fg-subtle"></text>
             </view>
             <view class="text-base font-semibold text-fg mt-3">学习模式</view>
-            <view class="text-xs text-fg-muted mt-1 leading-relaxed">
-              直接看答案或开启默背，快速过题
-            </view>
-            <view class="flex items-center gap-1 mt-3 text-success font-medium text-sm">
-              <text>开始学习</text>
-              <text class="i-lucide-chevron-right w-4 h-4"></text>
-            </view>
+            <view class="text-xs text-fg-muted mt-1">直接看答案</view>
           </view>
           <view
             class="relative rounded-2xl border border-line bg-surface px-4 py-4 shadow-sm active:scale-[0.97] active:shadow transition-all duration-150"
@@ -281,13 +260,7 @@
             <view class="text-base font-semibold text-fg mt-3">
               {{ !useWrongBook && scopeType === 'mock' ? '模拟抽测' : '考试模式' }}
             </view>
-            <view class="text-xs text-fg-muted mt-1 leading-relaxed">
-              自测判题，错题自动收入错题本
-            </view>
-            <view class="flex items-center gap-1 mt-3 text-brand font-medium text-sm">
-              <text>{{ !useWrongBook && scopeType === 'mock' ? '开始抽测' : '开始考试' }}</text>
-              <text class="i-lucide-chevron-right w-4 h-4"></text>
-            </view>
+            <view class="text-xs text-fg-muted mt-1">自测判题</view>
           </view>
         </view>
       </view>
@@ -297,7 +270,6 @@
     <AppModal
       v-if="showSettingsModal"
       title="刷题偏好"
-      subtitle="修改后自动保存，对所有期末题库生效"
       icon="i-lucide-sliders-horizontal"
       sheet
       @close="showSettingsModal = false"
@@ -307,10 +279,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('instantJudge')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">单选/判断点击即判</view>
-            <view class="text-xs text-fg-muted mt-0.5">点选项立刻出对错，无需再点提交按钮</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">单选/判断点击即判</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.instantJudge ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -323,10 +292,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('autoNextOnCorrect')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">答对自动下一题</view>
-            <view class="text-xs text-fg-muted mt-0.5">考试模式做对自动翻页，做错停留看正确答案</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">答对自动下一题</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.autoNextOnCorrect ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -339,10 +305,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('tapCorrectToNext')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">判题后点正确项下一题</view>
-            <view class="text-xs text-fg-muted mt-0.5">判题后点击正确答案选项可直接进入下一题</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">判题后点正确项下一题</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.tapCorrectToNext ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -355,10 +318,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('autoRemoveWrong')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">错题答对自动移出</view>
-            <view class="text-xs text-fg-muted mt-0.5">在错题本中答对或标记已掌握后自动移出</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">错题答对自动移出</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.autoRemoveWrong ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -371,10 +331,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('studyMaskMode')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">学习模式默认默背</view>
-            <view class="text-xs text-fg-muted mt-0.5">切到下一题时自动隐藏答案，点击后再揭晓</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">学习模式默认隐藏答案</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.studyMaskMode ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -387,10 +344,7 @@
           class="flex items-center justify-between gap-4 py-1"
           @tap="toggleSetting('subSingleMode')"
         >
-          <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">复合题逐题展示</view>
-            <view class="text-xs text-fg-muted mt-0.5">开启后阅读/听力等组题逐小题做，关闭则展开全部</view>
-          </view>
+          <view class="text-sm font-medium text-fg flex-1 min-w-0">复合题逐题展示</view>
           <view
             class="w-11 h-6 rounded-full p-0.5 transition-colors shrink-0 flex items-center"
             :class="settings.subSingleMode ? 'bg-brand justify-end' : 'bg-line justify-start'"
@@ -402,9 +356,9 @@
         <!-- 本项目错题本管理 -->
         <view class="pt-3 border-t border-line flex items-center justify-between gap-4">
           <view class="flex-1 min-w-0">
-            <view class="text-sm font-medium text-fg">清空本项目错题本</view>
+            <view class="text-sm font-medium text-fg">本项目错题本</view>
             <view class="text-xs text-fg-muted mt-0.5">
-              {{ wrongBookIds.length > 0 ? `当前共有 ${wrongBookIds.length} 道错题` : '当前错题本为空' }}
+              {{ wrongBookIds.length > 0 ? `${wrongBookIds.length} 道错题` : '暂无错题' }}
             </view>
           </view>
           <view
@@ -412,7 +366,7 @@
             :class="wrongBookIds.length > 0 ? 'border border-danger text-danger bg-danger-soft active:scale-95' : 'border border-line text-fg-subtle bg-surface-muted'"
             @tap="clearWrongBook"
           >
-            清空错题
+            清空
           </view>
         </view>
       </view>
@@ -431,14 +385,11 @@
     <!-- 已有进度时的友好选择弹窗 -->
     <AppModal
       v-if="conflictModal.visible"
-      title="已有进行中的进度"
+      :title="`继续「${getProgressTypeLabel(conflictModal.progress?.type)}」？`"
       icon="i-lucide-history"
       @close="closeConflictModal"
     >
       <view class="p-4 space-y-2.5">
-        <view class="text-sm text-fg leading-relaxed">
-          检测到「{{ getProgressTypeLabel(conflictModal.progress?.type) }}」有未完成的进度：
-        </view>
         <view class="p-3 rounded-xl bg-page text-xs text-fg-muted">
           {{ conflictModal.progress ? getProgressInfoText(conflictModal.progress) : '' }}
         </view>
@@ -565,9 +516,6 @@ const conflictModal = reactive({
 });
 
 const questionGroups = computed(() => buildQuestionGroups(projectInfo.value.total, GROUP_SIZE));
-const selectedGroup = computed(
-  () => questionGroups.value[selectedGroupIndex.value] || questionGroups.value[0] || null
-);
 
 const availableMockCounts = computed(() => {
   const total = projectInfo.value.total;

@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-arrow-left-right w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看转专业信息</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持通知政策、可转专业名额、历年流向与常见问题</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -61,10 +60,7 @@
             <!-- 通知文件卡片 -->
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-center justify-between gap-2">
-                <view class="min-w-0">
-                  <text class="text-base font-semibold text-fg block">通知文件</text>
-                  <text class="text-xs text-fg-subtle mt-0.5 block">点击通知展开附件与下载链接</text>
-                </view>
+                <text class="text-base font-semibold text-fg">通知文件</text>
                 <view class="flex items-center bg-surface-muted rounded-lg p-0.5 shrink-0">
                   <view
                     v-for="tab in yearTabs"
@@ -164,8 +160,7 @@
                             <text v-if="attachment.url" class="i-lucide-copy h-3 w-3 text-brand shrink-0"></text>
                           </view>
                         </view>
-                        <view class="flex items-center justify-between pt-1">
-                          <text class="text-xs text-fg-subtle">共 {{ notice.attachmentCount }} 个附件</text>
+                        <view class="flex items-center justify-end pt-1">
                           <view
                             @tap.stop="handleAttachmentTap(notice)"
                             :class="[
@@ -189,10 +184,7 @@
             <!-- 情况说明卡片 -->
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex flex-col gap-2.5">
-                <view>
-                  <text class="text-base font-semibold text-fg block">情况说明</text>
-                  <text class="text-xs text-fg-subtle mt-0.5 block">常规机会、特殊情形和禁止转专业情况</text>
-                </view>
+                <text class="text-base font-semibold text-fg block">情况说明</text>
                 <view class="grid grid-cols-3 gap-1 bg-surface-muted p-1 rounded-xl">
                   <view
                     v-for="tab in explainTabs"
@@ -232,14 +224,9 @@
                     :key="`${chance.name}-${index}`"
                     class="rounded-xl bg-page p-3.5 flex flex-col gap-2.5"
                   >
-                    <view class="flex items-center justify-between gap-2">
-                      <text class="text-base font-semibold text-fg" :user-select="true">
-                        {{ chance.name || `机会 ${index + 1}` }}
-                      </text>
-                      <view class="px-2 py-0.5 rounded-md bg-brand-soft text-brand text-xs font-medium">
-                        常规批次
-                      </view>
-                    </view>
+                    <text class="text-base font-semibold text-fg" :user-select="true">
+                      {{ chance.name || `机会 ${index + 1}` }}
+                    </text>
 
                     <view class="grid grid-cols-2 gap-2">
                       <view class="bg-surface rounded-lg px-2.5 py-2">
@@ -325,12 +312,9 @@
           <template v-else-if="activeSection === 'major'">
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
               <view class="flex items-center justify-between gap-2">
-                <view class="min-w-0">
-                  <text class="text-base font-semibold text-fg block">学院与可转专业</text>
-                  <text class="text-xs text-fg-subtle mt-0.5 block">
-                    共 {{ filteredMajorRowCount }} 个专业条目
-                  </text>
-                </view>
+                <text class="text-xs text-fg-subtle tabular-nums">
+                  共 {{ filteredMajorRowCount }} 个专业条目
+                </text>
                 <view class="flex items-center bg-surface-muted rounded-lg p-0.5 shrink-0">
                   <view
                     v-for="tab in yearTabs"
@@ -453,11 +437,8 @@
           <!-- Tab 3: 数据分析（自动切换至有数据视角 + 修正桑基图点击坐标） -->
           <template v-else-if="activeSection === 'data'">
             <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
-              <view class="flex items-start justify-between gap-3">
-                <view class="min-w-0">
-                  <text class="text-base font-semibold text-fg block">转专业流向分析</text>
-                  <text class="text-xs text-fg-subtle mt-0.5 block">点击桑基图节点或连线可高亮查看</text>
-                </view>
+              <view class="flex items-center justify-between gap-3">
+                <text class="text-base font-semibold text-fg">转专业流向分析</text>
                 <view class="px-2.5 py-0.5 rounded-full bg-brand-soft text-brand text-xs font-medium shrink-0 tabular-nums">
                   {{ majorDataSourceYear }}级数据
                 </view>
@@ -535,11 +516,10 @@
                 </view>
 
                 <!-- 选中详情提示条 -->
-                <view class="rounded-xl bg-page px-3.5 py-3 flex flex-col gap-1">
+                <view v-if="selectedChartItem" class="rounded-xl bg-page px-3.5 py-3 flex flex-col gap-1">
                   <view class="flex items-center justify-between gap-2">
                     <text class="text-sm font-semibold text-brand" :user-select="true">{{ selectionTitle }}</text>
                     <view
-                      v-if="selectedChartItem"
                       @tap="selectedChartItem = null"
                       class="px-2 py-0.5 rounded-md bg-surface text-xs text-fg-muted active:bg-line shrink-0"
                     >
@@ -553,10 +533,7 @@
 
                 <!-- 主要流向排行 -->
                 <view class="flex flex-col gap-1 pt-1">
-                  <view class="flex items-center justify-between mb-1">
-                    <text class="text-xs font-semibold text-fg">主要流向 Top {{ topFlows.length }}</text>
-                    <text class="text-xs text-fg-subtle">点击在图中高亮</text>
-                  </view>
+                  <text class="text-xs font-semibold text-fg mb-1">主要流向 Top {{ topFlows.length }}</text>
                   <view
                     v-for="(flow, index) in topFlows"
                     :key="`${flow.source}-${flow.target}-${index}`"
@@ -578,12 +555,8 @@
 
           <!-- Tab 4: 常见问题（新增本地搜索） -->
           <template v-else>
-            <view class="bg-surface rounded-2xl px-4 py-3.5 shadow-sm flex flex-col gap-3">
-              <view class="flex items-center justify-between gap-2">
-                <text class="text-base font-semibold text-fg">常见问题</text>
-                <text class="text-xs text-fg-subtle tabular-nums">{{ filteredQA.length }} 问</text>
-              </view>
-              <view class="flex items-center gap-2 bg-surface-muted rounded-lg px-3 h-9">
+            <view class="bg-surface rounded-2xl px-4 py-3 shadow-sm flex items-center gap-2.5">
+              <view class="flex-1 min-w-0 flex items-center gap-2 bg-surface-muted rounded-lg px-3 h-9">
                 <text class="i-lucide-search text-fg-subtle w-4 h-4 shrink-0"></text>
                 <input
                   v-model="qaKeyword"
@@ -599,6 +572,7 @@
                   <text class="i-lucide-x text-fg-subtle w-4 h-4"></text>
                 </view>
               </view>
+              <text class="text-xs text-fg-subtle tabular-nums shrink-0">{{ filteredQA.length }} 问</text>
             </view>
 
             <view v-if="sectionErrors.majorQA" class="bg-surface rounded-2xl p-8 text-center shadow-sm">
@@ -941,9 +915,7 @@ const topFlows = computed(() => [...currentFlowData.value]
   .slice(0, 8))
 
 const selectionTitle = computed(() => {
-  if (!selectedChartItem.value) {
-    return dataTab.value === 'apply' ? '申请总览' : '拟转入总览'
-  }
+  if (!selectedChartItem.value) return ''
   if (selectedChartItem.value.type === 'node') {
     return `${selectedChartItem.value.name}`
   }
@@ -951,11 +923,7 @@ const selectionTitle = computed(() => {
 })
 
 const selectionDescription = computed(() => {
-  if (!selectedChartItem.value) {
-    return dataTab.value === 'apply'
-      ? `当前共记录 ${totalFlowCount.value} 人次申请流向，点击图中的学院节点或流向连线可查看具体人数。`
-      : `当前共记录 ${totalFlowCount.value} 人次拟转入流向，点击图中的学院节点或流向连线可查看具体人数。`
-  }
+  if (!selectedChartItem.value) return ''
   if (selectedChartItem.value.type === 'node') {
     const direction = selectedChartItem.value.side === 'source' ? '流出' : '流入'
     return `${selectedChartItem.value.name} 在当前视图中的${direction}总人数为 ${selectedChartItem.value.total} 人，涉及 ${selectedChartItem.value.relatedCount} 条流向。`

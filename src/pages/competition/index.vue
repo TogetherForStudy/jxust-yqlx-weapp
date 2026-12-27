@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-trophy w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看竞赛目录</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持分类浏览、关键词检索与官网链接复制</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -88,7 +87,6 @@
           <view v-else-if="pageError" class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-alert-circle w-10 h-10 text-danger block mx-auto mb-2.5"></text>
             <text class="text-fg font-medium text-sm block">{{ pageError }}</text>
-            <text class="text-fg-subtle text-xs mt-1 block">请检查网络后重试</text>
             <view
               @tap="loadCompetitionData"
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -119,7 +117,6 @@
               <text>
                 共 <text class="text-brand font-medium tabular-nums">{{ filteredItems.length }}</text> 项竞赛
               </text>
-              <text>点右侧复制官网链接</text>
             </view>
 
             <view class="bg-surface rounded-2xl px-4 shadow-sm">
@@ -142,7 +139,7 @@
                   @tap.stop="copyCompetitionLink(item)"
                   class="shrink-0 h-7 px-2.5 rounded-full bg-brand-soft text-brand flex items-center gap-1 active:opacity-75"
                 >
-                  <text class="i-lucide-link w-3 h-3"></text>
+                  <text class="i-lucide-copy w-3 h-3"></text>
                   <text class="text-xs font-medium leading-none">官网</text>
                 </view>
                 <text v-else class="shrink-0 text-xs text-fg-subtle">暂无链接</text>

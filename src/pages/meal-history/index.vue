@@ -23,8 +23,6 @@
         <text class="i-lucide-chevron-right w-4 h-4 text-fg-subtle shrink-0"></text>
       </button>
 
-      <view v-if="records.length" class="mb-3 text-xs text-fg-muted">每次推荐只计一票，再点一次可撤回。</view>
-
       <view v-for="item in records" :key="item.id" class="mb-3 p-4 bg-surface rounded-xl shadow-sm">
         <view class="flex items-center justify-between text-xs text-fg-muted mb-2">
           <text>{{ item.campus }}</text>
@@ -57,10 +55,10 @@
       </view>
 
       <view v-if="loading" class="py-6 text-center text-sm text-fg-muted">加载中…</view>
-      <view v-else-if="failed" class="py-6 text-center text-sm text-brand active:opacity-70" @tap="loadMore">加载失败，点此重试</view>
+      <view v-else-if="failed" class="py-6 text-center text-sm text-brand active:opacity-70" @tap="loadMore">加载失败，重试</view>
       <view v-else-if="!records.length" class="flex flex-col items-center py-16 gap-3">
         <text class="i-lucide-soup w-10 h-10 text-warning"></text>
-        <text class="text-fg-muted text-sm">还没有推荐记录，去首页试试吧</text>
+        <text class="text-fg-muted text-sm">暂无推荐记录</text>
         <view class="bg-brand text-white text-sm rounded-xl py-2 px-5 active:opacity-85" @tap="goHome">去首页</view>
       </view>
       <view v-else-if="hasMore" class="py-4 text-brand text-center text-sm active:opacity-70" @tap="loadMore">查看更多</view>

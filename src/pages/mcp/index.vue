@@ -15,8 +15,7 @@
       <view class="w-14 h-14 rounded-2xl bg-surface-muted flex items-center justify-center mx-auto mb-3">
         <text class="i-lucide-bot text-fg-subtle text-3xl"></text>
       </view>
-      <text class="text-base font-medium text-fg block mb-1">登录后管理 MCP 凭证</text>
-      <text class="text-xs text-fg-subtle block mb-5">登录即可管理你的 MCP 接入凭证</text>
+      <text class="text-base font-medium text-fg block mb-5">登录后管理 MCP 凭证</text>
       <view
         @tap="goToLogin"
         class="inline-flex items-center justify-center px-6 h-10 bg-brand text-white rounded-xl text-sm font-medium active:opacity-85"
@@ -36,10 +35,7 @@
       <view class="w-14 h-14 rounded-2xl bg-brand-soft flex items-center justify-center mx-auto mb-3">
         <text class="i-lucide-flask-conical text-brand text-3xl"></text>
       </view>
-      <view class="flex items-center justify-center gap-2 mb-1">
-        <text class="text-lg font-semibold text-fg">MCP 内测中</text>
-        <text class="text-xs px-2 py-0.5 rounded-full bg-brand-soft text-brand font-medium">内测</text>
-      </view>
+      <text class="text-lg font-semibold text-fg block mb-1">MCP 内测中</text>
       <text class="text-sm text-fg-muted block mb-6 leading-relaxed">
         该功能当前仅对内测白名单开放，你的账号暂未开通
       </text>
@@ -56,8 +52,7 @@
       <view class="w-14 h-14 rounded-2xl bg-surface-muted flex items-center justify-center mx-auto mb-3">
         <text class="i-lucide-wifi-off text-fg-subtle text-2xl"></text>
       </view>
-      <text class="text-base font-medium text-fg block mb-1">无法获取当前凭证</text>
-      <text class="text-xs text-fg-muted block mb-5">请检查网络后重试</text>
+      <text class="text-base font-medium text-fg block mb-5">无法获取当前凭证</text>
       <view
         class="inline-flex items-center justify-center px-6 h-10 rounded-xl bg-brand-soft text-brand text-sm font-medium active:opacity-75"
         @tap="loadTokens"
@@ -75,16 +70,10 @@
             <text class="i-lucide-bot w-5 h-5"></text>
           </view>
           <view class="min-w-0 flex-1">
-            <view class="flex items-center gap-2">
-              <text class="font-semibold text-fg text-base truncate">Model Context Protocol</text>
-            </view>
-            <text class="text-xs text-fg-subtle block mt-0.5">Streamable HTTP · 个人校园数据接入</text>
+            <text class="font-semibold text-fg text-base truncate block">Model Context Protocol</text>
+            <text class="text-xs text-fg-subtle block mt-0.5">Streamable HTTP</text>
           </view>
         </view>
-
-        <text class="text-xs text-fg-muted leading-relaxed block">
-          将你的校园工具接入 AI 客户端，直接对话查询常用信息：
-        </text>
 
         <view class="flex flex-wrap gap-1.5">
           <text
@@ -101,10 +90,7 @@
       <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-4">
         <!-- 服务地址 -->
         <view class="flex flex-col gap-2">
-          <view class="flex items-center justify-between gap-2">
-            <text class="text-base font-semibold text-fg">服务地址</text>
-            <text class="text-xs text-fg-subtle">点击复制</text>
-          </view>
+          <text class="text-base font-semibold text-fg">服务地址</text>
           <view
             class="bg-surface-muted rounded-xl px-3 py-2.5 flex items-center justify-between gap-2 active:opacity-80"
             @tap="copyText(MCP_SERVER_URL, '服务地址')"
@@ -182,12 +168,6 @@
             </text>
           </view>
 
-          <!-- 状态 3：未生成 -->
-          <view v-else class="bg-surface-muted rounded-xl px-4 py-5 text-center flex flex-col items-center gap-1">
-            <text class="text-sm font-medium text-fg">尚未生成访问令牌</text>
-            <text class="text-xs text-fg-subtle">点击下方按钮一键签发专属接入凭证</text>
-          </view>
-
           <!-- 操作按钮 -->
           <view v-if="activeTokenRecord || freshToken" class="grid grid-cols-2 gap-2.5 pt-1">
             <view
@@ -225,10 +205,7 @@
       <!-- 客户端配置 (JSON) -->
       <view class="bg-surface rounded-2xl p-4 shadow-sm flex flex-col gap-2.5">
         <view class="flex items-center justify-between gap-2">
-          <view class="flex items-center gap-1.5">
-            <text class="text-base font-semibold text-fg">客户端配置</text>
-            <text class="text-xs px-1.5 py-0.5 rounded bg-surface-muted text-fg-subtle font-mono">JSON</text>
-          </view>
+          <text class="text-base font-semibold text-fg">客户端配置</text>
           <view
             class="px-2.5 py-1 rounded-lg bg-brand-soft text-brand text-xs font-medium flex items-center gap-1 active:opacity-75"
             @tap="handleCopyConfig"

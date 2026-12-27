@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-plane w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查看交换生通知</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持查看历年遴选条件与合作高校名额</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -58,7 +57,6 @@
           <view v-else-if="loadError" class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-alert-circle w-10 h-10 text-danger block mx-auto mb-2.5"></text>
             <text class="text-fg font-medium text-sm block">{{ loadError }}</text>
-            <text class="text-fg-subtle text-xs mt-1 block">请检查网络后重试</text>
             <view
               @tap="loadExchangeNotice"
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -80,7 +78,7 @@
                 </view>
                 <view class="flex items-center gap-1 text-xs text-fg-subtle tabular-nums">
                   <text class="i-lucide-calendar w-3.5 h-3.5"></text>
-                  <text :user-select="true">发布日期：{{ currentPublishDate || '待发布' }}</text>
+                  <text :user-select="true">{{ currentPublishDate || '待发布' }}</text>
                 </view>
               </view>
             </view>

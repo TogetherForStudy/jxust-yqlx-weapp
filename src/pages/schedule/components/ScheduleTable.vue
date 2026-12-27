@@ -72,8 +72,10 @@
                   :class="[
                     showWeekend ? 'p-1' : 'p-1.5',
                     getCell(timeSlot.period, dayIndex).colorConfig.backgroundColor,
-                    getCell(timeSlot.period, dayIndex).colorConfig.textColor
+                    getCell(timeSlot.period, dayIndex).colorConfig.textColor,
+                    revealActive ? 'schedule-tile-reveal' : ''
                   ]"
+                  :style="revealActive ? { animationDelay: `${(dayIndex + timeSlot.period - 1) * 24}ms` } : undefined"
                 >
                   <view class="text-xs font-bold leading-tight mb-1 line-clamp-2" :class="{ 'break-all': showWeekend }">
                     {{ getCell(timeSlot.period, dayIndex).course }}
@@ -133,6 +135,10 @@ const props = defineProps({
     default: false
   },
   showNotCurrentWeek: {
+    type: Boolean,
+    default: false
+  },
+  revealActive: {
     type: Boolean,
     default: false
   }
@@ -395,7 +401,27 @@ const handleTouchEnd = (e) => {
 }
 </script>
 
-<style scoped>
+<style>
 /* 网格线颜色见全局 app.css 的 .grid-line —— Taro 运行时不给节点加 scoped
-   的 data-v 属性，scoped 选择器无法匹配运行时创建的节点，故放到全局。 */
+   的 data-v 属性，scoped 选择器无法匹配运行时创建的节点，故使用非 scoped 样式。 */
+@keyframes schedule-tile-enter {
+  from {
+    opacity: 0;
+    transform: translateY(10rpx) scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.schedule-tile-reveal {
+  animation: schedule-tile-enter 340ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .schedule-tile-reveal {
+    animation: none !important;
+  }
+}
 </style>

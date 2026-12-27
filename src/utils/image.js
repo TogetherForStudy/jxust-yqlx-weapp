@@ -1,5 +1,6 @@
 import { ossAPI, imageSignAPI } from '../api/index.js'
 import Taro from '@tarojs/taro'
+import { trackEvent, resolveCurrentImagePage } from './telemetry'
 
 const LOCAL_IMAGE_FILE_RE = /^[a-fA-F0-9]{64}\.(jpg|png|webp|gif)$/i
 
@@ -10,6 +11,14 @@ export function isLocalImageUri(uri) {
   if (raw.startsWith('/images/')) return true
   if (/^https?:\/\/[^/]+\/images\//i.test(raw)) return true
   return false
+}
+
+export function trackImageRenderError(uri, page = resolveCurrentImagePage()) {
+  // 通知正文还允许直接引用外部图片，无法由地址推断其存储服务。
+  let source = 'unknown'
+  if (isLocalImageUri(uri)) source = 'local_signed'
+  else if (uri && page !== 'notifications') source = 'upyun'
+  trackEvent('image_load_error', { source, stage: 'render', page })
 }
 
 export function normalizeLocalImageUri(uri) {
@@ -191,7 +200,7 @@ const saveDownloadedFile = async (key, tempFilePath) => {
   return localPath
 }
 
-const downloadImage = async (url) => {
+const downloadImage = async (url, source = 'unknown') => {
   if (activeDownloads >= MAX_CONCURRENT_DOWNLOADS) {
     await new Promise(resolve => downloadQueue.push(resolve))
   } else {
@@ -200,8 +209,18 @@ const downloadImage = async (url) => {
   try {
     const result = await Taro.downloadFile({ url })
     if (result.statusCode === 200) return result.tempFilePath
+    trackEvent('image_load_error', {
+      source,
+      stage: 'download',
+      page: resolveCurrentImagePage(),
+    })
   } catch (error) {
     console.warn('下载图片失败:', error)
+    trackEvent('image_load_error', {
+      source,
+      stage: 'download',
+      page: resolveCurrentImagePage(),
+    })
   } finally {
     const next = downloadQueue.shift()
     if (next) next()
@@ -268,6 +287,11 @@ const getRemoteUrl = (key, expireSeconds, useCache) => {
       return response.signed_url
     } catch (error) {
       console.error('获取图片签名URL失败:', error)
+      trackEvent('image_load_error', {
+        source: isLocalImageUri(key) ? 'local_signed' : 'upyun',
+        stage: 'sign',
+        page: resolveCurrentImagePage(),
+      })
       throw new Error('获取图片签名失败')
     }
   })
@@ -291,7 +315,7 @@ export async function getSignedImageUrl(uri, expireSeconds = 600, useCache = tru
     }
 
     const url = await getRemoteUrl(key, expireSeconds, useCache)
-    const tempFilePath = await downloadImage(url)
+    const tempFilePath = await downloadImage(url, isLocalImageUri(key) ? 'local_signed' : 'upyun')
     if (!tempFilePath) return url
     // saveFile 成功后临时路径会失效。保存失败时仍可展示已下载的临时文件。
     try {

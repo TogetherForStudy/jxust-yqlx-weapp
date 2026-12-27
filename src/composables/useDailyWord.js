@@ -2,6 +2,7 @@ import { computed, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import Taro from '@tarojs/taro'
 import { dictionaryAPI } from '../api'
 import { useAuthStore } from '../stores/auth'
+import { trackEvent } from '../utils/telemetry'
 
 const DAY_MS = 86400000
 const BEIJING_OFFSET = 8 * 3600000
@@ -102,6 +103,8 @@ export function useDailyWord(isCovered) {
   let midnightTimer
   let topObserver = null
   let version = 0
+  let lastImpressedDay = 0
+  let openSample = null
 
   function saveDaily(record) {
     daily.value = record
@@ -113,6 +116,12 @@ export function useDailyWord(isCovered) {
   }
 
   function markViewed() {
+    if (openSample !== null) {
+      trackEvent('daily_word_action', {
+        action: prompting.value ? 'review_prompt_open' : 'open_detail',
+      }, openSample)
+      openSample = null
+    }
     if (prompting.value) saveDaily({ ...daily.value, prompting: false })
   }
 
@@ -158,10 +167,20 @@ export function useDailyWord(isCovered) {
   watch([userId, day, visible], ([id, today, shown], [lastId, lastDay]) => {
     if (id !== lastId || today !== lastDay) {
       version++
+      lastImpressedDay = 0
+      openSample = null
       daily.value = null
       loading.value = false
     }
     if (shown) load()
+  })
+
+  watch([visible, card, day], ([shown, currentCard, today]) => {
+    if (shown && currentCard && today > 0 && lastImpressedDay !== today) {
+      lastImpressedDay = today
+      const sample = Math.random()
+      openSample = trackEvent('daily_word_action', { action: 'impression' }, sample) ? sample : null
+    }
   })
 
   function disconnectTopObserver() {
@@ -176,7 +195,7 @@ export function useDailyWord(isCovered) {
     try {
       const page = Taro.getCurrentInstance().page
       if (!page || typeof Taro.createIntersectionObserver !== 'function') return
-      topObserver = Taro.createIntersectionObserver(page)
+      topObserver = Taro.createIntersectionObserver(page, { nativeMode: true })
       topObserver.relativeToViewport().observe('#home-top-sentinel', (res) => {
         atTop.value = res.intersectionRatio > 0
       })

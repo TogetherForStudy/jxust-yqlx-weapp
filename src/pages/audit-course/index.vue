@@ -11,7 +11,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-book-open-check w-12 h-12 text-brand block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-base block">登录后查询旁听课程</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">支持按课程名检索本学期开课时间与教室</text>
         <view
           @tap="goToLogin"
           class="mt-5 bg-brand text-white rounded-xl py-2.5 px-6 inline-flex items-center justify-center active:opacity-90"
@@ -38,7 +37,6 @@
       <view class="bg-surface rounded-2xl shadow-sm p-8 w-full text-center">
         <text class="i-lucide-alert-circle w-11 h-11 text-danger block mx-auto mb-3"></text>
         <text class="text-fg font-medium text-sm block">{{ initialError }}</text>
-        <text class="text-fg-subtle text-xs mt-1.5 block">请检查网络后重试</text>
         <view
           @tap="reloadPage"
           class="mt-5 inline-flex items-center gap-1.5 bg-brand text-white px-5 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -159,7 +157,6 @@
           <view class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-alert-circle text-danger w-10 h-10 block mx-auto mb-2.5"></text>
             <text class="block text-fg font-medium text-sm">{{ pageError }}</text>
-            <text class="block text-fg-subtle text-xs mt-1">请检查网络后重试</text>
             <view
               @tap="fetchCourseOfferings(activeKeyword)"
               class="mt-4 inline-flex items-center gap-1.5 bg-brand text-white px-4 py-2 rounded-xl text-xs font-medium active:opacity-90"
@@ -174,7 +171,6 @@
           <view class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-search text-fg-subtle w-10 h-10 block mx-auto mb-3"></text>
             <text class="text-fg-muted text-sm block">输入课程名称后搜索</text>
-            <text class="text-fg-subtle text-xs mt-1.5 block">将按课表维度展示本周开课</text>
           </view>
         </view>
 
@@ -182,7 +178,7 @@
           <view class="bg-surface rounded-2xl p-8 text-center shadow-sm">
             <text class="i-lucide-search-x text-fg-subtle w-10 h-10 block mx-auto mb-3"></text>
             <text class="text-fg-muted text-sm block">未找到「{{ activeKeyword }}」相关课程</text>
-            <text class="text-fg-subtle text-xs mt-1.5 block">试试其他关键词或从联想中选择</text>
+            <text class="text-fg-subtle text-xs mt-1.5 block">换个关键词试试</text>
           </view>
         </view>
 
@@ -410,15 +406,6 @@
                   </text>
                 </view>
               </view>
-
-              <!-- 滑动提示（多课程时显示） -->
-              <view
-                v-if="selectedCourse.hasMultipleCourses"
-                class="flex items-center justify-center gap-1 pt-1 pb-1 text-xs text-fg-subtle"
-              >
-                <text class="i-lucide-arrow-left-right text-xs"></text>
-                <text>左右滑动切换（{{ currentCourseIndex + 1 }}/{{ selectedCourse.allCourses.length }}）</text>
-              </view>
             </view>
           </scroll-view>
         </template>
@@ -440,6 +427,7 @@ import {
   useScheduleIndex,
 } from '../../composables/useScheduleIndex'
 import OfferingScheduleGrid from '../../components/OfferingScheduleGrid.vue'
+import { createSearchTracker } from '../../utils/telemetry'
 import { computed, onBeforeUnmount, onMounted, ref, shallowRef } from 'vue'
 import Taro from '@tarojs/taro'
 import { scheduleIndexAPI } from '../../api'
@@ -624,6 +612,7 @@ const fetchCourseOfferings = async (keyword) => {
 
     offerings.value = collected
     showWeekend.value = collected.some((item) => Number(item.weekday) >= 6)
+    searchTracker.query(collected.length)
   } catch (error) {
     if (seq !== fetchSeq) return
     console.error('fetch audit courses error', error)
@@ -715,7 +704,10 @@ const jumpToNearestCourseWeek = () => {
   }
 }
 
+const searchTracker = createSearchTracker('audit')
+
 const openCourseDetail = (course) => {
+  if (hasSearched.value) searchTracker.click()
   selectedCourse.value = course
   currentCourseIndex.value = 0
 }

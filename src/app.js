@@ -4,6 +4,7 @@ import { useAuthStore } from './stores/auth'
 import { useScheduleStore } from './stores/schedule'
 import { courseTableCache } from './utils/courseTableCache'
 import { useThemeStore } from './stores/theme'
+import { initTelemetry } from './utils/telemetry'
 import { useNotificationStore } from './stores/notifications'
 import { useStudyTaskStore } from './stores/study-tasks'
 import { useCountdownStore } from './stores/countdown'
@@ -22,6 +23,7 @@ const App = createApp({
     // 主题跟随系统：系统深浅色切换会触发小程序重载，重新走 onLaunch，
     // 因此只需在启动时初始化一次即可，无需监听 onThemeChange / onShow。
     themeStore.initTheme()
+    initTelemetry(themeStore.effectiveTheme)
 
     authStore.initAuth()
     // 隐藏的卡片也可能保有 Pinia 状态，统一在账号切换时清理。

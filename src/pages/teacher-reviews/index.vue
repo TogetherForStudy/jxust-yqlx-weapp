@@ -7,17 +7,21 @@
   <view class="h-screen bg-page flex flex-col text-fg" :class="[themeStore.rootClass]">
     <!-- 搜索栏 -->
     <view class="bg-surface px-4 py-3 shadow-sm shrink-0">
-      <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
-        <text class="i-lucide-search text-fg-subtle w-4 h-4 mr-2"></text>
+      <view class="flex items-center gap-2 bg-surface-muted rounded-lg px-3 py-2 h-10">
+        <text class="i-lucide-search text-fg-subtle w-4 h-4 shrink-0"></text>
         <input
           v-model="searchKeyword"
           placeholder="搜索教师（全名）"
+          confirm-type="search"
           class="flex-1 bg-transparent text-sm outline-none h-full"
           @input="onSearchInput"
           @confirm="handleSearch"
         />
-        <view v-if="searchKeyword" @tap="clearSearch" class="ml-2 p-1">
+        <view v-if="searchKeyword" @tap="clearSearch" class="flex h-full items-center px-1 active:opacity-60">
           <text class="i-lucide-x text-fg-subtle w-4 h-4"></text>
+        </view>
+        <view class="flex h-full items-center pl-2.5 border-l border-line active:opacity-60" @tap="handleSearch">
+          <text class="text-brand text-sm font-medium leading-none">搜索</text>
         </view>
       </view>
     </view>
@@ -84,7 +88,7 @@
     </view>
 
     <!-- 默认状态 -->
-    <view v-if="!currentTeacher && !searchKeyword" class="p-4">
+    <view v-if="!currentTeacher && (!searchKeyword || !hasSearched)" class="p-4">
       <view class="flex flex-col items-center justify-center py-12">
         <text
           class="i-lucide-search w-12 h-12 text-fg-subtle mb-4 block mx-auto"
@@ -96,16 +100,6 @@
         >
           写个评价
         </view>
-      </view>
-    </view>
-
-    <!-- 默认状态 -->
-    <view v-if="searchKeyword && !hasSearched" class="p-4">
-      <view class="flex flex-col items-center justify-center py-12">
-        <text
-          class="i-lucide-search w-12 h-12 text-fg-subtle mb-4 block mx-auto"
-        ></text>
-        <text class="text-sm text-fg-muted mb-4">请输入教师姓名回车搜索</text>
       </view>
     </view>
 
