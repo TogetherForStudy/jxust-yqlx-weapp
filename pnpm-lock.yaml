@@ -22,7 +22,7 @@ importers:
         version: 4.2.0(supports-color@8.1.1)
       '@tarojs/plugin-framework-vue3':
         specifier: 4.2.0
-        version: 4.2.0(@tarojs/helper@4.2.0(supports-color@8.1.1))(@tarojs/runner-utils@4.2.0(supports-color@8.1.1))(@tarojs/runtime@4.2.0)(@tarojs/shared@4.2.0)(@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2)))(@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2)))(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue-loader@17.4.2(@vue/compiler-sfc@3.5.21)(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)))(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3))
+        version: 4.2.0(@tarojs/helper@4.2.0(supports-color@8.1.1))(@tarojs/runner-utils@4.2.0(supports-color@8.1.1))(@tarojs/runtime@4.2.0)(@tarojs/shared@4.2.0)(@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2)))(@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2)))(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue-loader@17.4.2(@vue/compiler-sfc@3.5.21)(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)))(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3))
       '@tarojs/plugin-platform-weapp':
         specifier: 4.2.0
         version: 4.2.0(@tarojs/service@4.2.0(supports-color@8.1.1))(@tarojs/shared@4.2.0)
@@ -62,13 +62,13 @@ importers:
         version: 4.2.0(@types/node@24.10.1)(debug@4.1.1(supports-color@8.1.1))(supports-color@8.1.1)
       '@tarojs/vite-runner':
         specifier: 4.2.0
-        version: 4.2.0(@tarojs/runtime@4.2.0)(jiti@2.7.0)(postcss@8.5.15)(rollup@3.29.5)(supports-color@8.1.1)(terser@5.43.1)(typescript@5.9.2)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))
+        version: 4.2.0(@tarojs/runtime@4.2.0)(jiti@2.7.0)(postcss@8.5.15)(rollup@3.29.5)(supports-color@8.1.1)(terser@5.51.3)(typescript@5.9.2)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))
       '@vitejs/plugin-vue':
         specifier: ^4.0.0
-        version: 4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))
+        version: 4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))
       '@vitejs/plugin-vue-jsx':
         specifier: ^3.0.0
-        version: 3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))
+        version: 3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))
       babel-preset-taro:
         specifier: 4.2.0
         version: 4.2.0(@babel/core@7.28.4(supports-color@8.1.1))(@babel/plugin-transform-typescript@7.28.0(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1))(@vue/babel-plugin-jsx@1.5.0(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1))(supports-color@8.1.1)
@@ -88,11 +88,11 @@ importers:
         specifier: ^4.3.1
         version: 4.3.1
       terser:
-        specifier: ^5.16.8
-        version: 5.43.1
+        specifier: ^5.51.3
+        version: 5.51.3
       vite:
         specifier: ^4.2.0
-        version: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+        version: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
       weapp-tailwindcss:
         specifier: ^5.1.0
         version: 5.1.0(jiti@2.7.0)(supports-color@8.1.1)(tailwindcss@4.3.1)
@@ -5004,13 +5004,8 @@ packages:
       uglify-js:
         optional: true
 
-  terser@5.43.1:
-    resolution: {integrity: sha512-+6erLbBm0+LROX2sPXlUYx/ux5PyE9K/a92Wrt6oA+WDAoFTdpHE5tCYCI5PNzq2y8df4rA+QgHLJuR4jNymsg==}
-    engines: {node: '>=10'}
-    hasBin: true
-
-  terser@5.44.1:
-    resolution: {integrity: sha512-t/R3R/n0MSwnnazuPpPNVO60LX0SKL45pyl9YlvxIdkH0Of7D5qM2EVe+yASRIlY5pZ73nclYJfNANGWPwFDZw==}
+  terser@5.51.3:
+    resolution: {integrity: sha512-j5jPZZ6Sz0Eg2unusKhdRzUhUlHXJ3Bw2AkIXyJ6AqajWwihUlZOdJS+KSnZzmtVk6mFGdm3hHg0+M2sgyEz5Q==}
     engines: {node: '>=10'}
     hasBin: true
 
@@ -6727,7 +6722,7 @@ snapshots:
   '@jridgewell/source-map@0.3.11':
     dependencies:
       '@jridgewell/gen-mapping': 0.3.13
-      '@jridgewell/trace-mapping': 0.3.30
+      '@jridgewell/trace-mapping': 0.3.31
 
   '@jridgewell/sourcemap-codec@1.5.5': {}
 
@@ -6860,7 +6855,7 @@ snapshots:
     dependencies:
       serialize-javascript: 6.0.2
       smob: 1.5.0
-      terser: 5.44.1
+      terser: 5.51.3
     optionalDependencies:
       rollup: 3.29.5
 
@@ -7233,7 +7228,7 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
-  '@tarojs/plugin-framework-vue3@4.2.0(@tarojs/helper@4.2.0(supports-color@8.1.1))(@tarojs/runner-utils@4.2.0(supports-color@8.1.1))(@tarojs/runtime@4.2.0)(@tarojs/shared@4.2.0)(@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2)))(@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2)))(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue-loader@17.4.2(@vue/compiler-sfc@3.5.21)(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)))(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3))':
+  '@tarojs/plugin-framework-vue3@4.2.0(@tarojs/helper@4.2.0(supports-color@8.1.1))(@tarojs/runner-utils@4.2.0(supports-color@8.1.1))(@tarojs/runtime@4.2.0)(@tarojs/shared@4.2.0)(@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2)))(@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2)))(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue-loader@17.4.2(@vue/compiler-sfc@3.5.21)(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)))(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3))':
     dependencies:
       '@tarojs/helper': 4.2.0(supports-color@8.1.1)
       '@tarojs/runner-utils': 4.2.0(supports-color@8.1.1)
@@ -7245,9 +7240,9 @@ snapshots:
       vue-loader: 17.4.2(@vue/compiler-sfc@3.5.21)(vue@3.5.21(typescript@5.9.2))(webpack@5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3))
       webpack: 5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)
     optionalDependencies:
-      '@vitejs/plugin-vue': 4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))
-      '@vitejs/plugin-vue-jsx': 3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+      '@vitejs/plugin-vue': 4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))
+      '@vitejs/plugin-vue-jsx': 3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
 
   '@tarojs/plugin-platform-weapp@4.2.0(@tarojs/service@4.2.0(supports-color@8.1.1))(@tarojs/shared@4.2.0)':
     dependencies:
@@ -7299,7 +7294,7 @@ snapshots:
       vue: 3.5.21(typescript@5.9.2)
       webpack: 5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)
 
-  '@tarojs/vite-runner@4.2.0(@tarojs/runtime@4.2.0)(jiti@2.7.0)(postcss@8.5.15)(rollup@3.29.5)(supports-color@8.1.1)(terser@5.43.1)(typescript@5.9.2)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))':
+  '@tarojs/vite-runner@4.2.0(@tarojs/runtime@4.2.0)(jiti@2.7.0)(postcss@8.5.15)(rollup@3.29.5)(supports-color@8.1.1)(terser@5.51.3)(typescript@5.9.2)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))':
     dependencies:
       '@ampproject/remapping': 2.3.0
       '@babel/core': 7.28.4(supports-color@8.1.1)
@@ -7312,7 +7307,7 @@ snapshots:
       '@tarojs/runner-utils': 4.2.0(supports-color@8.1.1)
       '@tarojs/runtime': 4.2.0
       '@tarojs/shared': 4.2.0
-      '@vitejs/plugin-legacy': 4.1.1(supports-color@8.1.1)(terser@5.43.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))
+      '@vitejs/plugin-legacy': 4.1.1(supports-color@8.1.1)(terser@5.51.3)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))
       acorn-walk: 8.3.4
       autoprefixer: 10.4.21(postcss@8.5.15)
       babel-plugin-transform-taroapi: 4.2.0(@babel/core@7.28.4(supports-color@8.1.1))
@@ -7335,8 +7330,8 @@ snapshots:
       regenerator-runtime: 0.11.1
       sax: 1.2.4
       stylelint: 16.23.1(supports-color@8.1.1)(typescript@5.9.2)
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
-      vite-plugin-static-copy: 0.17.1(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
+      vite-plugin-static-copy: 0.17.1(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))
     transitivePeerDependencies:
       - '@swc/helpers'
       - '@types/babel__core'
@@ -7501,7 +7496,7 @@ snapshots:
 
   '@ungap/structured-clone@1.3.0': {}
 
-  '@vitejs/plugin-legacy@4.1.1(supports-color@8.1.1)(terser@5.43.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))':
+  '@vitejs/plugin-legacy@4.1.1(supports-color@8.1.1)(terser@5.51.3)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))':
     dependencies:
       '@babel/core': 7.28.4(supports-color@8.1.1)
       '@babel/preset-env': 7.28.3(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1)
@@ -7510,24 +7505,24 @@ snapshots:
       magic-string: 0.30.18
       regenerator-runtime: 0.13.11
       systemjs: 6.15.1
-      terser: 5.43.1
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+      terser: 5.51.3
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))':
+  '@vitejs/plugin-vue-jsx@3.1.0(supports-color@8.1.1)(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))':
     dependencies:
       '@babel/core': 7.28.4(supports-color@8.1.1)
       '@babel/plugin-transform-typescript': 7.28.0(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1)
       '@vue/babel-plugin-jsx': 1.5.0(@babel/core@7.28.4(supports-color@8.1.1))(supports-color@8.1.1)
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
       vue: 3.5.21(typescript@5.9.2)
     transitivePeerDependencies:
       - supports-color
 
-  '@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1))(vue@3.5.21(typescript@5.9.2))':
+  '@vitejs/plugin-vue@4.6.2(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3))(vue@3.5.21(typescript@5.9.2))':
     dependencies:
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
       vue: 3.5.21(typescript@5.9.2)
 
   '@vue/babel-helper-vue-transform-on@1.5.0': {}
@@ -10773,21 +10768,14 @@ snapshots:
       jest-worker: 27.5.1
       schema-utils: 4.3.3
       serialize-javascript: 6.0.2
-      terser: 5.44.1
+      terser: 5.51.3
       webpack: 5.101.3(@swc/core@1.3.96)(esbuild@0.21.5)(uglify-js@3.19.3)
     optionalDependencies:
       '@swc/core': 1.3.96
       esbuild: 0.21.5
       uglify-js: 3.19.3
 
-  terser@5.43.1:
-    dependencies:
-      '@jridgewell/source-map': 0.3.11
-      acorn: 8.15.0
-      commander: 2.20.3
-      source-map-support: 0.5.21
-
-  terser@5.44.1:
+  terser@5.51.3:
     dependencies:
       '@jridgewell/source-map': 0.3.11
       acorn: 8.15.0
@@ -10961,15 +10949,15 @@ snapshots:
 
   validate-npm-package-name@5.0.1: {}
 
-  vite-plugin-static-copy@0.17.1(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)):
+  vite-plugin-static-copy@0.17.1(vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)):
     dependencies:
       chokidar: 3.6.0
       fast-glob: 3.3.3
       fs-extra: 11.3.2
       picocolors: 1.1.1
-      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1)
+      vite: 4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3)
 
-  vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.43.1):
+  vite@4.5.14(@types/node@24.10.1)(lightningcss@1.32.0)(sass@1.91.0)(terser@5.51.3):
     dependencies:
       esbuild: 0.18.20
       postcss: 8.5.6
@@ -10979,7 +10967,7 @@ snapshots:
       fsevents: 2.3.3
       lightningcss: 1.32.0
       sass: 1.91.0
-      terser: 5.43.1
+      terser: 5.51.3
 
   vue-demi@0.14.10(vue@3.5.21(typescript@5.9.2)):
     dependencies:
