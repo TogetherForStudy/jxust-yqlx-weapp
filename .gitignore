@@ -4,7 +4,6 @@ deploy_versions/
 .rn_temp/
 node_modules/
 .DS_Store
-.swc
 # Logs
 logs
 *.log
@@ -30,9 +29,15 @@ coverage
 
 package-lock.json
 .VSCodeCounter
-temp/
-CLAUDE.md
 
 # 微信开发者工具本地配置（含 AppID、urlCheck 等）
 project.private.config.json
+
+# Local tools and temporary files
+.claude/
+CLAUDE.md
+.opencode/
 .playwright-cli/
+.swc/
+graphify-out/
+temp/
