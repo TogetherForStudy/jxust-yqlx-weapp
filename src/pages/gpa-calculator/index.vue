@@ -559,9 +559,9 @@
     >
       <scroll-view :scroll-y="true" style="max-height: 60vh;">
         <view class="px-4 pt-4">
-          <!-- 目标绩点 -->
+          <!-- 目标加权均分 -->
           <view class="mb-3">
-            <text class="text-fg text-sm mb-2 block">目标绩点（百分制）</text>
+            <text class="text-fg text-sm mb-2 block">目标加权均分（百分制）</text>
             <view class="flex items-center bg-surface-muted rounded-lg px-3 py-2 h-10">
               <input
                 v-model="reverseCalc.targetGPA"
@@ -586,10 +586,20 @@
           </view>
 
           <!-- 计算结果（适配浅色/暗黑模式） -->
-          <view v-if="reverseCalcResult" class="bg-brand-soft rounded-lg p-4 mb-4">
+          <view
+            v-if="reverseCalcResult"
+            class="rounded-lg p-4 mb-4"
+            :class="reverseCalcResult.unreachable ? 'bg-warning-soft' : 'bg-brand-soft'"
+          >
             <view class="text-center">
-              <text class="text-fg-muted text-xs block mb-1">所需平均分</text>
-              <text class="text-3xl font-bold text-brand tabular-nums block">{{ reverseCalcResult.requiredScore }}</text>
+              <text class="text-fg-muted text-xs block mb-1">剩余课程所需均分</text>
+              <text
+                class="text-3xl font-bold tabular-nums block"
+                :class="reverseCalcResult.unreachable ? 'text-warning' : 'text-brand'"
+              >{{ reverseCalcResult.requiredScore }}</text>
+              <text v-if="reverseCalcResult.unreachable" class="mt-2 text-sm text-fg block">
+                剩余课程全拿 100 分，最高加权均分为 {{ reverseCalcResult.maximum }}
+              </text>
             </view>
           </view>
         </view>
@@ -1141,7 +1151,7 @@ const reverseCalc = ref({
   targetGPA: '',
   remainingCredits: ''
 })
-const reverseCalcResult = ref(null)
+const reverseCalculated = ref(false)
 
 const showGraduateModal = ref(false)
 const graduateYear = ref(2026)
@@ -1827,7 +1837,7 @@ const confirmScheduleImport = () => {
 const openReverseCalcModal = () => {
   trackEvent('gpa_tool_action', { action: 'reverse_calc' })
   showReverseCalcModal.value = true
-  reverseCalcResult.value = null
+  reverseCalculated.value = false
 }
 
 const closeReverseCalcModal = () => {
@@ -1836,7 +1846,7 @@ const closeReverseCalcModal = () => {
     targetGPA: '',
     remainingCredits: ''
   }
-  reverseCalcResult.value = null
+  reverseCalculated.value = false
 }
 
 const calculateReverse = () => {
@@ -1848,6 +1858,11 @@ const calculateReverse = () => {
     return
   }
 
+  reverseCalculated.value = true
+}
+
+const reverseCalcResult = computed(() => {
+  if (!reverseCalculated.value || !canReverseCalc.value) return null
   const selectedCourses = courses.value.filter(course => course.selected !== false)
   let currentTotalCredits = 0
   let currentWeightedScore = 0
@@ -1867,34 +1882,13 @@ const calculateReverse = () => {
   const totalFutureCredits = currentTotalCredits + remainingCredits
   const requiredScore = (targetScore * totalFutureCredits - currentWeightedScore) / remainingCredits
 
-  if (requiredScore > 100) {
-    reverseCalcResult.value = null
-    Taro.showToast({
-      title: '目标过高无法达到',
-      icon: 'none',
-      duration: 1500
-    })
-    return
+  const maximum = (currentWeightedScore + remainingCredits * 100) / totalFutureCredits
+  return {
+    requiredScore: requiredScore <= 0 ? '已达标' : requiredScore.toFixed(2),
+    unreachable: targetScore > maximum + 1e-9,
+    maximum: maximum.toFixed(2)
   }
-
-  if (requiredScore < 0) {
-    Taro.showToast({
-      title: '当前成绩已超过目标',
-      icon: 'success',
-      duration: 1500
-    })
-    reverseCalcResult.value = {
-      requiredScore: '已达标',
-      requiredGPA: '0'
-    }
-    return
-  }
-
-  reverseCalcResult.value = {
-    requiredScore: Number(requiredScore.toFixed(1)),
-    requiredGPA: requiredScore.toFixed(1)
-  }
-}
+})
 
 const openGraduateModal = () => {
   trackEvent('gpa_tool_action', { action: 'graduate_calc' })

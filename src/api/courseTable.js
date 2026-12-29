@@ -1,4 +1,4 @@
-import { get, put, del } from '../utils/request'
+import { get, post, put, del } from '../utils/request'
 import { BIZ_STATUS_CODES } from '../utils/constants'
 
 export const courseTableAPI = {
@@ -11,7 +11,11 @@ export const courseTableAPI = {
   },
 
   getBindCount() {
-    return get('/api/v0/coursetable/bind-count')
+    return get('/api/v0/coursetable/bind-count', null, { silent: true })
+  },
+
+  recordBindLimitContact() {
+    return post('/api/v0/coursetable/bind-limit/contact', {}, { silent: true })
   },
 
   searchClass(params) {
@@ -19,11 +23,13 @@ export const courseTableAPI = {
   },
 
   updateClass(data) {
-    return put('/api/v0/coursetable/class', data)
+    return put('/api/v0/coursetable/class', data, {
+      silentBizCodes: [BIZ_STATUS_CODES.COURSE_TABLE_BIND_LIMIT_REACHED]
+    })
   },
 
   editCourseCell(data) {
-    return put('/api/v0/coursetable', data)
+    return put('/api/v0/coursetable/', data)
   },
 
   deleteSchedule(semester) {

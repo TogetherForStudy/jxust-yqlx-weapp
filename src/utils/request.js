@@ -3,6 +3,7 @@ import Taro from '@tarojs/taro'
 import { showNativeModal } from './modal'
 import { getAccessToken, useAuthStore } from '../stores/auth'
 import { getSafeRequestErrorMessage } from './errorMessage'
+import { BIZ_STATUS_CODES } from './constants'
 import { trackEvent, sanitizeApiRoute } from './telemetry'
 
 // API基础配置
@@ -149,7 +150,7 @@ const createRequestError = (message, extra = {}) => {
 
 // 提示信息已足够明确、不需要用户提供问题编号排查的业务错误
 const REQUEST_ID_EXEMPT_BIZ_CODES = new Set([
-  22005 // 课表绑定次数达到上限
+  BIZ_STATUS_CODES.COURSE_TABLE_BIND_LIMIT_REACHED
 ])
 
 // 调用方指定的业务错误码不弹全局错误弹窗，由页面自行展示友好提示
@@ -178,13 +179,13 @@ const buildRequestErrorContent = (error) => {
 }
 
 const classifyRequestErrorType = (error) => {
-  const bizCode = Number(error?.businessStatusCode)
-  if (Number.isFinite(bizCode) && bizCode > 0) {
-    return 'biz'
-  }
   const httpStatus = Number(error?.httpStatusCode)
   if (Number.isFinite(httpStatus) && httpStatus >= 500) {
     return 'http_5xx'
+  }
+  const bizCode = Number(error?.businessStatusCode)
+  if (Number.isFinite(bizCode) && bizCode > 0) {
+    return 'biz'
   }
   if (Number.isFinite(httpStatus) && httpStatus >= 400) {
     return 'http_4xx'
@@ -398,7 +399,7 @@ const executeRequest = async (options, sessionChanged) => {
   } catch (error) {
     // 原生异常可能附带完整请求头和请求体，页面只需要网络错误类型。
     const timeout = classifyRequestErrorType(error) === 'timeout'
-    throw new Error(timeout ? 'request:fail timeout' : 'request:fail')
+    throw createRequestError(timeout ? 'request:fail timeout' : 'request:fail', { isNetworkError: true })
   }
   return interceptors.response(response, responseOptions)
 }

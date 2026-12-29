@@ -12,6 +12,7 @@ export const DEFAULT_SETTINGS = {
   autoRemoveWrong: true,
   studyMaskMode: false,
   subSingleMode: false,
+  hideAnsweredMatching: false,
 }
 
 export const getProgressKeys = (projectId) => ({
@@ -75,6 +76,7 @@ export const loadReviewSettings = () => {
       if (typeof saved.autoRemoveWrong === 'boolean') result.autoRemoveWrong = saved.autoRemoveWrong
       if (typeof saved.studyMaskMode === 'boolean') result.studyMaskMode = saved.studyMaskMode
       if (typeof saved.subSingleMode === 'boolean') result.subSingleMode = saved.subSingleMode
+      if (typeof saved.hideAnsweredMatching === 'boolean') result.hideAnsweredMatching = saved.hideAnsweredMatching
     }
   } catch (error) {
     console.error('load settings failed', error)
@@ -91,6 +93,7 @@ export const saveReviewSettings = (settings) => {
       autoRemoveWrong: !!settings.autoRemoveWrong,
       studyMaskMode: !!settings.studyMaskMode,
       subSingleMode: !!settings.subSingleMode,
+      hideAnsweredMatching: !!settings.hideAnsweredMatching,
     })
   } catch (error) {
     console.error('save settings failed', error)
@@ -226,12 +229,29 @@ export const getProgressShortLabel = (type) => {
   }
 }
 
+// 快照以题目 ID 为键。只计本轮已提交的题，浏览记录和草稿不计入考试进度。
+export const getProgressCount = (progress) => {
+  const ids = progress.questionIds || []
+  if (progress.mode === 'study') return Math.min((progress.currentIndex ?? 0) + 1, ids.length)
+  return ids.filter(id => progress.answerSnapshot?.[id]?.s).length
+}
+
+export const firstUnansweredIndex = (progress) => {
+  if (progress.mode !== 'practice') return -1
+  return progress.questionIds.findIndex(id => !progress.answerSnapshot?.[id]?.s)
+}
+
 export const getProgressInfoText = (progress) => {
   if (!progress) return ''
   const orderText = progress.randomOrder ? '乱序' : '顺序'
   const total = progress.questionIds?.length || 0
   const current = Math.min((progress.currentIndex ?? 0) + 1, total)
   const modeShort = progress.mode === 'study' ? '学习' : progress.mode === 'practice' ? '考试' : ''
+
+  if (progress.mode === 'practice') {
+    const scope = progress.type === 'group' ? `${progress.scopeLabel || "分组"} · ` : ''
+    return `${scope}已答 ${getProgressCount(progress)}/${total} · 上次在第 ${current} 题`
+  }
 
   if (progress.type === 'group') {
     const label = progress.scopeLabel || `分组`
@@ -255,8 +275,8 @@ export const getProgressInfoText = (progress) => {
 export const getProgressPercent = (progress) => {
   const total = progress?.questionIds?.length || 0
   if (!total) return 0
-  const current = Math.min((progress.currentIndex ?? 0) + 1, total)
-  return Math.min(100, Math.round((current / total) * 100))
+  const count = getProgressCount(progress)
+  return count === total ? 100 : Math.min(99, Math.round(count / total * 100))
 }
 
 // 紧凑序列化本轮作答状态，便于暂存恢复时保留答题卡红绿与历史作答

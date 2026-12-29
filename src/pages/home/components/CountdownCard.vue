@@ -50,53 +50,37 @@
         </view>
       </view>
 
-      <!-- 倒数日网格布局 -->
-      <view v-else class="p-3">
-        <!-- 倒数日卡片网格 -->
-        <view class="grid grid-cols-4 gap-2">
+      <view v-else class="p-2.5">
+        <view class="grid grid-cols-2 gap-2">
           <view
-            v-for="countdown in displayCountdowns"
+            v-for="(countdown, index) in displayCountdowns"
             :key="countdown.id"
-            class="relative overflow-hidden rounded-2xl aspect-square"
-            style="min-height: 82px;"
-            :class="getCardBackgroundClass(countdown.daysLeft)"
+            class="flex min-w-0 gap-2 rounded-xl px-3 py-2.5 active:opacity-75"
+            :class="[
+              countdownColor(countdown.daysLeft),
+              index % 2 === 0 && index === displayCountdowns.length - 1
+                ? 'col-span-2 items-center justify-between'
+                : 'flex-col'
+            ]"
+            role="button"
             @tap="showEditCountdownModal(countdown)"
           >
-            <!-- 渐变遮罩 -->
-            <view class="absolute inset-0" :class="getGradientClass(countdown.daysLeft)"></view>
-
-            <!-- 卡片内容 -->
-            <view class="relative h-full flex flex-col items-center justify-center p-1.5 text-white">
-              <!-- 天数数字 -->
-              <text class="text-xl font-black tabular-nums leading-none">
-                {{ Math.abs(countdown.daysLeft) }}
-              </text>
-
-              <!-- 单位文字 -->
-              <text class="text-xs font-medium leading-tight opacity-90 mt-0.5">
-                {{ getDaysUnit(countdown.daysLeft) }}
-              </text>
-
-              <!-- 标题 -->
-              <text class="text-xs font-semibold leading-tight text-center opacity-95 line-clamp-2 px-0.5 mt-0.5">
-                {{ countdown.title }}
-              </text>
-
-              <!-- 状态指示器 -->
-              <view
-                v-if="countdown.daysLeft === 0"
-                class="absolute top-1 right-1 w-1.5 h-1.5 bg-surface rounded-full animate-pulse"
-              ></view>
+            <view class="flex-1 min-w-0">
+              <text class="line-clamp-2 text-sm font-semibold text-fg break-all">{{ countdown.title }}</text>
+              <text class="block text-xs text-fg-muted tabular-nums mt-0.5">{{ formatTargetDate(countdown.target_date) }}</text>
             </view>
-
-            <!-- 卡片装饰元素 -->
-            <view class="absolute -top-2 -right-2 w-8 h-8 bg-surface opacity-10 rounded-full"></view>
-            <view class="absolute -bottom-1 -left-1 w-4 h-4 bg-surface opacity-10 rounded-full"></view>
+            <view class="flex items-baseline gap-1 h-7 shrink-0 font-semibold tabular-nums whitespace-nowrap">
+              <text v-if="relativeDays[countdown.daysLeft]" class="text-xl leading-7">{{ relativeDays[countdown.daysLeft] }}</text>
+              <template v-else>
+                <text class="text-2xl leading-7">{{ Math.abs(countdown.daysLeft) }}</text>
+                <text class="text-sm font-medium">{{ countdown.daysLeft > 0 ? '天后' : '天前' }}</text>
+              </template>
+            </view>
           </view>
         </view>
 
         <!-- 查看更多按钮 -->
-        <view v-if="countdowns.length > 8" class="text-center mt-4">
+        <view v-if="countdowns.length > 4" class="text-center pt-2.5">
           <view
             @tap="showAllCountdowns = !showAllCountdowns"
             class="inline-flex items-center px-4 py-2 rounded-full bg-surface-muted text-fg-muted text-sm font-medium active:bg-line transition-colors"
@@ -123,18 +107,6 @@
               />
             </view>
 
-            <!-- 描述 -->
-            <view class="flex flex-col gap-2">
-              <text class="text-sm font-medium text-fg">描述（可选）</text>
-              <textarea
-                v-model="newCountdown.description"
-                placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
-                maxlength="200"
-              />
-              <text class="text-xs text-fg-subtle">{{ newCountdown.description.length }}/200</text>
-            </view>
-
             <!-- 目标日期 -->
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">目标日期</text>
@@ -150,6 +122,18 @@
                   <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
                 </view>
               </picker>
+            </view>
+
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">描述（可选）</text>
+              <textarea
+                v-model="newCountdown.description"
+                placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
+                maxlength="200"
+              />
+              <text class="text-xs text-fg-subtle">{{ newCountdown.description.length }}/200</text>
             </view>
           </view>
         </scroll-view>
@@ -193,18 +177,6 @@
               />
             </view>
 
-            <!-- 描述 -->
-            <view class="flex flex-col gap-2">
-              <text class="text-sm font-medium text-fg">描述（可选）</text>
-              <textarea
-                v-model="editCountdown.description"
-                placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
-                maxlength="200"
-              />
-              <text class="text-xs text-fg-subtle">{{ editCountdown.description.length }}/200</text>
-            </view>
-
             <!-- 目标日期 -->
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">目标日期</text>
@@ -220,6 +192,18 @@
                   <text class="i-lucide-calendar w-4 h-4 text-fg-subtle"></text>
                 </view>
               </picker>
+            </view>
+
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">描述（可选）</text>
+              <textarea
+                v-model="editCountdown.description"
+                placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full"
+                maxlength="200"
+              />
+              <text class="text-xs text-fg-subtle">{{ editCountdown.description.length }}/200</text>
             </view>
           </view>
         </scroll-view>
@@ -337,7 +321,7 @@ const displayCountdowns = computed(() => {
   if (showAllCountdowns.value) {
     return countdowns.value
   }
-  return countdowns.value.slice(0, 8)
+  return countdowns.value.slice(0, 4)
 })
 
 const canSubmit = computed(() => {
@@ -383,35 +367,15 @@ const formatTargetDate = (dateStr) => {
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}-${String(date.getDate()).padStart(2, '0')}`
 }
 
-// 获取卡片背景类
-const getCardBackgroundClass = (daysLeft) => {
-  return 'bg-gradient-to-br shadow-lg active:scale-95 transition-transform duration-200'
-}
+const relativeDays = { '-1': '昨天', 0: '今天', 1: '明天' }
 
-// 获取渐变背景类
-const getGradientClass = (daysLeft) => {
-  if (daysLeft < 0) {
-    return 'bg-gradient-to-br from-yellow-400 via-yellow-500 to-yellow-600' // 纪念日 - 金黄色渐变
-  } else if (daysLeft === 0) {
-    return 'bg-gradient-to-br from-red-400 via-red-500 to-red-600' // 今天 - 红色渐变
-  } else if (daysLeft <= 3) {
-    return 'bg-gradient-to-br from-orange-400 via-orange-500 to-orange-600' // 3天内 - 橙色渐变
-  } else if (daysLeft <= 7) {
-    return 'bg-gradient-to-br from-amber-400 via-amber-500 to-amber-600' // 一周内 - 琥珀色渐变
-  } else if (daysLeft <= 30) {
-    return 'bg-gradient-to-br from-blue-400 via-blue-500 to-blue-600' // 一月内 - 蓝色渐变
-  } else {
-    return 'bg-gradient-to-br from-indigo-400 via-indigo-500 to-indigo-600' // 更久远 - 靛蓝色渐变
-  }
-}
-
-// 获取天数单位文字
-const getDaysUnit = (daysLeft) => {
-  if (daysLeft === 0) return '今天'
-  if (daysLeft === 1) return '明天'
-  if (daysLeft === -1) return '昨天'
-  if (daysLeft > 0) return '天后'
-  return '天前'
+const countdownColor = (daysLeft) => {
+  if (daysLeft < 0) return 'bg-slate-100 text-slate-600 dark:bg-slate-400/15 dark:text-slate-300'
+  if (daysLeft === 0) return 'bg-[#fce8ed] text-[#b73558] dark:bg-rose-400/15 dark:text-rose-300'
+  if (daysLeft <= 3) return 'bg-[#ffefdf] text-[#aa541c] dark:bg-orange-400/15 dark:text-orange-300'
+  if (daysLeft <= 7) return 'bg-[#e1f4ef] text-[#167567] dark:bg-teal-400/15 dark:text-teal-300'
+  if (daysLeft <= 30) return 'bg-[#e6efff] text-[#345fc0] dark:bg-blue-400/15 dark:text-blue-300'
+  return 'bg-[#eeebff] text-[#664bb8] dark:bg-violet-400/15 dark:text-violet-300'
 }
 
 // 显示编辑弹窗

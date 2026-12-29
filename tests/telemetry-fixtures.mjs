@@ -3,6 +3,7 @@ export default {}
 export const auth = { initAuth() {}, userId: 7, userClass: 'sample', isLoggedIn: true }
 export const useAuthStore = () => auth
 export const courseTableAPI = {}
+export const imageSignAPI = {}
 export const configAPI = {}
 export const dictionaryAPI = {}
 export const courseTableCache = {}

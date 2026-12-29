@@ -148,6 +148,76 @@ test('续签 503 保留凭据，401 只尝试一次并清理本地状态', async
   }
 })
 
+test('在线人数、学习和练习静默失败，进度补报复用幂等键且最多两次', async t => {
+  await store.initAuth()
+  const { statAPI } = await server.ssrLoadModule('/src/api/system.js')
+  const { questionsAPI } = await server.ssrLoadModule('/src/api/questions.js')
+  const delays = []
+  t.mock.method(globalThis, 'setTimeout', (fn, ms) => {
+    delays.push(ms)
+    queueMicrotask(fn)
+  })
+  let nonce = 0
+  wx.getUserCryptoManager = () => ({
+    getRandomValues: ({ success }) => success({ randomValues: new Uint8Array(16).fill(++nonce).buffer })
+  })
+  wx.showModal = t.mock.fn()
+  wx.request = async options => {
+    calls.push(options)
+    if (calls.length === 4) return { statusCode: 503 }
+    if (calls.length === 5) return success('ok')
+    throw { errMsg: 'request:fail timeout' }
+  }
+  await assert.rejects(statAPI.getSystemOnline(), { isNetworkError: true })
+  await assert.rejects(statAPI.getProjectOnline(3), { isNetworkError: true })
+  assert.equal(calls.length, 2)
+  const data = { question_id: 4, project_id: 3 }
+  assert.equal(await questionsAPI.recordStudy(data), 'ok')
+  await assert.rejects(questionsAPI.recordPractice(data), { isNetworkError: true })
+  assert.deepEqual(delays, [1000, 3000, 1000, 3000])
+  const keys = calls.slice(2).map(c => c.header['X-Idempotency-Key'])
+  assert.ok(keys[0] && keys[3] && keys[0] !== keys[3])
+  assert.deepEqual(keys, [keys[0], keys[0], keys[0], keys[3], keys[3], keys[3]])
+  assert.equal(wx.showModal.mock.callCount(), 0)
+})
+
+test('进度遇到业务错误或退避期间退出账号时停止补报', async t => {
+  await store.initAuth()
+  const { questionsAPI } = await server.ssrLoadModule('/src/api/questions.js')
+  wx.request = async options => {
+    calls.push(options)
+    if (calls.length === 1) return { statusCode: 404, data: { StatusCode: 23001 } }
+    throw { errMsg: 'request:fail' }
+  }
+  await assert.rejects(questionsAPI.recordPractice({ question_id: 1 }), { httpStatusCode: 404 })
+  assert.equal(calls.length, 1)
+  t.mock.method(globalThis, 'setTimeout', fn => {
+    store.logout({ remote: false }).then(fn)
+  })
+  await assert.rejects(questionsAPI.recordStudy({ question_id: 2 }), /登录状态已变化/)
+  assert.equal(calls.length, 2)
+})
+
+test('绑定上限交给页面处理，其他手动绑定错误仍提示，带业务码的 503 计入服务异常', async t => {
+  await store.initAuth()
+  const { courseTableAPI } = await server.ssrLoadModule('/src/api/courseTable.js')
+  const { flushTelemetry } = await server.ssrLoadModule('/src/utils/telemetry.js')
+  plain.set('telemetryRemoteConfigCache', { fetchedAt: Date.now(), config: { enabled: true, sample_rate: 1 } })
+  wx.showModal = t.mock.fn()
+  wx.request = async () => ({ statusCode: 409, data: { StatusCode: 22005 } })
+  await assert.rejects(courseTableAPI.updateClass({ class_id: 'new' }), { businessStatusCode: 22005 })
+  assert.equal(wx.showModal.mock.callCount(), 0)
+  wx.request = async () => ({ statusCode: 404, data: { StatusCode: 22003 } })
+  await assert.rejects(courseTableAPI.updateClass({ class_id: 'new' }), { businessStatusCode: 22003 })
+  assert.equal(wx.showModal.mock.callCount(), 1)
+  wx.request = async () => ({ statusCode: 503, data: { StatusCode: 10009 } })
+  await assert.rejects(courseTableAPI.updateClass({ class_id: 'new' }), { httpStatusCode: 503 })
+  const events = []
+  wx.request = async ({ data }) => events.push(...data.events)
+  await flushTelemetry()
+  assert.deepEqual(events.map(e => e.props.error_type), ['biz', 'http_5xx'])
+})
+
 test('网络异常向页面和日志暴露的信息中没有请求头或续签密钥', async () => {
   await store.initAuth()
   wx.request = async options => { throw { errMsg: 'request:fail', options } }

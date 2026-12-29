@@ -163,14 +163,6 @@
                 class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border" />
             </view>
 
-            <!-- 描述 -->
-            <view class="flex flex-col gap-2">
-              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
-              <textarea v-model="newTask.description" placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
-              <text class="text-xs text-fg-subtle">{{ newTask.description.length }}/500</text>
-            </view>
-
             <!-- 截止日期 -->
             <view class="flex flex-col gap-2">
               <text class="text-sm font-medium text-fg">截止时间</text>
@@ -209,6 +201,14 @@
                 </view>
               </view>
             </view>
+
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
+              <textarea v-model="newTask.description" placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
+              <text class="text-xs text-fg-subtle">{{ newTask.description.length }}/500</text>
+            </view>
           </view>
         </scroll-view>
       </template>
@@ -241,14 +241,6 @@
               <text class="text-sm font-medium text-fg">任务标题 *</text>
               <input v-model="editTask.title" placeholder="请输入学习任务标题"
                 class="border-solid border-[1px] border-line rounded-lg px-3 h-10 text-sm box-border" />
-            </view>
-
-            <!-- 描述 -->
-            <view class="flex flex-col gap-2">
-              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
-              <textarea v-model="editTask.description" placeholder="添加一些描述信息"
-                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
-              <text class="text-xs text-fg-subtle">{{ editTask.description.length }}/500</text>
             </view>
 
             <!-- 截止日期 -->
@@ -288,6 +280,14 @@
                   <text>{{ priority.label }}</text>
                 </view>
               </view>
+            </view>
+
+            <!-- 描述 -->
+            <view class="flex flex-col gap-2">
+              <text class="text-sm font-medium text-fg">任务描述（可选）</text>
+              <textarea v-model="editTask.description" placeholder="添加一些描述信息"
+                class="border-solid border-[1px] border-line rounded-lg p-2 text-sm box-border w-full" maxlength="500" />
+              <text class="text-xs text-fg-subtle">{{ editTask.description.length }}/500</text>
             </view>
           </view>
         </scroll-view>

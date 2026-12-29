@@ -105,6 +105,25 @@ const goToTermsOfService = () => {
   Taro.navigateTo({ url: '/pages/terms-of-service/index' })
 }
 
+let leaving = false
+const returnAfterLogin = () => {
+  if (leaving) return
+  leaving = true
+  const url = authStore.loginDestination
+  authStore.loginDestination = ''
+  const back = () => {
+    if (Taro.getCurrentPages().length > 1) Taro.navigateBack()
+    else Taro.switchTab({ url: '/pages/home/index' })
+  }
+  if (url) Taro.redirectTo({ url, fail: back })
+  else back()
+}
+
+Taro.useUnload(() => {
+  leaving = true
+  authStore.loginDestination = ''
+})
+
 // 微信登录
 const handleWechatLogin = async () => {
   if (isLoading.value || loginButtonDisabled.value) return
@@ -125,12 +144,7 @@ const handleWechatLogin = async () => {
 
     await authStore.wechatLogin()
 
-    // 登录成功，保持按钮禁用状态，跳转到首页
-    setTimeout(() => {
-      Taro.switchTab({ url: '/pages/home/index' })
-    }, 1000)
-    // 注意：登录成功后不重新启用按钮
-
+    returnAfterLogin()
   } catch {
     // 登录失败，等待2秒（错误提示消失）后再启用按钮
     setTimeout(() => {
@@ -145,8 +159,7 @@ const handleWechatLogin = async () => {
 Taro.useDidShow(async () => {
   await authStore.waitForCredentials()
   if (authStore.isLoggedIn) {
-    // 已登录，跳转到首页
-    Taro.switchTab({ url: '/pages/home/index' })
+    returnAfterLogin()
   }
 })
 </script>

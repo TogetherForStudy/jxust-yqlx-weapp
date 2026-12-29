@@ -111,15 +111,21 @@
 
         <!-- 状态摘要 + 回到此刻 + 只看空闲 -->
         <view class="flex items-center justify-between gap-2 pt-0.5">
-          <text class="text-xs text-fg-muted min-w-0 flex-1 truncate">{{ listHint }}</text>
+          <view class="text-xs text-fg-muted min-w-0 flex-1 flex flex-wrap items-center gap-x-1">
+            <text v-if="listLoading">正在查询教室...</text>
+            <template v-else>
+              <text class="whitespace-nowrap">{{ clockRangeText }}{{ dayEnded ? ' · 已结束' : '' }}</text>
+              <text v-if="!listError" class="whitespace-nowrap">{{ clockRangeText ? '· ' : '' }}{{ countLabel }}</text>
+            </template>
+          </view>
           <view class="flex items-center gap-2 shrink-0">
             <view
-              v-if="!isAtNow"
+              v-if="!isAtDefault"
               class="h-6 px-2 rounded-full bg-brand-soft text-brand text-xs font-medium flex items-center gap-1 active:opacity-75"
               @tap="resetToNow"
             >
               <text class="i-lucide-rotate-ccw w-3 h-3"></text>
-              <text class="leading-none">此刻</text>
+              <text class="leading-none">{{ resetLabel }}</text>
             </view>
             <view
               class="h-6 px-2.5 rounded-full text-xs flex items-center gap-1 transition-colors"
@@ -294,7 +300,7 @@
         </view>
       </view>
 
-      <!-- 教室详情弹窗（含今日 1~5 节全天排课时间轴） -->
+      <!-- 教室详情弹窗（含所选日期全天排课时间轴） -->
       <AppModal
         v-if="selectedRoom"
         sheet
@@ -331,7 +337,7 @@
                     class="block text-sm font-semibold"
                     :class="selectedRoom.is_empty ? 'text-success' : 'text-fg'"
                   >
-                    {{ selectedRoom.is_empty ? '当前查询范围全程空闲' : '当前查询范围有排课' }}
+                    {{ weekdayDisplay }} {{ clockRangeText }} {{ selectedRoom.is_empty ? '无排课' : '有排课' }}
                   </text>
                   <text
                     v-if="roomStayHint"
@@ -384,11 +390,11 @@
                 </view>
               </view>
 
-              <!-- 今日 1~5 节全天排课时间轴 -->
+              <!-- 所选日期全天排课时间轴 -->
               <view class="flex flex-col gap-2">
                 <view class="flex items-center justify-between">
                   <text class="text-xs font-semibold text-fg">
-                    {{ weekdayDisplay }}全天排课（1–5大节）
+                    {{ weekdayDisplay }}全天排课
                   </text>
                 </view>
 
@@ -420,14 +426,14 @@
                         :class="roomDaySchedule[p]?.isEmpty ? 'bg-success' : 'bg-fg-subtle'"
                       ></view>
                       <view class="min-w-0 flex-1">
-                        <view class="flex items-center gap-1.5">
-                          <text class="text-xs font-semibold text-fg shrink-0">第{{ p }}节</text>
+                        <view class="flex flex-wrap items-center gap-1.5">
+                          <text class="text-xs font-semibold text-fg shrink-0">{{ formatPeriod(p) }}</text>
                           <text class="text-xs text-fg-subtle tabular-nums shrink-0">{{ TIME_SLOTS[p] }}</text>
                           <text
                             v-if="periods.includes(p)"
                             class="text-xs text-brand font-medium shrink-0"
                           >
-                            · 当前
+                            · 已选
                           </text>
                         </view>
                         <text
@@ -479,19 +485,20 @@
               <!-- 快捷时段胶囊 -->
               <view class="flex flex-col gap-1.5">
                 <text class="text-xs text-fg-subtle font-medium">快捷时段</text>
-                <view class="flex flex-wrap gap-2">
+                <view class="grid grid-cols-2 gap-2">
                   <view
-                    v-for="preset in periodPresets"
+                    v-for="(preset, idx) in periodPresets"
                     :key="preset.label"
                     @tap="applyPeriodPreset(preset)"
                     :class="[
-                      'px-3 h-7 rounded-full text-xs flex items-center transition-colors',
+                      'px-3 h-8 rounded-full text-xs flex items-center justify-center transition-colors',
+                      periodPresets.length % 2 === 1 && idx === 0 ? 'col-span-2' : '',
                       isPresetActive(preset)
                         ? 'bg-brand text-white font-medium'
                         : 'bg-surface-muted text-fg-muted active:bg-line'
                     ]"
                   >
-                    <text class="leading-none">{{ preset.label }}</text>
+                    <text class="leading-none truncate">{{ preset.label }}</text>
                   </view>
                 </view>
               </view>
@@ -501,10 +508,10 @@
                 <view class="flex items-center justify-between gap-2">
                   <text class="text-xs text-fg-subtle font-medium">自定义起止节次</text>
                   <text class="text-xs text-brand font-medium" v-if="selectionStep === 1">
-                    再点一节选结束，或直接确定
+                    再点一次选结束，或直接确定
                   </text>
                   <text class="text-xs text-fg-subtle" v-else>
-                    点一节查单节，点两节查连空
+                    点一次查单个时段，点两次查连空
                   </text>
                 </view>
 
@@ -517,20 +524,12 @@
                     @tap="handlePeriodSelect(p)"
                   >
                     <view class="flex items-center gap-3">
-                      <view
-                        class="w-7 h-7 rounded-full flex items-center justify-center text-xs font-semibold tabular-nums"
-                        :class="isPeriodInTempRange(p)
-                          ? 'bg-brand text-white'
-                          : 'bg-surface-muted text-fg-muted'"
-                      >
-                        {{ p }}
-                      </view>
                       <view>
                         <text
                           class="text-sm font-semibold block"
                           :class="isPeriodInTempRange(p) ? 'text-brand' : 'text-fg'"
                         >
-                          第{{ p }}节
+                          {{ formatPeriod(p) }}
                         </text>
                         <text class="text-xs block mt-0.5 text-fg-muted tabular-nums">
                           {{ TIME_SLOTS[p] }}
@@ -549,7 +548,7 @@
                         v-else-if="p === tempStartPeriod && p === tempEndPeriod"
                         class="text-xs font-medium px-2 py-0.5 rounded-md bg-brand text-white"
                       >
-                        单节
+                        已选
                       </text>
                       <text
                         v-else-if="p === tempStartPeriod"
@@ -606,7 +605,9 @@ import ScheduleNotOpen from '../../components/ScheduleNotOpen.vue'
 import {
   copyText,
   groupBuildingFloors,
-  inferCurrentPeriod,
+  getPeriodStatus,
+  formatPeriod,
+  jsDayToWeekday,
   mergeMultiPeriodRooms,
   roomIsEmpty,
   toSlot,
@@ -651,7 +652,8 @@ const {
   campusLabels,
   buildingLabels,
   timeSummary,
-  isAtNow,
+  currentWeek,
+  defaultWeek,
   week,
   weekday,
   period,
@@ -732,16 +734,31 @@ const tempStartPeriod = ref(1)
 const tempEndPeriod = ref(1)
 const selectionStep = ref(0)
 
+const now = ref(new Date())
+const status = computed(() => getPeriodStatus(now.value))
+const sameWeekday = computed(() => weekday.value === jsDayToWeekday(now.value.getDay()))
+const isToday = computed(() => sameWeekday.value && week.value === currentWeek.value)
+const dayEnded = computed(() => isToday.value && !status.value.current && !status.value.next)
+const resetLabel = computed(() => {
+  if (isHoliday.value) return '默认时段'
+  return status.value.current ? '此刻' : status.value.next ? '下一时段' : '今晚'
+})
+const isAtDefault = computed(() => week.value === defaultWeek.value && sameWeekday.value
+  && periods.value.length === 1 && period.value === (status.value.current || status.value.next || 5))
+
 const periodPresets = computed(() => {
-  const nowP = inferCurrentPeriod()
   const presets = [
-    { label: '上午 1–2节', start: 1, end: 2 },
-    { label: '下午 3–4节', start: 3, end: 4 },
-    { label: nowP === 5 ? '晚上 5节(当前)' : '晚上 5节', start: 5, end: 5 },
-    { label: '全天 1–5节', start: 1, end: 5 },
+    { label: '上午 1–4节', start: 1, end: 2 },
+    { label: '下午 5–8节', start: 3, end: 4 },
+    { label: '晚上 9–10节', start: 5, end: 5 },
+    { label: '全天 1–10节', start: 1, end: 5 },
   ]
-  if (nowP !== 5) {
-    presets.unshift({ label: `当前第${nowP}节`, start: nowP, end: nowP })
+  const { current, next } = status.value
+  const p = current || next
+  if (isToday.value && p) {
+    const label = `${current ? '当前' : '下一时段'} ${formatPeriod(p)}`
+    if (p === 5) presets[2].label = label
+    else presets.unshift({ label, start: p, end: p })
   }
   return presets
 })
@@ -757,6 +774,7 @@ const applyPeriodPreset = (preset) => {
 }
 
 const openPeriodModal = () => {
+  now.value = new Date()
   tempStartPeriod.value = startPeriod.value || period.value || 1
   tempEndPeriod.value = endPeriod.value || tempStartPeriod.value
   selectionStep.value = 0
@@ -802,11 +820,11 @@ const tempPeriodSummary = computed(() => {
   const s = tempStartPeriod.value
   const e = tempEndPeriod.value
   if (s === e) {
-    return `第${s}节 (${TIME_SLOTS[s]})`
+    return `${formatPeriod(s)} (${TIME_SLOTS[s]})`
   }
   const startT = TIME_SLOTS[s]?.split('-')[0]
   const endT = TIME_SLOTS[e]?.split('-')[1]
-  return `第${s}–${e}节 (${startT}–${endT} · 共${e - s + 1}节课)`
+  return `${formatPeriod(s, e)} (${startT}–${endT})`
 })
 
 const confirmPeriodRange = async () => {
@@ -866,12 +884,10 @@ const clockRangeText = computed(() => {
   return startT && endT ? `${startT}–${endT}` : ''
 })
 
-const listHint = computed(() => {
-  if (listLoading.value) return '正在查询教室...'
-  const countLabel = periods.value.length > 1
-    ? `共 ${emptyCount.value} 间连空`
-    : `共 ${emptyCount.value} 间空闲`
-  return clockRangeText.value ? `${clockRangeText.value} · ${countLabel}` : countLabel
+const countLabel = computed(() => {
+  const prefix = dayEnded.value ? '该时段' : '共'
+  const state = periods.value.length > 1 ? '连空' : '空闲'
+  return `${prefix} ${emptyCount.value} 间${state}`
 })
 
 // 基于全天 1~5 节排课生成“接下来能否继续自习”提示
@@ -884,24 +900,22 @@ const roomStayHint = computed(() => {
   if (!selectedRoom.value.is_empty) {
     const freePeriods = [1, 2, 3, 4, 5].filter((p) => schedule[p]?.isEmpty)
     if (freePeriods.length === 0) {
-      return { tone: 'muted', text: `${weekdayDisplay.value}全天 1–5 节均有排课` }
+      return { tone: 'muted', text: `${weekdayDisplay.value}全天均有排课` }
     }
     return {
       tone: 'muted',
-      text: `${weekdayDisplay.value}空闲节次：第 ${freePeriods.join('、')} 节`,
+      text: `${weekdayDisplay.value}空闲时段 ${freePeriods.map(p => formatPeriod(p)).join('、')}`,
     }
   }
 
-  if (lastQueried >= 5) {
-    return { tone: 'success', text: '今日最后一节，可安心自习至 20:35' }
-  }
+  if (lastQueried >= 5) return null
 
   const nextP = lastQueried + 1
   if (!schedule[nextP]?.isEmpty) {
     const nextStart = TIME_SLOTS[nextP]?.split('-')[0] || ''
     return {
       tone: 'warning',
-      text: `注意：下一节（第${nextP}节 ${nextStart}）有排课`,
+      text: `${formatPeriod(nextP)} ${nextStart} 开始有课`,
     }
   }
 
@@ -910,23 +924,17 @@ const roomStayHint = computed(() => {
     endFree += 1
   }
   const endClock = TIME_SLOTS[endFree]?.split('-')[1] || ''
-  if (endFree === 5) {
-    return {
-      tone: 'success',
-      text: `今日后续全天无课，可连坐至 ${endClock}`,
-    }
-  }
   return {
     tone: 'success',
-    text: `后续第 ${nextP}–${endFree} 节也空闲，可自习至 ${endClock}`,
+    text: `${formatPeriod(nextP, endFree)} 也无排课，空闲至 ${endClock}`,
   }
 })
 
 const getDayRowClass = (p) => {
-  const isCurrent = periods.value.includes(p)
+  const isSelected = periods.value.includes(p)
   const isEmpty = roomDaySchedule.value[p]?.isEmpty
-  if (isCurrent && isEmpty) return 'bg-success-soft border border-success'
-  if (isCurrent) return 'bg-surface-muted border border-brand'
+  if (isSelected && isEmpty) return 'bg-success-soft border border-success'
+  if (isSelected) return 'bg-surface-muted border border-brand'
   return 'bg-page'
 }
 
@@ -1099,6 +1107,7 @@ const handleBuildingChange = async (event) => {
 }
 
 const resetToNow = async () => {
+  updateClock()
   applyNow()
   await fetchRooms({ preserveBuilding: true })
 }
@@ -1158,7 +1167,14 @@ onMounted(async () => {
   await reloadPage()
 })
 
+let clockTimer
+const updateClock = () => { now.value = new Date() }
+Taro.useDidHide(() => clearInterval(clockTimer))
+Taro.useUnload(() => clearInterval(clockTimer))
 Taro.useDidShow(() => {
+  updateClock()
+  clearInterval(clockTimer)
+  clockTimer = setInterval(updateClock, 15000)
   if (authStore.isLoggedIn && !initialLoaded) {
     reloadPage()
   }

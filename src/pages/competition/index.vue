@@ -159,6 +159,7 @@
 </template>
 
 <script setup>
+import { createKeywordMatcher } from '../../utils/search'
 import { useThemePage } from '../../composables/useThemePage'
 import { useAuthStore } from '../../stores/auth'
 import { computed, nextTick, onMounted, ref } from 'vue'
@@ -252,11 +253,10 @@ const baseItems = computed(() => {
 })
 
 const filteredItems = computed(() => {
-  const kw = searchKeyword.value.trim().toLowerCase()
-  if (!kw) return baseItems.value
+  const matches = createKeywordMatcher(searchKeyword.value)
   return baseItems.value.filter((item) => (
-    String(item.name || '').toLowerCase().includes(kw)
-    || String(item.category || '').toLowerCase().includes(kw)
+    matches(item.name)
+    || matches(item.category)
   ))
 })
 

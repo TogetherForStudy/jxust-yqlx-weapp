@@ -7,6 +7,8 @@ export const useReviewsStore = defineStore('reviews', {
     // 教师评价列表
     teacherReviews: [],
     teacherReviewsTotal: 0,
+    recommended: null,
+    reviewRequest: 0,
     teacherReviewsLoading: false,
 
     // 用户评价记录
@@ -81,11 +83,13 @@ export const useReviewsStore = defineStore('reviews', {
   actions: {
     // 获取指定教师的评价
     async fetchTeacherReviews(teacherName, page = 1, size = 10) {
+      const request = ++this.reviewRequest
       this.teacherReviewsLoading = true
       try {
         const params = { teacher_name: teacherName, page, size }
         const result = await reviewAPI.getTeacherReviews(params)
 
+        if (request !== this.reviewRequest) return null
         if (page === 1) {
           this.teacherReviews = result.data || []
         } else {
@@ -94,14 +98,16 @@ export const useReviewsStore = defineStore('reviews', {
         }
 
         this.teacherReviewsTotal = result.total || 0
+        this.recommended = result.recommended ?? null
         this.currentTeacher = teacherName
 
         return result
       } catch (error) {
+        if (request !== this.reviewRequest) return null
         console.error('获取教师评价失败:', error)
         throw error
       } finally {
-        this.teacherReviewsLoading = false
+        if (request === this.reviewRequest) this.teacherReviewsLoading = false
       }
     },
 
@@ -142,6 +148,9 @@ export const useReviewsStore = defineStore('reviews', {
     clearTeacherReviews() {
       this.teacherReviews = []
       this.teacherReviewsTotal = 0
+      this.recommended = null
+      this.reviewRequest++
+      this.teacherReviewsLoading = false
       this.currentTeacher = null
     },
 

@@ -2,7 +2,7 @@ import { get, post } from '../utils/request'
 
 export const materialAPI = {
   getMaterials(params, options = {}) {
-    return get('/api/v0/materials', params, options)
+    return get('/api/v0/materials/', params, options)
   },
 
   getTopMaterials(params, options = {}) {
@@ -30,6 +30,6 @@ export const materialAPI = {
   },
 
   getCategories(params, options = {}) {
-    return get('/api/v0/material-categories', params, options)
+    return get('/api/v0/material-categories/', params, options)
   },
 }

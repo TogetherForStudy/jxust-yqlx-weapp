@@ -366,8 +366,8 @@ const goToMyPoints = () => {
 }
 
 const goToBindClass = () => {
-  if (!authStore.requireAuth()) return
-  Taro.navigateTo({ url: '/pages/schedule/schedule-bind/index' })
+  const url = '/pages/schedule/schedule-bind/index'
+  if (authStore.requireAuth(url)) Taro.navigateTo({ url })
 }
 
 const copyUserId = () => {
@@ -414,8 +414,8 @@ const goToTermsOfService = () => {
 }
 
 const goToMcp = () => {
-  if (!authStore.requireAuth()) return
-  Taro.navigateTo({ url: '/pages/mcp/index' })
+  const url = '/pages/mcp/index'
+  if (authStore.requireAuth(url)) Taro.navigateTo({ url })
 }
 
 // 加载等级体系文案（后台配置优先，失败用默认文案）

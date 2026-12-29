@@ -25,7 +25,7 @@
         >
           <view class="i-lucide-book-open text-2xl text-fg-subtle mb-2"></view>
           <text class="text-fg-muted text-sm">
-            {{ authStore.isLoggedIn ? '绑定班级后查看今日课程' : '登录后查看今日课程' }}
+            {{ authStore.isLoggedIn ? '绑定班级后查看今日课程' : '登录查看课表、通知、学习清单和倒数日 ›' }}
           </text>
           <text v-if="authStore.isLoggedIn" class="text-brand text-xs mt-1">
             去绑定 ›
@@ -36,7 +36,7 @@
         <view
           v-else-if="scheduleStore.isSemesterMismatch"
           class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
-          @tap="goToSchedule"
+          @tap="goToSchedule()"
         >
           <view class="i-lucide-info text-2xl text-warning mb-2"></view>
           <text class="text-fg font-medium">非本学期课表</text>
@@ -47,7 +47,7 @@
         <view
           v-else-if="todayCourses.length === 0"
           class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
-          @tap="goToSchedule"
+          @tap="goToSchedule()"
         >
           <view class="i-lucide-coffee text-2xl text-success mb-2"></view>
           <text class="text-fg font-medium">今日无课程</text>
@@ -58,7 +58,7 @@
         <view
           v-else-if="allCoursesFinished"
           class="flex flex-col items-center justify-center py-8 active:bg-page rounded-xl"
-          @tap="goToSchedule"
+          @tap="goToSchedule()"
         >
           <view class="i-lucide-coffee text-2xl text-success mb-2"></view>
           <text class="text-fg font-medium">今日课程已全部结束</text>
@@ -76,7 +76,7 @@
               <view
                 class="flex items-center px-2 py-1.5 rounded-lg active:opacity-80 transition-all duration-200"
                 :class="getCourseStatusClass(group.courses[0].timeStatus, group.courses[0].minutesToStart)"
-                @tap="goToSchedule"
+                @tap="goToSchedule(group.courses[0])"
               >
                 <view class="shrink-0 mr-2.5">
                   <view
@@ -93,15 +93,16 @@
                       <view class="i-lucide-user w-3 h-3 mr-1.5 text-fg-subtle shrink-0"></view>
                       <text class="truncate">{{ group.courses[0].teacher }}</text>
                     </view>
-                    <view class="flex items-center col-span-2">
+                    <view class="flex items-center col-span-2 min-w-0">
                       <view class="i-lucide-map-pin w-3 h-3 mx-1.5 text-fg-subtle shrink-0"></view>
-                      <text class="truncate">{{ group.courses[0].classroom }}</text>
+                      <text class="truncate">{{ group.courses[0].room.building }}</text>
+                      <text class="shrink-0 max-w-full break-all">{{ group.courses[0].room.number }}</text>
                     </view>
                   </view>
                 </view>
                 <view class="shrink-0 text-right ml-2">
                   <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
-                    {{ getTimeSlotTime(group.period) }}
+                    {{ TIME_SLOTS[group.period] }}
                   </view>
                   <view>
                     <view v-if="group.courses[0].timeStatus === 'ongoing'" class="text-sm text-success font-medium">
@@ -122,7 +123,7 @@
                 <view
                   class="flex items-center px-2 py-1.5 active:opacity-80 transition-all duration-200"
                   :class="getCourseStatusClass(group.courses[0].timeStatus, group.courses[0].minutesToStart)"
-                  @tap="goToSchedule"
+                  @tap="goToSchedule(group.courses[0])"
                 >
                   <view class="shrink-0 mr-2.5">
                     <view
@@ -139,15 +140,16 @@
                         <view class="i-lucide-user w-3 h-3 mr-1.5 text-fg-subtle shrink-0"></view>
                         <text class="truncate">{{ group.courses[0].teacher }}</text>
                       </view>
-                      <view class="flex items-center col-span-2">
+                      <view class="flex items-center col-span-2 min-w-0">
                         <view class="i-lucide-map-pin w-3 h-3 mx-1.5 text-fg-subtle shrink-0"></view>
-                        <text class="truncate">{{ group.courses[0].classroom }}</text>
+                        <text class="truncate">{{ group.courses[0].room.building }}</text>
+                        <text class="shrink-0 max-w-full break-all">{{ group.courses[0].room.number }}</text>
                       </view>
                     </view>
                   </view>
                   <view class="shrink-0 text-right ml-2">
                     <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
-                      {{ getTimeSlotTime(group.period) }}
+                      {{ TIME_SLOTS[group.period] }}
                     </view>
                     <view>
                       <view v-if="group.courses[0].timeStatus === 'ongoing'" class="text-sm text-success font-medium">
@@ -167,7 +169,7 @@
                     :key="`${group.period}-${cIndex}-${course.course}`"
                     class="flex items-center px-2 py-1.5 border-t border-line active:opacity-80 transition-all duration-200"
                     :class="getCourseStatusClass(course.timeStatus, course.minutesToStart)"
-                    @tap="goToSchedule"
+                    @tap="goToSchedule(course)"
                   >
                     <view class="shrink-0 mr-2.5">
                       <view
@@ -184,15 +186,16 @@
                           <view class="i-lucide-user w-3 h-3 mr-1.5 text-fg-subtle shrink-0"></view>
                           <text class="truncate">{{ course.teacher }}</text>
                         </view>
-                        <view class="flex items-center col-span-2">
+                        <view class="flex items-center col-span-2 min-w-0">
                           <view class="i-lucide-map-pin w-3 h-3 mx-1.5 text-fg-subtle shrink-0"></view>
-                          <text class="truncate">{{ course.classroom }}</text>
+                          <text class="truncate">{{ course.room.building }}</text>
+                          <text class="shrink-0 max-w-full break-all">{{ course.room.number }}</text>
                         </view>
                       </view>
                     </view>
                     <view class="shrink-0 text-right ml-2">
                       <view class="text-sm font-medium text-fg mb-1 whitespace-nowrap tabular-nums">
-                        {{ getTimeSlotTime(course.period) }}
+                        {{ TIME_SLOTS[course.period] }}
                       </view>
                       <view>
                         <view v-if="course.timeStatus === 'ongoing'" class="text-sm text-success font-medium">
@@ -232,9 +235,10 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import Taro from '@tarojs/taro'
+import { splitClassroom } from '../../../utils/classroom'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
-import { BIZ_STATUS_CODES } from '../../../utils/constants'
+import { BIZ_STATUS_CODES, TIME_SLOTS, COURSE_TIME_RANGES } from '../../../utils/constants'
 
 defineOptions({
   name: 'TodayCourse'
@@ -254,8 +258,18 @@ const goToBindClass = () => {
   Taro.navigateTo({ url: '/pages/schedule/schedule-bind/index' })
 }
 
-const goToSchedule = () => {
-  Taro.switchTab({ url: '/pages/schedule/index' })
+const goToSchedule = (course) => {
+  scheduleStore.pendingCourse = course ? {
+    dayIndex: getTodayIndex(),
+    period: course.period,
+    name: course.course,
+    teacher: course.teacher,
+    classroom: course.classroom
+  } : null
+  Taro.switchTab({
+    url: '/pages/schedule/index',
+    fail: () => { scheduleStore.pendingCourse = null }
+  })
 }
 
 const goToLogin = () => {
@@ -274,14 +288,6 @@ const todayHeaderMeta = computed(() => {
 
 const forceUpdate = ref(0)
 const expandedPeriods = ref({})
-
-const timeSlots = [
-  { period: 1, label: '1-2节', time: '08:30-10:05', startMinutes: 510, endMinutes: 605 },
-  { period: 2, label: '3-4节', time: '10:25-12:00', startMinutes: 625, endMinutes: 720 },
-  { period: 3, label: '5-6节', time: '14:00-15:35', startMinutes: 840, endMinutes: 935 },
-  { period: 4, label: '7-8节', time: '15:55-17:30', startMinutes: 955, endMinutes: 1050 },
-  { period: 5, label: '9-10节', time: '19:00-20:35', startMinutes: 1140, endMinutes: 1235 }
-]
 
 const getNow = () => props.debugDate || new Date()
 
@@ -307,22 +313,19 @@ const todayCourses = computed(() => {
   const currentMinutes = getCurrentMinutes()
   const todayWeek = scheduleStore.calculateWeekNumber(getNow())
 
-  for (let period = 1; period <= 5; period++) {
+  for (const { period, start, end } of COURSE_TIME_RANGES) {
     const courseIndex = todayIndex * 5 + period
     const courseData = scheduleStore.courseData[courseIndex.toString()]
 
     if (courseData) {
-      const slot = timeSlots.find(s => s.period === period)
-      if (!slot) continue
-
       let timeStatus, remainingMinutes = 0, minutesToStart = 0
 
-      if (currentMinutes < slot.startMinutes) {
+      if (currentMinutes < start) {
         timeStatus = 'upcoming'
-        minutesToStart = slot.startMinutes - currentMinutes
-      } else if (currentMinutes >= slot.startMinutes && currentMinutes <= slot.endMinutes) {
+        minutesToStart = start - currentMinutes
+      } else if (currentMinutes < end) {
         timeStatus = 'ongoing'
-        remainingMinutes = slot.endMinutes - currentMinutes
+        remainingMinutes = end - currentMinutes
       } else {
         timeStatus = 'finished'
       }
@@ -333,6 +336,7 @@ const todayCourses = computed(() => {
         if (scheduleStore.isCourseInWeek(course.week, todayWeek)) {
           courses.push({
             ...course,
+            room: splitClassroom(course.classroom),
             period,
             isInCurrentWeek: true,
             timeStatus,
@@ -368,12 +372,6 @@ const allCoursesFinished = computed(() => {
   if (todayCourses.value.length === 0) return false
   return todayCourses.value.every(course => course.timeStatus === 'finished')
 })
-
-// 获取时间段具体时间
-const getTimeSlotTime = (period) => {
-  const slot = timeSlots.find(s => s.period === period)
-  return slot ? slot.time : ''
-}
 
 // 获取时间段颜色指示器类
 const getTimeSlotColorClass = (timeStatus, minutesToStart = 0) => {

@@ -220,6 +220,7 @@
 </template>
 
 <script setup>
+import { createKeywordMatcher } from '../../utils/search'
 import { useThemePage } from '../../composables/useThemePage'
 import { useAuthStore } from '../../stores/auth'
 import { computed, nextTick, onMounted, ref } from 'vue'
@@ -341,16 +342,15 @@ const qualCategories = computed(() => {
 })
 
 const filteredQualifications = computed(() => {
-  const kw = qualKeyword.value.trim().toLowerCase()
+  const matches = createKeywordMatcher(qualKeyword.value)
   return qualificationList.value.filter((item) => {
     if (activeQualCategory.value !== ALL_CATEGORY && item.category !== activeQualCategory.value) {
       return false
     }
-    if (!kw) return true
     return (
-      item.name.toLowerCase().includes(kw)
-      || item.category.toLowerCase().includes(kw)
-      || item.children.some((c) => c.name.toLowerCase().includes(kw))
+      matches(item.name)
+      || matches(item.category)
+      || item.children.some((c) => matches(c.name))
     )
   })
 })

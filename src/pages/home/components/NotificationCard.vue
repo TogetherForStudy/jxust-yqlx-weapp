@@ -64,14 +64,19 @@
                   <text class="i-lucide-pin w-3 h-3"></text>
                   <text class="leading-none">置顶</text>
                 </view>
-                <text class="text-fg font-medium text-base leading-snug line-clamp-1 flex-1 min-w-0">
+                <text class="text-fg font-medium text-base leading-snug flex-1 min-w-0"
+                  :class="notification.is_pinned || hasScheduleData(notification) ? 'line-clamp-2' : 'line-clamp-1'"
+                >
                   {{ notification.title }}
                 </text>
                 <!-- 日程图标 -->
                 <text v-if="hasScheduleData(notification)" class="i-lucide-calendar text-brand shrink-0 w-4 h-4"></text>
               </view>
-              <!-- 发布时间 -->
-              <text v-if="!notification.is_pinned" class="text-fg-subtle text-xs shrink-0 tabular-nums">
+              <!-- 只有一个明确的日程结束日期时，优先展示该日期。 -->
+              <text v-if="notification.deadlineBadge" class="text-xs shrink-0 tabular-nums" :class="notification.deadlineBadge.color">
+                {{ notification.deadlineBadge.label }}
+              </text>
+              <text v-else-if="!notification.is_pinned" class="text-fg-subtle text-xs shrink-0 tabular-nums">
                 {{ formatDate(notification.published_at || notification.created_at) }}
               </text>
             </view>
@@ -85,7 +90,7 @@
 </template>
 
 <script setup>
-import { computed } from 'vue'
+import { computed, ref, watch } from 'vue'
 import { useHomeSection } from '../../../composables/useHomeSection'
 import { HOME_NOTIFICATION_LIMIT } from '../../../api/home'
 import Taro from '@tarojs/taro'
@@ -95,12 +100,50 @@ import { formatDateTime } from '../../../utils/time'
 
 const notificationStore = useNotificationStore()
 const authStore = useAuthStore()
-const notifications = computed(() => notificationStore.notifications.slice(0, HOME_NOTIFICATION_LIMIT))
-const { loading, failed: loadFailed, reload: loadNotifications } = useHomeSection(
+const { visible, loading, failed: loadFailed, reload: loadNotifications } = useHomeSection(
   'notifications', notificationStore,
   items => { notificationStore.notifications = items },
   notificationStore.resetState
 )
+
+const now = ref(new Date())
+watch(visible, (shown, _, onCleanup) => {
+  if (!shown) return
+  let timer
+  const updateClock = () => {
+    now.value = new Date()
+    timer = setTimeout(updateClock, 60000 - Date.now() % 60000)
+  }
+  updateClock()
+  onCleanup(() => clearTimeout(timer))
+})
+
+const deadlineBadge = (item, today, tomorrow, time) => {
+  // 兼容旧版通知列表和本地缓存。
+  const slots = item.schedule?.time_slots
+  const slot = item.deadline ?? (slots?.length === 1 ? slots[0] : null)
+  const end = slot?.end_date
+  if (!end || !/^\d{4}-\d{2}-\d{2}$/.test(end)) return null
+  const timed = !slot.is_all_day && slot.end_time
+  if (end < today || (end === today && timed && time > slot.end_time)) {
+    return { label: '已结束', color: 'text-fg-subtle' }
+  }
+  if (end === today) return { label: '今日截止', color: 'text-danger' }
+  if (end === tomorrow) return { label: '明日截止', color: 'text-warning' }
+  return { label: end.slice(5) + ' 结束', color: 'text-brand' }
+}
+
+const notifications = computed(() => {
+  const today = formatDateTime(now.value, 'yyyy-MM-dd')
+  const time = formatDateTime(now.value, 'HH:mm')
+  const nextDay = new Date(now.value)
+  nextDay.setDate(nextDay.getDate() + 1)
+  const tomorrow = formatDateTime(nextDay, 'yyyy-MM-dd')
+  return notificationStore.notifications.slice(0, HOME_NOTIFICATION_LIMIT).map(item => ({
+    ...item,
+    deadlineBadge: deadlineBadge(item, today, tomorrow, time),
+  }))
+})
 
 // 页面跳转
 const goToNotifications = () => {

@@ -163,7 +163,7 @@
           <view class="min-w-0 flex-1">
             <text class="text-xs text-fg-muted block truncate">
               <text v-if="!loading && !loadError">
-                共找到 <text class="text-brand font-medium">{{ totalCount }}</text> 条 · 按挂科率降序
+                共找到 <text class="text-brand font-medium">{{ selectedSemester && !searchSemesters ? displayedList.length : totalCount }}</text> 条 · 按挂科率降序
               </text>
               <text v-else-if="loading">正在搜索「{{ activeKeyword }}」...</text>
               <text v-else>搜索「{{ activeKeyword }}」失败</text>
@@ -188,15 +188,15 @@
           </text>
         </view>
 
-        <!-- 学期筛选条（已加载结果包含多个学期时展示） -->
+        <!-- 学期筛选条 -->
         <scroll-view
-          v-if="availableSemesters.length > 1 && !loading"
+          v-if="availableSemesters.length > 1 && (searchSemesters || !loading)"
           :scroll-x="true"
           class="w-full whitespace-nowrap"
         >
           <view class="inline-flex items-center gap-2 py-0.5">
             <view
-              @tap="selectedSemester = ''"
+              @tap="selectSemester('')"
               :class="[
                 'px-2.5 py-1 rounded-full text-xs transition-colors',
                 selectedSemester === ''
@@ -209,7 +209,7 @@
             <view
               v-for="sem in availableSemesters"
               :key="sem"
-              @tap="selectedSemester = sem"
+              @tap="selectSemester(sem)"
               :class="[
                 'px-2.5 py-1 rounded-full text-xs transition-colors',
                 selectedSemester === sem
@@ -325,7 +325,7 @@
             </text>
             <view v-if="isSearchMode && selectedSemester" class="mt-4">
               <view
-                @tap="selectedSemester = ''"
+                @tap="selectSemester('')"
                 class="inline-block px-4 py-1.5 rounded-lg bg-brand-soft text-brand text-xs font-medium"
               >
                 查看全部学期
@@ -412,6 +412,7 @@ import { useAuthStore } from '../../stores/auth'
 import { ref, computed, onMounted } from 'vue'
 import Taro from '@tarojs/taro'
 import { failRateAPI } from '../../api/index'
+import { buildCourseFallbackKeywords, extractCleanCourseKeyword } from '../../utils/search'
 import { createSearchTracker } from '../../utils/telemetry'
 
 const themeStore = useThemePage()
@@ -432,30 +433,6 @@ const HOT_COURSES = [
   '概率统计',
   '微机原理'
 ]
-
-// 常见学生口语简称 -> 教务课程关键词映射（仅原词 0 结果时触发回退）
-const COURSE_ALIAS_MAP = {
-  高数: '高等数学',
-  大物: '大学物理',
-  线代: '线性代数',
-  概统: '概率统计',
-  概率论: '概率',
-  模电: '模拟电子',
-  数电: '数字电子',
-  马原: '马克思主义基本原理',
-  毛概: '毛泽东思想',
-  近代史: '中国近现代史',
-  史纲: '中国近现代史',
-  思修: '思想道德',
-  习概: '习近平新时代中国特色社会主义思想',
-  微原: '微机原理',
-  计组: '计算机组成',
-  计网: '计算机网络',
-  大英: '大学英语',
-  工图: '工程制图',
-  c语言: 'C语言',
-  C语言: 'C语言'
-}
 
 // 响应式数据
 const searchKeyword = ref('')
@@ -481,7 +458,9 @@ let requestSeq = 0
 const searchTracker = createSearchTracker('failrate')
 let initialLoaded = false
 
+const searchSemesters = ref(null)
 const availableSemesters = computed(() => {
+  if (searchSemesters.value) return searchSemesters.value
   const set = new Set()
   failRateList.value.forEach((item) => {
     if (item?.semester) set.add(item.semester)
@@ -519,38 +498,6 @@ const getFailRateTextClass = (rate) => {
   return 'text-danger'
 }
 
-const extractCleanCourseKeyword = (name = '') => {
-  return String(name)
-    .replace(/[（(][^）)]*[）)]/g, '')
-    .trim() || String(name).trim()
-}
-
-const buildFallbackKeywords = (raw) => {
-  const candidates = []
-  const trimmed = raw.trim()
-  if (!trimmed) return candidates
-
-  const alias = COURSE_ALIAS_MAP[trimmed] || COURSE_ALIAS_MAP[trimmed.toLowerCase()]
-  if (alias && alias !== trimmed) {
-    candidates.push(alias)
-  }
-
-  // 全角括号与半角括号互转
-  if (/[（）]/.test(trimmed)) {
-    candidates.push(trimmed.replace(/（/g, '(').replace(/）/g, ')'))
-  } else if (/[()]/.test(trimmed)) {
-    candidates.push(trimmed.replace(/\(/g, '（').replace(/\)/g, '）'))
-  }
-
-  // 去掉括号及其内容兜底
-  const stripped = extractCleanCourseKeyword(trimmed)
-  if (stripped && stripped !== trimmed) {
-    candidates.push(stripped)
-  }
-
-  return Array.from(new Set(candidates))
-}
-
 const loadSearchHistory = () => {
   try {
     const saved = Taro.getStorageSync(SEARCH_HISTORY_KEY)
@@ -585,6 +532,7 @@ const clearSearchHistory = () => {
 
 const loadRandomData = async () => {
   const seq = ++requestSeq
+  loadingMore.value = false
   loading.value = true
   loadError.value = false
   totalCount.value = 0
@@ -638,23 +586,29 @@ const loadRankingData = async () => {
   }
 }
 
+const selectSemester = (semester) => {
+  if (semester === selectedSemester.value) return
+  selectedSemester.value = semester
+  currentPage.value = 1
+  if (searchSemesters.value) searchFailRate(activeKeyword.value)
+}
+
 const searchFailRate = async (keyword, page = 1) => {
   const seq = ++requestSeq
   if (page === 1) {
     loading.value = true
     failRateList.value = []
     loadError.value = false
-    selectedSemester.value = ''
-    matchedFallbackKeyword.value = ''
-    effectiveQueryKeyword.value = keyword
+    hasMore.value = false
+    totalCount.value = 0
   } else {
     loadingMore.value = true
   }
 
   try {
-    const queryTerm = page === 1 ? keyword : effectiveQueryKeyword.value
     let result = await failRateAPI.search({
-      keyword: queryTerm,
+      keyword: effectiveQueryKeyword.value,
+      ...(selectedSemester.value && { semester: selectedSemester.value }),
       page,
       size: PAGE_SIZE
     })
@@ -664,8 +618,8 @@ const searchFailRate = async (keyword, page = 1) => {
     let total = Number(result?.total ?? 0)
 
     // 第一页直接查无结果时，尝试常用简称/括号归一化回退搜索
-    if (page === 1 && newData.length === 0) {
-      const fallbacks = buildFallbackKeywords(keyword)
+    if (page === 1 && !selectedSemester.value && !matchedFallbackKeyword.value && newData.length === 0) {
+      const fallbacks = buildCourseFallbackKeywords(keyword)
       for (const candidate of fallbacks) {
         const retryRes = await failRateAPI.search({
           keyword: candidate,
@@ -687,6 +641,7 @@ const searchFailRate = async (keyword, page = 1) => {
 
     totalCount.value = total
     if (page === 1) {
+      if (Array.isArray(result?.semesters)) searchSemesters.value = result.semesters
       searchTracker.query(total, Boolean(matchedFallbackKeyword.value))
       failRateList.value = newData
       if (newData.length > 0) {
@@ -753,6 +708,7 @@ const onSearchInput = (e) => {
     effectiveQueryKeyword.value = ''
     matchedFallbackKeyword.value = ''
     selectedSemester.value = ''
+    searchSemesters.value = null
     currentPage.value = 1
     loadCurrentBrowseMode()
   }
@@ -769,6 +725,10 @@ const handleSearch = () => {
   }
   showSearchPanel.value = false
   isSearchMode.value = true
+  selectedSemester.value = ''
+  searchSemesters.value = null
+  matchedFallbackKeyword.value = ''
+  effectiveQueryKeyword.value = kw
   activeKeyword.value = kw
   currentPage.value = 1
   searchFailRate(kw, 1)
@@ -788,6 +748,7 @@ const clearSearch = () => {
   effectiveQueryKeyword.value = ''
   matchedFallbackKeyword.value = ''
   selectedSemester.value = ''
+  searchSemesters.value = null
   currentPage.value = 1
   loadCurrentBrowseMode()
 }

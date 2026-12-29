@@ -367,7 +367,7 @@
                     <text>时间</text>
                   </view>
                   <text class="text-sm text-fg font-medium text-right tabular-nums">
-                    {{ selectedCourse.dayName }} 第{{ selectedCourse.period }}节 ({{ selectedCourse.time }})
+                    {{ selectedCourse.dayName }} {{ formatPeriod(selectedCourse.period) }} ({{ selectedCourse.time }})
                   </text>
                 </view>
               </view>
@@ -388,6 +388,7 @@ import {
   copyText,
   fetchAllOfferings,
   formatClassroomLine,
+  formatPeriod,
   isOfferingInWeek,
   useScheduleIndex,
 } from '../../composables/useScheduleIndex'
@@ -672,7 +673,7 @@ const copyCourseInfo = () => {
   const lines = [
     item.course_name,
     teacherName,
-    `${selectedCourse.value?.dayName || ''} 第${selectedCourse.value?.period || ''}节 ${selectedCourse.value?.time || ''}`.trim(),
+    `${selectedCourse.value?.dayName || ''} ${formatPeriod(selectedCourse.value?.period)} ${selectedCourse.value?.time || ''}`.trim(),
     formatClassroomLine(item),
     item.week_text,
   ].filter(Boolean)

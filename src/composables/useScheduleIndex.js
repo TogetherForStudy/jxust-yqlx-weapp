@@ -1,7 +1,7 @@
 import { computed, ref } from 'vue'
 import Taro from '@tarojs/taro'
 import { scheduleIndexAPI } from '../api/scheduleIndex'
-import { TIME_SLOTS, WEEK_DAYS } from '../utils/constants'
+import { TIME_SLOTS, WEEK_DAYS, COURSE_TIME_RANGES } from '../utils/constants'
 import { checkCurrentSemesterOpen } from '../utils/semester'
 
 export { checkCurrentSemesterOpen } from '../utils/semester'
@@ -15,16 +15,21 @@ export const toSlot = (weekday, period) => {
   return (Number(weekday) - 1) * 5 + Number(period)
 }
 
-export const inferCurrentPeriod = (date = new Date()) => {
+export const formatPeriod = (start, end = start) => (
+  TIME_SLOTS[start] && TIME_SLOTS[end] ? `第${start * 2 - 1}–${end * 2}节` : ''
+)
+
+export const getPeriodStatus = (date = new Date()) => {
   const minutes = date.getHours() * 60 + date.getMinutes()
-  const ranges = [
-    { period: 1, end: 10 * 60 + 5 },
-    { period: 2, end: 12 * 60 },
-    { period: 3, end: 15 * 60 + 35 },
-    { period: 4, end: 17 * 60 + 30 },
-    { period: 5, end: 24 * 60 },
-  ]
-  return ranges.find((item) => minutes < item.end)?.period || 5
+  const slot = COURSE_TIME_RANGES.find(item => minutes < item.end)
+  if (!slot) return { current: 0, next: 0 }
+  if (minutes < slot.start) return { current: 0, next: slot.period }
+  return { current: slot.period, next: 0 }
+}
+
+const defaultPeriod = () => {
+  const { current, next } = getPeriodStatus()
+  return current || next || 5
 }
 
 export const formatClassroomLine = (item) => {
@@ -62,7 +67,7 @@ export const isOfferingInWeek = (weekText, week) => {
 
 export const formatOfferingTime = (item) => {
   const day = item?.weekday_name || WEEK_DAYS[(item?.weekday || 0) - 1] || ''
-  const periodName = item?.period_name || (item?.period ? `第${item.period}节` : '')
+  const periodName = formatPeriod(item?.period) || item?.period_name || ''
   const clock = TIME_SLOTS[item?.period] || ''
   return [day, periodName, clock].filter(Boolean).join(' ')
 }
@@ -369,6 +374,7 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   const weekCount = computed(() => Number(meta.value?.week_count) || 20)
   const currentWeek = computed(() => Number(meta.value?.current_week) || 0)
   const isHoliday = computed(() => currentWeek.value <= 0)
+  const defaultWeek = computed(() => isHoliday.value ? 1 : currentWeek.value)
   const campuses = computed(() => meta.value?.campuses || [])
   const slot = computed(() => toSlot(weekday.value, period.value))
 
@@ -393,12 +399,9 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   const todayWeekday = () => jsDayToWeekday(new Date().getDay())
 
   const applyNow = () => {
-    week.value = currentWeek.value > 0 ? currentWeek.value : 1
+    week.value = defaultWeek.value
     weekday.value = todayWeekday()
-    const currentP = inferCurrentPeriod()
-    period.value = currentP
-    startPeriod.value = currentP
-    endPeriod.value = currentP
+    setPeriodRange(defaultPeriod())
   }
 
   const applySearchDefaults = () => {
@@ -448,7 +451,7 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
   ))
 
   const periodLabels = computed(() => {
-    const labels = [1, 2, 3, 4, 5].map((item) => `第${item}节 ${TIME_SLOTS[item]}`)
+    const labels = [1, 2, 3, 4, 5].map((item) => `${formatPeriod(item)} ${TIME_SLOTS[item]}`)
     return requireSlot ? labels : [ALL_OPTION, ...labels]
   })
 
@@ -489,8 +492,7 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     const s = startPeriod.value || period.value
     const e = endPeriod.value || s
     if (!s) return ALL_OPTION
-    if (s === e) return `第${s}节`
-    return `第${s}–${e}节`
+    return formatPeriod(s, e)
   })
 
   const campusDisplay = computed(() => campus.value || ALL_OPTION)
@@ -528,11 +530,10 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     const s = startPeriod.value || period.value
     const e = endPeriod.value || s
     if (s) {
+      parts.push(formatPeriod(s, e))
       if (s === e) {
-        parts.push(`第${s}节`)
         if (TIME_SLOTS[s]) parts.push(TIME_SLOTS[s])
       } else {
-        parts.push(`第${s}–${e}节`)
         const startTime = TIME_SLOTS[s]?.split('-')[0]
         const endTime = TIME_SLOTS[e]?.split('-')[1]
         if (startTime && endTime) {
@@ -541,17 +542,6 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
       }
     }
     return parts.join(' ')
-  })
-
-  const isAtNow = computed(() => {
-    const expectedWeek = currentWeek.value > 0 ? currentWeek.value : 1
-    const currentP = inferCurrentPeriod()
-    const s = startPeriod.value || period.value
-    const e = endPeriod.value || s
-    return week.value === expectedWeek
-      && weekday.value === todayWeekday()
-      && s === currentP
-      && e === currentP
   })
 
   const onWeekChange = (event) => {
@@ -576,10 +566,7 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     }
     weekday.value = requireSlot ? index + 1 : index
     if (!requireSlot && !period.value) {
-      const currentP = inferCurrentPeriod()
-      period.value = currentP
-      startPeriod.value = currentP
-      endPeriod.value = currentP
+      setPeriodRange(defaultPeriod())
     }
   }
 
@@ -633,6 +620,7 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     semester,
     weekCount,
     currentWeek,
+    defaultWeek,
     isHoliday,
     campuses,
     week,
@@ -661,7 +649,6 @@ export function useScheduleIndex({ requireSlot = false } = {}) {
     campusIndex,
     buildingIndex,
     timeSummary,
-    isAtNow,
     loadMeta,
     applyNow,
     applySearchDefaults,

@@ -65,44 +65,57 @@
               <view
                 v-for="(day, dayIndex) in displayDays"
                 :key="dayIndex"
-                class="flex-1 p-[2px] border-r border-line grid-line flex justify-center items-center min-w-0 h-full"
-                :class="{ 'border-r-0': dayIndex === displayDays.length - 1 }"
+                class="flex-1 py-[2px] border-r border-line grid-line flex justify-center items-center min-w-0 h-full"
+                :class="[showWeekend ? 'px-px' : 'px-[2px]', { 'border-r-0': dayIndex === displayDays.length - 1 }]"
                 @tap="handleCellTap(timeSlot.period, dayIndex)"
               >
                 <!-- 课程卡片：所有属性在 computed 中预计算，消除模板内重复函数调用 -->
                 <view
                   v-if="getCell(timeSlot.period, dayIndex)"
-                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md px-1.5 py-1.5 shadow-sm overflow-hidden active:scale-95"
+                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 text-xs rounded-md shadow-sm overflow-hidden active:scale-95"
                   :class="[
+                    showWeekend ? 'px-1 py-1 leading-[1.15]' : 'px-1 py-1.5 leading-tight',
                     getCell(timeSlot.period, dayIndex).colorConfig.backgroundColor,
                     getCell(timeSlot.period, dayIndex).colorConfig.textColor
                   ]"
                 >
-                  <view class="text-xs font-bold leading-tight mb-0.5 line-clamp-2 break-all">
+                  <view class="font-bold mb-0.5 line-clamp-2 break-all">
                     {{ getCell(timeSlot.period, dayIndex).title }}
                   </view>
                   <view
-                    v-if="getCell(timeSlot.period, dayIndex).teacher"
-                    class="text-xs leading-tight line-clamp-1"
-                  >
-                    {{ getCell(timeSlot.period, dayIndex).teacher }}
-                  </view>
+                    v-if="getCell(timeSlot.period, dayIndex).room.building"
+                    class="shrink-0"
+                    :class="[
+                      getCell(timeSlot.period, dayIndex).room.number ? 'truncate' : 'line-clamp-2 break-all',
+                      showWeekend ? 'tracking-tight' : ''
+                    ]"
+                  >@{{ getCell(timeSlot.period, dayIndex).room.building }}</view>
                   <view
-                    v-if="getCell(timeSlot.period, dayIndex).campus"
-                    class="text-xs leading-tight line-clamp-1"
+                    v-if="getCell(timeSlot.period, dayIndex).room.number"
+                    class="flex flex-wrap shrink-0"
+                    :class="{ 'tracking-tight': showWeekend }"
                   >
-                    {{ getCell(timeSlot.period, dayIndex).campus }}
+                    <text v-if="!getCell(timeSlot.period, dayIndex).room.building">@</text>
+                    <text class="min-w-0 break-words">{{ getCell(timeSlot.period, dayIndex).room.number }}</text>
                   </view>
-                  <view
-                    v-if="getCell(timeSlot.period, dayIndex).classroom"
-                    class="text-xs leading-tight line-clamp-2 break-all"
-                  >
-                    {{ getCell(timeSlot.period, dayIndex).classroom }}
+                  <view class="flex-1 min-h-0 overflow-hidden">
+                    <view
+                      v-if="getCell(timeSlot.period, dayIndex).teacher"
+                      class="line-clamp-1"
+                    >
+                      {{ getCell(timeSlot.period, dayIndex).teacher }}
+                    </view>
+                    <view
+                      v-if="getCell(timeSlot.period, dayIndex).campus"
+                      class="line-clamp-1"
+                    >
+                      {{ getCell(timeSlot.period, dayIndex).campus }}
+                    </view>
                   </view>
                   <!-- 多课程指示器 -->
                   <view
                     v-show="getCell(timeSlot.period, dayIndex).hasMultipleCourses"
-                    class="absolute bottom-1 right-1 bg-surface shadow-xs text-xs leading-none px-1.5 py-0.5 rounded-full font-bold tabular-nums"
+                    class="self-end shrink-0 bg-surface shadow-xs text-xs px-1.5 py-0.5 rounded-full font-bold leading-none tabular-nums"
                     :class="getCell(timeSlot.period, dayIndex).colorConfig.textColor"
                   >
                     +{{ getCell(timeSlot.period, dayIndex).totalCourses - 1 }}
@@ -120,6 +133,7 @@
 <script setup>
 import { computed, ref } from 'vue'
 import { WEEK_DAYS, TIME_SLOTS, COURSE_COLORS } from '../utils/constants'
+import { splitClassroom } from '../utils/classroom'
 import { jsDayToWeekday, isOfferingInWeek } from '../composables/useScheduleIndex'
 
 const props = defineProps({
@@ -298,6 +312,7 @@ const cellMapByWeek = computed(() => {
         teacher,
         campus,
         classroom,
+        room: splitClassroom(topItem.classroom_name),
         colorConfig,
       }
     })

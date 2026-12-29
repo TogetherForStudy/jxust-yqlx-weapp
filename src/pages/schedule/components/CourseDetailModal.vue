@@ -91,7 +91,7 @@
                 <text>教室</text>
               </view>
               <view class="flex items-center gap-1.5 text-sm text-fg font-medium max-w-[65%] text-right min-w-0">
-                <text class="truncate">{{ currentCourse.classroom || '未安排教室' }}</text>
+                <text class="break-all">{{ currentCourse.classroom || '未安排教室' }}</text>
                 <text v-if="currentCourse.classroom" class="i-lucide-copy w-3.5 h-3.5 text-fg-subtle shrink-0"></text>
               </view>
             </view>

@@ -10,7 +10,7 @@ export const studyTaskAPI = {
   },
 
   create(data) {
-    return post('/api/v0/study-tasks', data)
+    return post('/api/v0/study-tasks/', data)
   },
 
   update(id, data) {

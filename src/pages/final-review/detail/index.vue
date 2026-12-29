@@ -58,9 +58,14 @@
                     {{ getProgressPercent(progress) }}%
                   </text>
                 </view>
-                <view class="text-xs text-fg-muted mt-1 truncate">
+                <view class="text-xs text-fg-muted mt-1 leading-relaxed">
                   {{ getProgressInfoText(progress) }}
                 </view>
+                <view
+                  v-if="firstUnansweredIndex(progress) >= 0 && firstUnansweredIndex(progress) !== progress.currentIndex"
+                  class="text-sm text-brand mt-2"
+                  @tap.stop="openResumeSession(progress, true)"
+                >从首道未答题继续</view>
               </view>
               <view class="flex items-center gap-1.5 shrink-0">
                 <view
@@ -444,6 +449,7 @@ import {
   getProgressTypeLabel,
   getProgressInfoText,
   getProgressPercent,
+  firstUnansweredIndex,
   loadProjectScores,
   decodeRouteParam,
   buildQueryString,
@@ -580,13 +586,11 @@ const navigateToSession = (params) => {
     total: projectInfo.value.total || "",
     ...params,
   });
-  Taro.navigateTo({
-    url: `/pages/final-review/session/index?${query}`,
-  });
+  const url = `/pages/final-review/session/index?${query}`;
+  if (authStore.requireAuth(url)) Taro.navigateTo({ url });
 };
 
-const openResumeSession = (progress) => {
-  if (!authStore.requireAuth()) return;
+const openResumeSession = (progress, skipAnswered = false) => {
   if (!progress) {
     Taro.showToast({ title: "未找到保存的进度", icon: "none" });
     return;
@@ -594,12 +598,12 @@ const openResumeSession = (progress) => {
   navigateToSession({
     action: "resume",
     resumeType: progress.type,
+    skipAnswered: skipAnswered ? "1" : "0",
     isOld: progress.isOldVersion ? "1" : "0",
   });
 };
 
 const openFreshSession = (selectedMode) => {
-  if (!authStore.requireAuth()) return;
   if (useWrongBook.value && !wrongBookIds.value.length) {
     Taro.showToast({ title: "错题本为空，请先做题", icon: "none" });
     return;
@@ -638,12 +642,8 @@ const confirmResumeFromConflict = () => {
 
 const confirmRestartFromConflict = () => {
   const selectedMode = conflictModal.selectedMode;
-  const progressType = conflictModal.progress?.type;
   closeConflictModal();
-  if (progressType) {
-    clearProjectProgress(projectId, progressType);
-    progressUpdateTrigger.value++;
-  }
+  // 答题页加载成功后会覆盖同一份进度，登录取消或加载失败时仍可继续。
   if (selectedMode) {
     openFreshSession(selectedMode);
   }
@@ -654,7 +654,6 @@ const startSession = (selectedMode) => {
     Taro.showToast({ title: "缺少项目ID", icon: "error" });
     return;
   }
-  if (!authStore.requireAuth()) return;
   if (useWrongBook.value && !wrongBookIds.value.length) {
     Taro.showToast({ title: "错题本为空，请先做题", icon: "none" });
     return;
@@ -735,7 +734,7 @@ const fetchOnlineCount = async () => {
     const res = await statAPI.getProjectOnline(projectId);
     lastOnlineFetchAt = Date.now();
     if (typeof res === "object" && res !== null) {
-      onlineCount.value = res.online_count ?? res.onlineCount ?? null;
+      onlineCount.value = res.online_count ?? res.onlineCount ?? onlineCount.value;
     } else if (typeof res === "number") {
       onlineCount.value = res;
     }

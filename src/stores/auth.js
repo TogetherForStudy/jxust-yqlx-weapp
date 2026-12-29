@@ -72,6 +72,7 @@ export const useAuthStore = defineStore('auth', {
     userInfo: null,
     isLoggedIn: false,
     sessionVersion: 0,
+    loginDestination: '',
     // 内测/灰度功能开关列表，来自 /api/v0/user/features
     features: [],
     featuresLoaded: false
@@ -378,9 +379,14 @@ export const useAuthStore = defineStore('auth', {
     },
 
     // 检查是否需要登录
-    requireAuth() {
+    requireAuth(destination = '') {
       if (!this.isLoggedIn) {
-        Taro.navigateTo({ url: '/pages/login/index' })
+        // 目标仅由应用内的入口指定，取消登录时随页面清除。
+        this.loginDestination = destination
+        Taro.navigateTo({
+          url: '/pages/login/index',
+          fail: () => { this.loginDestination = '' }
+        })
         return false
       }
       return true

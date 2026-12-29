@@ -8,10 +8,10 @@ export const systemAPI = {
 
 export const statAPI = {
   getSystemOnline() {
-    return get('/api/v0/stat/system/online')
+    return get('/api/v0/stat/system/online', null, { silent: true })
   },
 
   getProjectOnline(projectId) {
-    return get(`/api/v0/stat/project/${projectId}/online`)
+    return get(`/api/v0/stat/project/${projectId}/online`, null, { silent: true })
   }
 }

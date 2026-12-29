@@ -217,6 +217,21 @@
         </view>
       </view>
     </view>
+
+    <AppModal v-if="showGuide && material" title="获取资料指引" @close="showGuide = false">
+      <scroll-view :scroll-y="true" style="max-height: 55vh;">
+        <view class="p-4 flex flex-col gap-3 text-sm leading-relaxed">
+          <view>1. 在微信搜索并关注公众号<text class="text-brand font-semibold">「江理一起来学」</text><text class="text-fg-muted">（不是小程序客服）</text></view>
+          <view>2. 在公众号对话框发送<text class="text-brand font-semibold">「资料」</text></view>
+          <view>3. 打开回复中的网盘链接，按以下路径查找</view>
+          <text class="bg-surface-muted rounded-xl p-3 break-all" :user-select="true">{{ getFullPathText() }}</text>
+        </view>
+      </scroll-view>
+      <template #footer>
+        <view class="flex-1 rounded-xl py-3 text-center text-sm bg-surface-muted" @tap="showGuide = false">我知道了</view>
+        <view class="flex-1 rounded-xl py-3 text-center text-sm bg-brand text-white" @tap="copyMaterialPath">复制路径</view>
+      </template>
+    </AppModal>
   </view>
 </template>
 
@@ -224,7 +239,7 @@
 import { useThemePage } from '../../../composables/useThemePage'
 import { ref, computed, onMounted } from 'vue'
 import Taro, { useDidShow } from '@tarojs/taro'
-import { showNativeModal } from '../../../utils/modal'
+import AppModal from '../../../components/AppModal.vue'
 import { materialAPI } from '../../../api'
 import { useAuthStore } from '../../../stores/auth'
 import { safeNavigateBack } from '../../../utils/index'
@@ -235,6 +250,7 @@ const authStore = useAuthStore()
 
 const md5 = ref('')
 const material = ref(null)
+const showGuide = ref(false)
 const loading = ref(true)
 const loadError = ref('')
 const isNotFound = ref(false)
@@ -350,6 +366,7 @@ const getFullPathText = () => {
 const copyMaterialPath = () => {
   const fullPath = getFullPathText()
   if (!fullPath) return
+  showGuide.value = false
   Taro.setClipboardData({
     data: fullPath,
     success: () => {
@@ -370,19 +387,7 @@ const handleDownload = async () => {
       console.warn('下载记录失败:', error)
     })
 
-  const fullPath = getFullPathText()
-  showNativeModal({
-    title: '获取资料指引',
-    content: `请前往「江理一起来学」公众号（不是小程序客服），回复「资料」获取网盘链接，再按路径查找：\n\n${fullPath}`,
-    confirmText: '复制路径',
-    cancelText: '我知道了',
-    showCancel: true,
-    success: (res) => {
-      if (res.confirm) {
-        copyMaterialPath()
-      }
-    },
-  })
+  showGuide.value = true
 }
 
 const openExternalLink = () => {

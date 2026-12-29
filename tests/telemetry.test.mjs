@@ -272,6 +272,7 @@ test('查班搜索跨页、返回首页和重复点击只记一次转化', async
   mock.courseTableAPI.searchClass = async () => ({ list: [{}], total: 30 })
   const component = (await load('/src/pages/schedule/schedule-bind/index.vue')).default
   const { state: page } = mount(() => component.setup({}, { expose() {} }), t)
+  await page.fetchBindCount()
   await page.runSearch('sample')
   page.selectClass({})
   await page.runSearch('sample', 2)
@@ -282,6 +283,56 @@ test('查班搜索跨页、返回首页和重复点击只记一次转化', async
   page.selectClass({})
   await api.flushTelemetry()
   assert.deepEqual(events().map(e => e.props.action), ['query', 'click', 'query', 'click'])
+})
+
+test('绑定前检查次数，限制账号可联系客服，重置后重新显示选班', async t => {
+  let show
+  taro.useDidShow = fn => { show = fn }
+  mock.courseTableAPI.getBindCount = async () => ({ bind_count: 2, unlimited: false })
+  mock.courseTableAPI.recordBindLimitContact = t.mock.fn()
+  mock.courseTableAPI.searchClass = t.mock.fn()
+  const component = (await load('/src/pages/schedule/schedule-bind/index.vue')).default
+  const { state: page } = mount(() => component.setup({}, { expose() {} }), t)
+  assert.equal(page.canSelectClass.value, false)
+  await show()
+  assert.equal(page.limitReached.value, true)
+  await page.runSearch('sample')
+  page.selectClass({ class_id: 'new' })
+  assert.equal(mock.courseTableAPI.searchClass.mock.callCount(), 0)
+  assert.equal(page.selectedClass.value, null)
+  await page.recordContact()
+  assert.equal(mock.courseTableAPI.recordBindLimitContact.mock.callCount(), 1)
+  mock.courseTableAPI.getBindCount = async () => ({ bind_count: 1 })
+  await show()
+  assert.equal(page.canSelectClass.value, true)
+  page.selectClass({ class_id: 'new' })
+  mock.courseTableAPI.updateClass = async () => { throw { businessStatusCode: 22005 } }
+  await page.confirmBind()
+  assert.equal(page.limitReached.value, true)
+  assert.equal(page.selectedClass.value, null)
+  mock.courseTableAPI.getBindCount = async () => ({ bind_count: 3, unlimited: true })
+  await show()
+  assert.equal(page.canSelectClass.value, true)
+  assert.equal(page.showBindCount.value, false)
+})
+
+test('绑定次数查询失败可重试，迟到的旧结果不会覆盖重置后的状态', async t => {
+  t.mock.method(console, 'error', () => {})
+  const component = (await load('/src/pages/schedule/schedule-bind/index.vue')).default
+  const { state: page } = mount(() => component.setup({}, { expose() {} }), t)
+  mock.courseTableAPI.getBindCount = async () => { throw new Error('offline') }
+  await page.fetchBindCount()
+  assert.equal(page.bindCountFailed.value, true)
+  assert.equal(page.canSelectClass.value, false)
+  const stale = Promise.withResolvers()
+  mock.courseTableAPI.getBindCount = () => stale.promise
+  const first = page.fetchBindCount()
+  mock.courseTableAPI.getBindCount = async () => ({ bind_count: 0 })
+  await page.fetchBindCount()
+  stale.resolve({ bind_count: 2 })
+  await first
+  assert.equal(page.canSelectClass.value, true)
+  assert.equal(page.bindCountFailed.value, false)
 })
 
 test('一轮查询和点击共用采样，零结果不计点击', async () => {
@@ -342,13 +393,53 @@ test('刷题恢复按题目增量累计，学习模式用已看快照', async ()
   assert.equal(reviewSegment(ids, answers, 'practice', 100, true, { disabled: true }), null)
 })
 
+test('微信拒绝下载域名时回退到签名 URL，遥测不携带链接和原始错误', async () => {
+  const { getSignedImageUrl } = await load('/src/utils/image.js')
+  const url = 'https://test.invalid/images/demo.png?_ims=private'
+  mock.imageSignAPI.sign = async () => ({ signed_url: url, expire_at: Date.now() / 1000 + 600 })
+  taro.downloadFile = async () => { throw { errMsg: 'downloadFile:fail url not in domain list ' + url } }
+  assert.equal(await getSignedImageUrl('/images/demo.png'), url)
+  await api.flushTelemetry()
+  assert.deepEqual(events(), [{
+    event: 'image_load_error',
+    props: { source: 'local_signed', stage: 'download', page: 'other', reason: 'domain' },
+  }])
+})
+
+test('课表缓存满 24 小时后首次访问才校验，首页和课表页共用一次请求', async t => {
+  const { useScheduleStore } = await load('/src/stores/schedule.js')
+  const schedule = useScheduleStore()
+  const checkedAt = Date.now()
+  let now = checkedAt + 24 * 60 * 60 * 1000 - 1
+  t.mock.method(Date, 'now', () => now)
+  schedule.semester = 'test'
+  schedule.semesterConfig = { current: 'test' }
+  storage.set('semester_config_time', now)
+  mock.courseTableCache.readCourseTable = () => ({ data: {}, timestamp: 1, personal: false, checkedAt })
+  mock.courseTableCache.markChecked = () => {}
+  const requests = []
+  mock.courseTableAPI.getCourseTable = async params => {
+    requests.push(params)
+    return { class_id: 'sample', has_changes: false, last_modified: 1, has_personal_schedule: false }
+  }
+  await schedule.initialize()
+  await schedule.initialize()
+  assert.equal(requests.length, 0)
+  now++
+  await Promise.all([schedule.initialize(), schedule.initialize()])
+  await schedule.initialize()
+  assert.deepEqual(requests, [{ semester: 'test', last_modified: 1 }])
+  await api.flushTelemetry()
+  assert.deepEqual(events().map(e => e.props.action), ['disk_hit', 'memory_hit', 'version_hit', 'memory_hit'])
+})
+
 test('课表的五种加载路径各记录一次', async () => {
   const { useScheduleStore } = await load('/src/stores/schedule.js')
   const schedule = useScheduleStore()
   schedule.semester = 'test'
   schedule.lastCheckedAt = Date.now()
   await schedule.initialize()
-  const cache = { data: {}, timestamp: 1, personal: false, checkedAt: Date.now() }
+  const cache = { data: {}, timestamp: 1, personal: false, checkedAt: schedule.lastCheckedAt }
   mock.courseTableCache.readCourseTable = () => cache
   mock.courseTableCache.markChecked = () => {}
   mock.courseTableCache.saveCourseTable = () => {}

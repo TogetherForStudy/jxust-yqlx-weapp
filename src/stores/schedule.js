@@ -6,12 +6,14 @@ import { courseTableCache } from '../utils/courseTableCache'
 import { semesterCache } from '../utils/semesterCache'
 import { trackEvent } from '../utils/telemetry'
 
-const COURSE_CHECK_INTERVAL = 3 * 60 * 1000
+// 从最近一次成功校验起算，首页、课表页和冷启动共用同一个 24 小时窗口。
+const COURSE_CHECK_INTERVAL = 24 * 60 * 60 * 1000
 
 export const useScheduleStore = defineStore('schedule', {
   state: () => ({
     courseData: {},
     currentWeek: 1,
+    pendingCourse: null,
     semester: '',
     isLoading: false,
     lastCheckedAt: 0,

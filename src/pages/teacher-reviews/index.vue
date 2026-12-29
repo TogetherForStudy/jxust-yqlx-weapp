@@ -14,7 +14,7 @@
           placeholder="搜索教师（全名）"
           confirm-type="search"
           class="flex-1 bg-transparent text-sm outline-none h-full"
-          @input="onSearchInput"
+          @input="resetSearch"
           @confirm="handleSearch"
         />
         <view v-if="searchKeyword" @tap="clearSearch" class="flex h-full items-center px-1 active:opacity-60">
@@ -33,37 +33,9 @@
         <text class="text-fg-muted text-sm">搜索中...</text>
       </view>
 
-      <!-- 有搜索结果 -->
-      <view
-        v-else-if="searchResult && searchResult.total > 0"
-        class="space-y-3"
-      >
-        <view
-          @tap="selectTeacher(searchResult.teacherName)"
-          class="bg-surface rounded-lg p-4 shadow-sm active:scale-95 transition-transform duration-200"
-        >
-          <view class="flex justify-between items-start">
-            <view class="flex-1">
-              <text class="text-base font-semibold text-fg">{{
-                searchResult.teacherName
-              }}</text>
-              <view class="flex items-center mt-1">
-                <text class="text-sm text-fg-muted mr-4"
-                  >{{ searchResult.total }} 条评价</text
-                >
-                <view class="flex items-center">
-                  <text
-                    class="i-lucide-thumbs-up w-3 h-3 text-success mr-1"
-                  ></text>
-                  <text class="text-sm text-success"
-                    >{{ searchResult.recommendRate }}% 推荐</text
-                  >
-                </view>
-              </view>
-            </view>
-            <text class="i-lucide-chevron-right text-fg-subtle w-5 h-5"></text>
-          </view>
-        </view>
+      <view v-else-if="searchError" class="flex flex-col items-center gap-3 py-12 text-sm">
+        <text class="text-fg-muted">评价加载失败，请检查网络</text>
+        <view class="px-4 py-2 rounded-lg bg-brand-soft text-brand" @tap="handleSearch">重新加载</view>
       </view>
 
       <!-- 无搜索结果 -->
@@ -74,10 +46,7 @@
         <text
           class="i-lucide-search-x w-12 h-12 text-fg-subtle mb-4 block mx-auto"
         ></text>
-        <text class="text-sm text-fg-muted mb-2"
-          >未找到教师"{{ searchKeyword }}"的相关评价</text
-        >
-        <text class="text-xs text-fg-subtle mb-4">请检查教师姓名是否正确</text>
+        <text class="text-sm text-fg-muted mb-4">暂时还没有「{{ searchKeyword.trim() }}」的公开评价</text>
         <view
           @tap="showAddReviewModal"
           class="bg-brand text-white px-4 py-2 rounded-lg text-sm font-medium inline-block"
@@ -121,14 +90,14 @@
         </view>
 
         <!-- 统计信息 -->
-        <view class="flex space-x-6 text-sm text-fg-muted">
+        <view class="flex flex-wrap gap-x-4 text-sm text-fg-muted">
           <view class="flex items-center">
             <text class="i-lucide-message-circle w-4 h-4 mr-1"></text>
             <text>{{ teacherReviewsTotal }} 条评价</text>
           </view>
           <view class="flex items-center">
             <text class="i-lucide-thumbs-up w-4 h-4 mr-1 text-success"></text>
-            <text>{{ recommendRate }}% 推荐</text>
+            <text>{{ recommendation }}</text>
           </view>
         </view>
       </view>
@@ -328,8 +297,7 @@ const showAddModal = ref(false);
 const submitting = ref(false);
 const campusIndex = ref(0);
 const hasSearched = ref(false);
-const searchResult = ref(null);
-let cachedSearchResponse = null;
+const searchError = ref(false);
 
 // 新评价数据
 const newReview = ref({
@@ -382,12 +350,17 @@ const hasMoreReviews = computed(() => {
   return teacherReviews.value.length < teacherReviewsTotal.value;
 });
 
-const recommendRate = computed(() => {
-  if (teacherReviews.value.length === 0) return 0;
-  const recommendCount = teacherReviews.value.filter(
+const recommendation = computed(() => {
+  const total = teacherReviewsTotal.value;
+  if (!total) return "暂无推荐数据";
+  const reviews = teacherReviews.value;
+  const count = reviewsStore.recommended ?? reviews.filter(
     (review) => review.attitude === REVIEW_ATTITUDES.RECOMMEND
   ).length;
-  return Math.round((recommendCount / teacherReviews.value.length) * 100);
+  if (reviewsStore.recommended == null && reviews.length < total) {
+    return `已载入 ${reviews.length} 条中 ${count} 条推荐`;
+  }
+  return `${count}/${total} 推荐（${Math.round(count * 100 / total)}%）`;
 });
 
 const canSubmit = computed(() => {
@@ -424,98 +397,31 @@ const formatDate = (dateStr) => {
   return `${Math.floor(days / 365)}年前`;
 };
 
-const onSearchInput = (e) => {
-  searchKeyword.value = e.detail.value;
+const resetSearch = () => {
   // 清空搜索状态
   hasSearched.value = false;
-  searchResult.value = null;
-  cachedSearchResponse = null;
-
-  // 清空当前教师，回到搜索状态
-  if (currentTeacher.value) {
-    currentTeacher.value = "";
-    reviewsStore.clearTeacherReviews();
-  }
+  searchError.value = false;
+  currentTeacher.value = "";
+  selectedAttitude.value = null;
+  reviewsStore.clearTeacherReviews();
 };
 
 const handleSearch = async () => {
-  if (searchKeyword.value.trim()) {
-    hasSearched.value = true;
-    searchResult.value = null;
-    cachedSearchResponse = null;
-
-    try {
-      // 搜索教师评价，缓存首屏结果避免进入详情页重复请求
-      const teacherName = searchKeyword.value.trim();
-      const result = await reviewsStore.fetchTeacherReviews(teacherName);
-
-      // 计算推荐率
-      const reviews = result.data || [];
-      const recommendCount = reviews.filter(
-        (review) => review.attitude === 1
-      ).length; // 1为推荐
-      const recommendRate =
-        reviews.length > 0
-          ? Math.round((recommendCount / reviews.length) * 100)
-          : 0;
-
-      cachedSearchResponse = {
-        teacherName,
-        data: reviews,
-        total: result.total || 0,
-      };
-
-      // 保存搜索结果，但不切换到教师详情
-      searchResult.value = {
-        teacherName: teacherName,
-        total: result.total || 0,
-        recommendRate: recommendRate,
-      };
-
-      // 清空当前教师状态，保持在搜索结果页面
-      currentTeacher.value = "";
-      reviewsStore.clearTeacherReviews();
-    } catch (error) {
-      console.error("搜索教师评价失败:", error);
-      searchResult.value = {
-        teacherName: searchKeyword.value.trim(),
-        total: 0,
-        recommendRate: 0,
-      };
-    }
+  const teacherName = searchKeyword.value.trim();
+  if (!teacherName) return;
+  resetSearch();
+  hasSearched.value = true;
+  try {
+    const result = await reviewsStore.fetchTeacherReviews(teacherName);
+    if (result?.total > 0) currentTeacher.value = teacherName;
+  } catch {
+    searchError.value = true;
   }
 };
 
 const clearSearch = () => {
   searchKeyword.value = "";
-  currentTeacher.value = "";
-  hasSearched.value = false;
-  searchResult.value = null;
-  cachedSearchResponse = null;
-  reviewsStore.clearTeacherReviews();
-};
-
-const selectTeacher = async (teacherName) => {
-  if (cachedSearchResponse && cachedSearchResponse.teacherName === teacherName) {
-    reviewsStore.teacherReviews = [...cachedSearchResponse.data];
-    reviewsStore.teacherReviewsTotal = cachedSearchResponse.total;
-    reviewsStore.currentTeacher = teacherName;
-    currentTeacher.value = teacherName;
-    return;
-  }
-
-  try {
-    currentTeacher.value = teacherName;
-    await reviewsStore.fetchTeacherReviews(teacherName);
-  } catch (error) {
-    console.error("获取教师评价失败:", error);
-  }
-};
-
-const goBack = () => {
-  currentTeacher.value = "";
-  selectedAttitude.value = null;
-  reviewsStore.clearTeacherReviews();
+  resetSearch();
 };
 
 const toggleAttitudeFilter = (attitude) => {
@@ -550,11 +456,7 @@ const refreshReviews = async () => {
 const showAddReviewModal = () => {
   if (!authStore.requireAuth()) return;
 
-  // 如果当前查看某个教师，自动填充教师姓名
-  if (currentTeacher.value) {
-    newReview.value.teacher_name = currentTeacher.value;
-  }
-
+  newReview.value.teacher_name = currentTeacher.value || searchKeyword.value.trim();
   showAddModal.value = true;
 };
 

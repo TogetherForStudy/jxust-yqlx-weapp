@@ -10,7 +10,7 @@ export const countdownAPI = {
   },
 
   create(data) {
-    return post('/api/v0/countdowns', data)
+    return post('/api/v0/countdowns/', data)
   },
 
   update(id, data) {

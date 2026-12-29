@@ -102,6 +102,7 @@
       <view class="flex-1 overflow-hidden">
         <schedule-table
           :show-weekend="showWeekend"
+          :focused-course="focusedCourse"
           :show-not-current-week="showNotCurrentWeek"
           :reveal-active="scheduleRevealActive"
           @course-click="handleCourseClick"
@@ -464,8 +465,15 @@ const hasWeekendCoursesThisWeek = () => {
   return false
 }
 
+const focusedCourse = ref(null)
+let focusTimer
+const clearFocus = () => {
+  clearTimeout(focusTimer)
+  focusedCourse.value = null
+}
+
 const applyWeekendVisibility = () => {
-  if (weekendUserPref.value === true) {
+  if (weekendUserPref.value === true || focusedCourse.value?.dayIndex >= 5) {
     showWeekend.value = true
     return
   }
@@ -489,7 +497,10 @@ const toggleWeekend = () => {
 
 watch(
   () => [scheduleStore.currentWeek, scheduleStore.courseData],
-  applyWeekendVisibility
+  () => {
+    if (focusedCourse.value && scheduleStore.currentWeek !== focusedCourse.value.week) clearFocus()
+    applyWeekendVisibility()
+  }
 )
 
 const toggleNotCurrentWeek = () => {
@@ -792,7 +803,32 @@ Taro.useUnload(() => {
   Taro.eventCenter.off('reloadSchedule', reloadScheduleHandler)
 })
 
-Taro.useDidShow(() => loadCourseData())
+let pageVisible = false
+const focusPendingCourse = (target) => {
+  if (!pageVisible || !target || !scheduleStore.isInSemesterWeek) return
+  scheduleStore.setCurrentWeek(scheduleStore.calculateWeekNumber())
+  focusedCourse.value = { ...target, week: scheduleStore.currentWeek }
+  applyWeekendVisibility()
+  clearTimeout(focusTimer)
+  focusTimer = setTimeout(clearFocus, 3000)
+}
+
+Taro.useDidShow(async () => {
+  pageVisible = true
+  const target = scheduleStore.pendingCourse
+  scheduleStore.pendingCourse = null
+  focusPendingCourse(target)
+  await loadCourseData()
+  if (target) focusPendingCourse(target)
+})
+Taro.useDidHide(() => {
+  pageVisible = false
+  clearFocus()
+})
+Taro.useUnload(() => {
+  pageVisible = false
+  clearFocus()
+})
 
 Taro.useShareAppMessage(() => ({
   title: '江理一起来学课程表',

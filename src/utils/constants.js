@@ -27,6 +27,16 @@ export const TIME_SLOTS = {
   5: '19:00-20:35'
 }
 
+const toMinutes = (time) => {
+  const [hours, minutes] = time.split(':').map(Number)
+  return hours * 60 + minutes
+}
+
+export const COURSE_TIME_RANGES = Object.entries(TIME_SLOTS).map(([period, range]) => {
+  const [start, end] = range.split('-').map(toMinutes)
+  return { period: Number(period), start, end }
+})
+
 // 周名称
 export const WEEK_DAYS = ['周一', '周二', '周三', '周四', '周五', '周六', '周日']
 
@@ -98,7 +108,8 @@ export const STATUS_CODES = {
 export const BIZ_STATUS_CODES = {
   FORBIDDEN: 10006,
   CONFIG_KEY_NOT_FOUND: 13002,
-  COURSE_TABLE_SCHEDULE_NOT_FOUND: 22002
+  COURSE_TABLE_SCHEDULE_NOT_FOUND: 22002,
+  COURSE_TABLE_BIND_LIMIT_REACHED: 22005
 }
 
 // 功能开关标识（后端 features 表 feature_key）

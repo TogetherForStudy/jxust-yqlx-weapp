@@ -422,8 +422,8 @@
                     </view>
                     <text
                       v-if="row.note"
-                      class="text-xs leading-relaxed whitespace-pre-line block"
-                      :class="row.isUnavailable ? 'text-fg-subtle' : 'text-fg-muted'"
+                      class="text-sm leading-relaxed whitespace-pre-line block"
+                      :class="row.isUnavailable ? 'text-fg-muted' : 'text-fg'"
                       :user-select="true"
                     >
                       {{ row.note }}
@@ -500,9 +500,48 @@
                   </view>
                 </view>
 
+                <!-- 主要流向排行 -->
+                <view class="flex flex-col gap-1">
+                  <view class="flex items-center justify-between py-2 text-sm font-semibold text-fg" @tap="showFlows = !showFlows">
+                    <text>主要流向（前 {{ topFlows.length }}）</text>
+                    <text class="text-brand">{{ showFlows ? '收起' : '展开' }}</text>
+                  </view>
+                  <view
+                    v-show="showFlows"
+                    v-for="(flow, index) in topFlows"
+                    :key="`${flow.source}-${flow.target}-${index}`"
+                    @tap="selectFlow(flow)"
+                    :class="[
+                      'flex items-center justify-between px-3 py-2 rounded-lg text-sm gap-2 transition-colors',
+                      isSelectedFlow(flow)
+                        ? 'bg-brand-soft text-brand font-medium'
+                        : 'text-fg active:bg-page'
+                    ]"
+                  >
+                    <text class="min-w-0 break-words">{{ collegeName(flow.source) }} → {{ collegeName(flow.target) }}</text>
+                    <text class="tabular-nums font-semibold shrink-0">{{ flow.count }} 人</text>
+                  </view>
+                </view>
+
                 <view class="flex items-center justify-between pt-1">
-                  <text class="text-xs font-semibold text-fg">学院流向桑基图</text>
+                  <text class="text-sm font-semibold text-fg">学院流向桑基图</text>
                   <text class="text-xs text-fg-subtle">左侧来源 · 右侧目标</text>
+                </view>
+
+                <!-- 选中详情提示条 -->
+                <view v-if="selectedChartItem" class="sticky top-0 z-10 rounded-xl bg-surface border border-line shadow-sm px-3 py-2 flex flex-col gap-1">
+                  <view class="flex items-center justify-between gap-2">
+                    <text class="text-sm font-semibold text-brand" :user-select="true">{{ selectionTitle }}</text>
+                    <view
+                      @tap="selectedChartItem = null"
+                      class="px-2.5 py-1 rounded-md bg-surface-muted border border-line text-xs text-fg-muted active:bg-line shrink-0"
+                    >
+                      重置高亮
+                    </view>
+                  </view>
+                  <text class="text-sm text-fg font-medium block" :user-select="true">
+                    {{ selectionDescription }}
+                  </text>
                 </view>
 
                 <view id="major-sankey-wrapper" class="overflow-hidden rounded-xl border border-line">
@@ -515,40 +554,6 @@
                   />
                 </view>
 
-                <!-- 选中详情提示条 -->
-                <view v-if="selectedChartItem" class="rounded-xl bg-page px-3.5 py-3 flex flex-col gap-1">
-                  <view class="flex items-center justify-between gap-2">
-                    <text class="text-sm font-semibold text-brand" :user-select="true">{{ selectionTitle }}</text>
-                    <view
-                      @tap="selectedChartItem = null"
-                      class="px-2 py-0.5 rounded-md bg-surface text-xs text-fg-muted active:bg-line shrink-0"
-                    >
-                      重置高亮
-                    </view>
-                  </view>
-                  <text class="text-xs leading-relaxed text-fg-muted block" :user-select="true">
-                    {{ selectionDescription }}
-                  </text>
-                </view>
-
-                <!-- 主要流向排行 -->
-                <view class="flex flex-col gap-1 pt-1">
-                  <text class="text-xs font-semibold text-fg mb-1">主要流向 Top {{ topFlows.length }}</text>
-                  <view
-                    v-for="(flow, index) in topFlows"
-                    :key="`${flow.source}-${flow.target}-${index}`"
-                    @tap="selectFlow(flow)"
-                    :class="[
-                      'flex items-center justify-between px-3 py-2 rounded-lg text-xs transition-colors',
-                      isSelectedFlow(flow)
-                        ? 'bg-brand-soft text-brand font-medium'
-                        : 'text-fg-muted active:bg-page'
-                    ]"
-                  >
-                    <text>{{ flow.source }} → {{ flow.target }}</text>
-                    <text class="tabular-nums font-medium">{{ flow.count }} 人</text>
-                  </view>
-                </view>
               </template>
             </view>
           </template>
@@ -910,25 +915,37 @@ const inferMajorDataYear = () => {
 
 const majorDataSourceYear = computed(() => majorData.value.year || inferMajorDataYear())
 
+const showFlows = ref(false)
 const topFlows = computed(() => [...currentFlowData.value]
   .sort((left, right) => right.count - left.count)
   .slice(0, 8))
 
+// 2025 级流向表使用当年的学院简称，保留原值用于节点匹配。
+const collegeNames2025 = {
+  低空: '低空技术学院', 信息: '信息工程学院', 冶金: '冶金工程学院',
+  工软: '工业软件学院', 机电: '机电工程学院', 电气: '电气工程与自动化学院',
+  碳中和: '碳中和学院', 先进铜: '先进铜产业学院', 化工: '化学化工学院',
+  材科: '材料科学与工程学院', 经管: '经济管理学院', 土测: '土木与测绘工程学院',
+  外语: '外国语学院', 理学: '理学院', 矿业: '矿业工程学院',
+  应急: '应急管理与安全工程学院', 建设: '建筑与设计学院', 环工: '环境工程学院', 稀土: '稀土学院',
+}
+const collegeName = (name) => Number(majorDataSourceYear.value) === 2025 ? collegeNames2025[name] || name : name
+
 const selectionTitle = computed(() => {
   if (!selectedChartItem.value) return ''
   if (selectedChartItem.value.type === 'node') {
-    return `${selectedChartItem.value.name}`
+    return collegeName(selectedChartItem.value.name)
   }
-  return `${selectedChartItem.value.source} → ${selectedChartItem.value.target}`
+  return `${collegeName(selectedChartItem.value.source)} → ${collegeName(selectedChartItem.value.target)}`
 })
 
 const selectionDescription = computed(() => {
   if (!selectedChartItem.value) return ''
   if (selectedChartItem.value.type === 'node') {
     const direction = selectedChartItem.value.side === 'source' ? '流出' : '流入'
-    return `${selectedChartItem.value.name} 在当前视图中的${direction}总人数为 ${selectedChartItem.value.total} 人，涉及 ${selectedChartItem.value.relatedCount} 条流向。`
+    return `${direction} ${selectedChartItem.value.total} 人 · ${selectedChartItem.value.relatedCount} 条流向`
   }
-  return `${selectedChartItem.value.source} 转向 ${selectedChartItem.value.target} 的人数为 ${selectedChartItem.value.count} 人。`
+  return `转入 ${selectedChartItem.value.count} 人`
 })
 
 const switchSection = (key) => {
@@ -991,6 +1008,7 @@ const selectFlow = (flow) => {
     selectedChartItem.value = null
     return
   }
+  showFlows.value = false
   selectedChartItem.value = {
     type: 'link',
     source: flow.source,
@@ -1030,7 +1048,7 @@ const truncateText = (ctx, text, maxWidth) => {
   return `${current}...`
 }
 
-const getShortCollegeName = (name) => (name ? name.slice(0, 2) : '')
+const getShortCollegeName = (name) => name.length > 5 ? name.replace(/学院$/, '') : name
 
 const cubicBezierPoint = (p0, p1, p2, p3, t) => {
   const nt = 1 - t
@@ -1079,7 +1097,7 @@ const buildChartLayout = () => {
   const bottomPadding = 18
   const sidePadding = 8
   const nodeWidth = 18
-  const labelWidth = Math.min(44, chartWidth.value * 0.12)
+  const labelWidth = Math.min(68, chartWidth.value * 0.2)
   const linkStartX = sidePadding + labelWidth + nodeWidth
   const linkEndX = chartWidth.value - sidePadding - labelWidth - nodeWidth
 
@@ -1114,14 +1132,14 @@ const buildChartLayout = () => {
   const leftNodes = [...leftMap.values()]
     .map((node) => ({
       ...node,
-      height: Math.max(18, node.links.reduce((sum, width) => sum + width, 0) + 6),
+      height: Math.max(34, node.links.reduce((sum, width) => sum + width, 0) + 6),
     }))
     .sort((left, right) => right.total - left.total)
 
   const rightNodes = [...rightMap.values()]
     .map((node) => ({
       ...node,
-      height: Math.max(18, node.links.reduce((sum, width) => sum + width, 0) + 6),
+      height: Math.max(34, node.links.reduce((sum, width) => sum + width, 0) + 6),
     }))
     .sort((left, right) => right.total - left.total)
 
@@ -1280,25 +1298,16 @@ const drawChart = () => {
       ctx.strokeRect(node.x - 2, node.y - 2, node.width + 4, node.height + 4)
     }
 
-    ctx.font = '11px sans-serif'
+    const left = node.side === 'source'
+    const x = left ? node.x - 6 : node.x + node.width + 6
+    const center = node.y + node.height / 2
+    const maxWidth = (left ? x : chartWidth.value - x) - 4
+    ctx.textAlign = left ? 'right' : 'left'
+    ctx.font = '13px sans-serif'
     ctx.fillStyle = themeStore.tokens.themeFg
-    const maxWidth = Math.min(120, chartWidth.value * 0.28)
-    const label = truncateText(ctx, getShortCollegeName(node.name), maxWidth)
-    const labelY = node.y + node.height / 2
-
-    if (node.side === 'source') {
-      ctx.textAlign = 'right'
-      ctx.fillText(label, node.x - 8, labelY)
-      ctx.fillStyle = themeStore.tokens.themeFgSubtle
-      ctx.font = '10px sans-serif'
-      ctx.fillText(`${node.total}`, node.x - 8, labelY + 14)
-    } else {
-      ctx.textAlign = 'left'
-      ctx.fillText(label, node.x + node.width + 8, labelY)
-      ctx.fillStyle = themeStore.tokens.themeFgSubtle
-      ctx.font = '10px sans-serif'
-      ctx.fillText(`${node.total}`, node.x + node.width + 8, labelY + 14)
-    }
+    ctx.fillText(truncateText(ctx, getShortCollegeName(node.name), maxWidth), x, center - 8)
+    ctx.font = 'bold 14px sans-serif'
+    ctx.fillText(`${node.total}`, x, center + 9)
   })
 }
 
@@ -1331,10 +1340,9 @@ const handleChartTap = async (event) => {
   }
 
   const tappedNode = chartRenderState.nodes.find((node) => (
-    x >= node.x - 10
-    && x <= node.x + node.width + 10
-    && y >= node.y - 8
-    && y <= node.y + node.height + 8
+    (node.side === 'source' ? x <= node.x + node.width + 5 : x >= node.x - 5)
+    && y >= node.y - 5
+    && y < node.y + node.height + 5
   ))
 
   if (tappedNode) {
@@ -1378,7 +1386,7 @@ const measureChartWidth = () => new Promise((resolve) => {
   query.exec((result) => {
     const rect = result?.[0]
     if (rect?.width) {
-      resolve(Math.floor(rect.width))
+      resolve(Math.floor(rect.width) - 2)
       return
     }
     const windowInfo = Taro.getWindowInfo()

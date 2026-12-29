@@ -10,7 +10,7 @@
     :style="{ paddingBottom: 'calc(20px + env(safe-area-inset-bottom))' }"
   >
     <!-- 搜索框 -->
-    <view class="flex items-center gap-2">
+    <view v-if="canSelectClass" class="flex items-center gap-2">
       <view class="flex-1 flex items-center bg-surface rounded-xl px-3 h-10 shadow-sm min-w-0">
         <text class="i-lucide-search text-fg-subtle w-4 h-4 mr-2 shrink-0"></text>
         <input
@@ -36,9 +36,12 @@
         <text class="leading-none">搜索</text>
       </view>
     </view>
+    <view v-else-if="!bindCountLoaded && !bindCountFailed" class="h-10 rounded-xl bg-surface-muted flex items-center justify-center text-xs text-fg-muted">
+      正在查询绑定次数…
+    </view>
 
     <!-- 当前绑定状态概览 -->
-    <view v-if="authStore.userClass || (!hasClassUpdateAllPermission && bindCountLoaded)" class="bg-surface rounded-xl px-4 py-3 shadow-sm flex flex-col gap-2.5">
+    <view v-if="authStore.userClass || showBindCount" class="bg-surface rounded-xl px-4 py-3 shadow-sm flex flex-col gap-2.5">
       <view v-if="authStore.userClass" class="flex items-center justify-between gap-3">
         <view class="flex items-center gap-2 min-w-0">
           <text class="i-lucide-graduation-cap w-4 h-4 text-brand shrink-0"></text>
@@ -46,32 +49,44 @@
           <text class="text-sm font-semibold text-fg truncate">{{ authStore.userClass }}</text>
         </view>
         <view
-          v-if="!hasClassUpdateAllPermission && bindCountLoaded"
+          v-if="showBindCount"
           class="text-xs px-2 py-0.5 rounded-full shrink-0 tabular-nums"
-          :class="bindCount >= 2 ? 'bg-warning-soft text-warning' : 'bg-surface-muted text-fg-muted'"
+          :class="limitReached ? 'bg-warning-soft text-warning' : 'bg-surface-muted text-fg-muted'"
         >
-          已绑定 {{ bindCount }}/2 次
+          已绑定 {{ bindCount }}/{{ bindLimit }} 次
         </view>
       </view>
 
       <view
-        v-else-if="!hasClassUpdateAllPermission && bindCountLoaded"
+        v-else-if="showBindCount"
         class="flex items-center justify-between gap-2 text-xs text-fg-muted"
       >
-        <text>基础用户可绑定 2 次，活跃用户不限次数</text>
-        <text class="tabular-nums font-medium shrink-0">{{ bindCount }}/2</text>
+        <text>基础用户可绑定 {{ bindLimit }} 次，活跃用户不限次数</text>
+        <text class="tabular-nums font-medium shrink-0">{{ bindCount }}/{{ bindLimit }}</text>
       </view>
 
-      <view
-        v-if="!hasClassUpdateAllPermission && bindCountLoaded && bindCount >= 2"
-        class="text-xs text-warning leading-relaxed"
-      >
-        已达基础用户 2 次绑定上限，升级为活跃用户后可不限次数切换班级。
+      <view v-if="limitReached" class="flex flex-col gap-3">
+        <text class="text-sm text-fg">已达 {{ bindLimit }} 次绑定上限，请将账号发给客服申请重置。</text>
+        <view class="flex items-center gap-2 text-sm text-brand" @tap="copyAccount">
+          <text>账号 {{ authStore.userId }}</text>
+          <text class="i-lucide-copy w-4 h-4"></text>
+        </view>
+        <button
+          open-type="contact"
+          class="w-full bg-brand text-white text-sm font-medium rounded-xl py-2.5 leading-snug after:border-0"
+          style="border: none;"
+          @tap="recordContact"
+        >联系客服申请重置</button>
       </view>
     </view>
 
+    <view v-if="bindCountFailed" class="flex items-center justify-between rounded-xl bg-surface p-4 text-sm shadow-sm">
+      <text>获取绑定次数失败</text>
+      <text class="text-brand font-medium" @tap="fetchBindCount">重试</text>
+    </view>
     <!-- 加载中 -->
-    <view v-if="isLoading && searchResults.length === 0" class="bg-surface rounded-xl shadow-sm py-12 flex flex-col items-center justify-center gap-2">
+    <view v-else-if="!canSelectClass"></view>
+    <view v-else-if="isLoading && searchResults.length === 0" class="bg-surface rounded-xl shadow-sm py-12 flex flex-col items-center justify-center gap-2">
       <text class="i-lucide-loader-circle w-5 h-5 text-brand animate-spin"></text>
       <text class="text-sm text-fg-muted">正在搜索班级...</text>
     </view>
@@ -89,7 +104,7 @@
     </view>
 
     <!-- 搜索结果 -->
-    <view v-else-if="searchResults.length > 0" class="bg-surface rounded-xl shadow-sm overflow-hidden">
+    <view v-else-if="canSelectClass && searchResults.length > 0" class="bg-surface rounded-xl shadow-sm overflow-hidden">
       <view class="px-4 py-2.5 border-b border-line flex items-center justify-end">
         <text class="text-xs text-fg-subtle tabular-nums">共 {{ totalCount }} 个班级</text>
       </view>
@@ -104,17 +119,11 @@
           <view class="flex-1 min-w-0">
             <view class="flex items-center gap-2">
               <text class="font-medium text-fg text-base truncate">{{ classItem.class_id }}</text>
-              <text
-                v-if="classItem.class_id === authStore.userClass"
-                class="text-xs px-2 py-0.5 rounded-full bg-brand-soft text-brand shrink-0"
-              >
-                当前
-              </text>
             </view>
             <text v-if="classItem.semester" class="text-xs text-fg-muted mt-1 block">{{ classItem.semester }}</text>
           </view>
           <text class="text-brand text-sm font-medium shrink-0">
-            {{ classItem.class_id === authStore.userClass ? '重选' : '选择' }}
+            {{ classItem.class_id === authStore.userClass ? '当前班级' : '选择' }}
           </text>
         </view>
       </view>
@@ -163,10 +172,22 @@
     </view>
 
     <!-- 确认绑定弹窗 -->
-    <AppModal v-if="selectedClass" :closable="false">
+    <AppModal v-if="canSelectClass && selectedClass" :closable="false">
       <view class="px-6 pt-6 pb-5 flex flex-col items-center text-center gap-2">
-        <text class="text-base font-semibold text-fg">确认绑定班级</text>
-        <text class="text-lg font-semibold text-brand">{{ selectedClass.class_id }}</text>
+        <text class="text-base font-semibold text-fg">{{ authStore.userClass ? '确认更换班级' : '确认绑定班级' }}</text>
+        <view class="flex items-center justify-center gap-2 text-lg font-semibold break-all">
+          <template v-if="authStore.userClass">
+            <text class="text-fg">{{ authStore.userClass }}</text>
+            <text class="text-fg-muted shrink-0">→</text>
+          </template>
+          <text class="text-brand">{{ selectedClass.class_id }}</text>
+        </view>
+        <text v-if="refreshingCount" class="text-sm text-fg-muted">正在核对绑定次数…</text>
+        <text v-else-if="bindCountFailed" class="text-sm text-danger">绑定次数更新失败</text>
+        <text v-else-if="showBindCount" class="text-sm text-fg">
+          {{ authStore.userClass ? '更换' : '绑定' }}后剩余 {{ bindLimit - bindCount - 1 }} 次
+        </text>
+        <text v-else class="text-sm text-fg-muted">绑定次数不限</text>
       </view>
       <template #footer>
         <view
@@ -178,9 +199,9 @@
         <view
           @tap="confirmBind"
           class="flex-1 px-4 py-2.5 bg-brand text-white rounded-xl font-medium text-sm text-center"
-          :class="isBinding ? 'opacity-60' : 'active:opacity-85'"
+          :class="isBinding || refreshingCount ? 'opacity-60' : 'active:opacity-85'"
         >
-          {{ isBinding ? '绑定中...' : '确认绑定' }}
+          {{ bindCountFailed ? '重新查询' : isBinding ? '绑定中...' : '确认绑定' }}
         </view>
       </template>
     </AppModal>
@@ -196,6 +217,7 @@ import { showNativeModal } from '../../../utils/modal'
 import { useScheduleStore } from '../../../stores/schedule'
 import { useAuthStore } from '../../../stores/auth'
 import { courseTableAPI } from '../../../api/index'
+import { BIZ_STATUS_CODES } from '../../../utils/constants'
 import { safeNavigateBack } from '../../../utils/index'
 import { createSearchTracker } from '../../../utils/telemetry'
 
@@ -212,10 +234,17 @@ const authStore = useAuthStore()
 const UNLIMITED_BIND_ROLES = ['admin', 'operator', 'user_verified', 'user_active']
 
 // 绑定次数
-const bindCount = ref(0)
-const bindCountLoaded = ref(false)
+const bindStatus = ref(null)
+const bindCountFailed = ref(false)
+const refreshingCount = ref(false)
+const bindCountLoaded = computed(() => bindStatus.value !== null && bindStatus.value.session === authStore.sessionVersion)
+const bindLimit = 2
+const bindCount = computed(() => bindStatus.value?.count ?? 0)
+const showBindCount = computed(() => bindCountLoaded.value && !bindStatus.value.unlimited)
+const limitReached = computed(() => showBindCount.value && bindCount.value >= bindLimit)
+const canSelectClass = computed(() => bindCountLoaded.value && !limitReached.value)
 
-// 判断用户是否拥有不限次数绑定班级权限
+// 旧版接口未返回 unlimited 时才使用本地权限。
 const hasClassUpdateAllPermission = computed(() => {
   const userInfo = authStore.userInfo
   if (!userInfo) return false
@@ -245,19 +274,6 @@ const hasClassUpdateAllPermission = computed(() => {
 
   return false
 })
-
-const fetchBindCount = async () => {
-  if (!authStore.isLoggedIn || hasClassUpdateAllPermission.value) return
-  try {
-    const res = await courseTableAPI.getBindCount()
-    bindCount.value = res.bind_count || 0
-    bindCountLoaded.value = true
-  } catch (error) {
-    console.error('获取绑定次数失败:', error)
-  }
-}
-
-fetchBindCount()
 
 // 搜索相关
 const searchKeyword = ref('')
@@ -302,6 +318,66 @@ const clearSearch = () => {
   currentPage.value = 1
   totalPages.value = 1
   totalCount.value = 0
+}
+
+let bindRequestVersion = 0
+
+const setBindStatus = (count, unlimited) => {
+  bindStatus.value = { count, unlimited, session: authStore.sessionVersion }
+  if (limitReached.value) {
+    selectedClass.value = null
+    clearSearch()
+  }
+}
+
+const fetchBindCount = async () => {
+  if (!authStore.isLoggedIn || isBinding.value) return
+  const version = ++bindRequestVersion
+  const session = authStore.sessionVersion
+  if (!bindCountLoaded.value) {
+    bindStatus.value = null
+    selectedClass.value = null
+    clearSearch()
+  }
+  refreshingCount.value = true
+  bindCountFailed.value = false
+  try {
+    const res = await courseTableAPI.getBindCount()
+    if (version !== bindRequestVersion || session !== authStore.sessionVersion) return
+    if (!Number.isInteger(res?.bind_count)) throw new Error('绑定次数无效')
+    setBindStatus(res.bind_count, res.unlimited ?? hasClassUpdateAllPermission.value)
+  } catch (error) {
+    if (version !== bindRequestVersion || session !== authStore.sessionVersion) return
+    bindCountFailed.value = true
+    console.error('获取绑定次数失败:', error)
+  } finally {
+    if (version === bindRequestVersion) refreshingCount.value = false
+  }
+}
+
+let awaitingLogin = false
+Taro.useDidShow(() => {
+  if (!authStore.isLoggedIn) {
+    if (awaitingLogin) {
+      safeNavigateBack('/pages/schedule/index', true)
+      return
+    }
+    awaitingLogin = true
+    authStore.requireAuth?.()
+    return
+  }
+  awaitingLogin = false
+  return fetchBindCount()
+})
+
+const copyAccount = () => Taro.setClipboardData({ data: String(authStore.userId) })
+const recordContact = async () => {
+  if (!limitReached.value) return
+  try {
+    await courseTableAPI.recordBindLimitContact()
+  } catch (error) {
+    console.warn('登记绑定上限失败:', error)
+  }
 }
 
 const handleSearchInput = (e) => {
@@ -350,6 +426,7 @@ const triggerSearch = () => {
 }
 
 const runSearch = async (keyword, targetPage) => {
+  if (!canSelectClass.value) return
   const page = targetPage ?? 1
   const version = ++searchRequestVersion
   isLoading.value = true
@@ -387,6 +464,11 @@ const nextPage = () => {
 }
 
 const selectClass = (classItem) => {
+  if (!canSelectClass.value) return
+  if (classItem.class_id === authStore.userClass) {
+    Taro.showToast({ title: '已绑定该班级', icon: 'none' })
+    return
+  }
   if (hasSearched.value) searchTracker.click()
   selectedClass.value = classItem
 }
@@ -397,11 +479,13 @@ const cancelSelect = () => {
 }
 
 const confirmBind = async () => {
-  if (!selectedClass.value || isBinding.value) return
+  if (!canSelectClass.value || !selectedClass.value || isBinding.value || refreshingCount.value) return
+  if (bindCountFailed.value) return fetchBindCount()
 
   try {
     isBinding.value = true
     await scheduleStore.updateClass(selectedClass.value.class_id)
+    if (!bindCountLoaded.value) return
 
     Taro.showToast({
       title: '绑定成功',
@@ -414,6 +498,11 @@ const confirmBind = async () => {
       safeNavigateBack('/pages/schedule/index', true)
     }, 800)
   } catch (error) {
+    if (!bindCountLoaded.value) return
+    if (Number(error?.businessStatusCode) === BIZ_STATUS_CODES.COURSE_TABLE_BIND_LIMIT_REACHED) {
+      setBindStatus(bindLimit, false)
+      return
+    }
     console.error('绑定班级失败:', error)
   } finally {
     isBinding.value = false

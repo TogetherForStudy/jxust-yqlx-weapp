@@ -64,7 +64,7 @@ const fetchSystemOnline = async () => {
     const res = await statAPI.getSystemOnline();
     lastOnlineFetchAt = Date.now();
     if (typeof res === "object" && res !== null) {
-      systemOnlineCount.value = res.online_count ?? res.onlineCount ?? null;
+      systemOnlineCount.value = res.online_count ?? res.onlineCount ?? systemOnlineCount.value;
     } else if (typeof res === "number") {
       systemOnlineCount.value = res;
     }
@@ -91,7 +91,12 @@ onMounted(() => {
   loadPageLinks();
 });
 
+let pendingGuide = false;
 Taro.useDidShow(() => {
+  if (pendingGuide) {
+    pendingGuide = false;
+    if (authStore.isLoggedIn) goToJw();
+  }
   if (!authStore.isLoggedIn) {
     systemOnlineCount.value = null;
     stopOnlinePolling();
@@ -108,24 +113,24 @@ Taro.useDidHide(stopOnlinePolling);
 onBeforeUnmount(stopOnlinePolling);
 
 // 导航方法
+const openProtectedPage = (url) => {
+  if (authStore.requireAuth(url)) Taro.navigateTo({ url });
+};
+
 const goToTeacherReviews = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/teacher-reviews/index" });
+  openProtectedPage("/pages/teacher-reviews/index");
 };
 
 const goToFinalReview = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/final-review/index" });
+  openProtectedPage("/pages/final-review/index");
 };
 
 const goToNotice = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/notifications/index" });
+  openProtectedPage("/pages/notifications/index");
 };
 
 const goToDatabase = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/materials/index" });
+  openProtectedPage("/pages/materials/index");
 };
 
 const goToGraduationPaper = () => {
@@ -141,23 +146,19 @@ const goToAbout = () => {
 };
 
 const goToMajorTransfer = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/major-transfer/index" });
+  openProtectedPage("/pages/major-transfer/index");
 };
 
 const goToCompetition = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/competition/index" });
+  openProtectedPage("/pages/competition/index");
 };
 
 const goToQualification = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/qualification/index" });
+  openProtectedPage("/pages/qualification/index");
 };
 
 const goToExchange = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/exchange/index" });
+  openProtectedPage("/pages/exchange/index");
 };
 
 const goToHero = () => {
@@ -165,18 +166,15 @@ const goToHero = () => {
 };
 
 const goToFailRate = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/failrate/index" });
+  openProtectedPage("/pages/failrate/index");
 };
 
 const goToAchievePrint = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/achieveprint/index" });
+  openProtectedPage("/pages/achieveprint/index");
 };
 
 const goToCalendar = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/calendar/index" });
+  openProtectedPage("/pages/calendar/index");
 };
 
 const goToAddress = () => {
@@ -184,27 +182,26 @@ const goToAddress = () => {
 };
 
 const goToMap = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/map/index" });
+  openProtectedPage("/pages/map/index");
 };
 
 const goToEmptyClassroom = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/empty-classroom/index" });
+  openProtectedPage("/pages/empty-classroom/index");
 };
 
 const goToAuditCourse = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/audit-course/index" });
+  openProtectedPage("/pages/audit-course/index");
 };
 
 const goToFindTeacher = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/find-teacher/index" });
+  openProtectedPage("/pages/find-teacher/index");
 };
 
 const goToJw = () => {
-  if (!authStore.requireAuth()) return;
+  if (!authStore.requireAuth()) {
+    pendingGuide = true;
+    return;
+  }
   openPageLink(PAGE_LINK_FIELD.discover.jwxt, "教务指南暂未配置");
 };
 
@@ -213,8 +210,7 @@ const goToGpaCalculator = () => {
 };
 
 const goToGraduation = () => {
-  if (!authStore.requireAuth()) return;
-  Taro.navigateTo({ url: "/pages/graduation/index" });
+  openProtectedPage("/pages/graduation/index");
 };
 
 const sections = [

@@ -292,6 +292,9 @@ const draftHiddenCards = ref([])
 
 // 按顺序排列且未隐藏的卡片
 const orderedCards = computed(() => {
+  if (!authStore.isLoggedIn) {
+    return defaultCards.filter(card => ['TodayCourse', 'MealCard', 'PomodoroCard'].includes(card.name))
+  }
   const hiddenSet = new Set(hiddenCards.value)
   return cardOrder.value
     .filter(name => !hiddenSet.has(name))

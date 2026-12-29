@@ -200,32 +200,34 @@ const saveDownloadedFile = async (key, tempFilePath) => {
   return localPath
 }
 
+// 微信的原始错误可能含有签名 URL，遥测只记录固定分类。
+const downloadFailureReason = error => {
+  const message = error?.errMsg || error?.message || ''
+  if (/domain list|domain.*not allowed|合法域名/i.test(message)) return 'domain'
+  if (/timeout|timed out/i.test(message)) return 'timeout'
+  if (/abort|cancel/i.test(message)) return 'cancelled'
+  return 'other'
+}
+
 const downloadImage = async (url, source = 'unknown') => {
   if (activeDownloads >= MAX_CONCURRENT_DOWNLOADS) {
     await new Promise(resolve => downloadQueue.push(resolve))
   } else {
     activeDownloads++
   }
+  let reason
   try {
     const result = await Taro.downloadFile({ url })
-    if (result.statusCode === 200) return result.tempFilePath
-    trackEvent('image_load_error', {
-      source,
-      stage: 'download',
-      page: resolveCurrentImagePage(),
-    })
+    if (result.statusCode === 200 && result.tempFilePath) return result.tempFilePath
+    reason = result.statusCode === 200 ? 'missing_file' : 'http_status'
   } catch (error) {
-    console.warn('下载图片失败:', error)
-    trackEvent('image_load_error', {
-      source,
-      stage: 'download',
-      page: resolveCurrentImagePage(),
-    })
+    reason = downloadFailureReason(error)
   } finally {
     const next = downloadQueue.shift()
     if (next) next()
     else activeDownloads--
   }
+  trackEvent('image_load_error', { source, stage: 'download', page: resolveCurrentImagePage(), reason })
 }
 
 const MARKDOWN_IMAGE_RE = /!\[[^\]]*]\(\s*<?([^)\s>]+)>?/g

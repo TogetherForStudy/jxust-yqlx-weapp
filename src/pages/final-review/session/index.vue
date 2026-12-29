@@ -7,7 +7,11 @@
   />
   <view class="min-h-screen bg-page text-fg" :class="[themeStore.rootClass]">
     <!-- 紧凑吸顶状态栏 -->
-    <view class="sticky top-0 z-20 bg-surface border-b border-line px-4 pt-2.5 pb-1.5 shadow-xs">
+    <view
+      id="review-header"
+      class="sticky top-0 z-20 bg-surface border-b border-line px-4 pt-2.5 shadow-xs"
+      :class="{ 'pb-1.5': !hasSharedSubOptions }"
+    >
       <view class="flex items-center justify-between gap-2">
         <view class="flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
           <view class="px-2.5 py-0.5 rounded-full text-xs font-medium bg-surface-muted text-fg whitespace-nowrap truncate">
@@ -67,6 +71,33 @@
           :class="isSliding ? 'w-4 h-4 scale-110' : 'w-3 h-3'"
           :style="{ left: `${trackThumbPercent}%` }"
         ></view>
+      </view>
+      <view
+        v-if="hasSharedSubOptions"
+        class="flex items-center justify-between gap-1 py-0.75 text-xs whitespace-nowrap"
+      >
+        <view class="flex items-center gap-1 h-10 text-brand font-medium active:opacity-60" role="button" @tap="openMatchingPanel('passages')">
+          <text class="i-lucide-book-open w-3.5 h-3.5"></text>
+          <text>{{ isWordBank ? '查看词库' : '查看原文' }}</text>
+        </view>
+        <view class="flex items-center gap-1 h-10 text-fg active:opacity-60" role="button" aria-label="小题导航" @tap="openMatchingPanel('questions')">
+          <text class="tabular-nums">已答 {{ subAnsweredCount }}/{{ subTotalCount }}</text>
+          <text class="i-lucide-chevron-down w-3.5 h-3.5 text-fg-muted"></text>
+        </view>
+        <view
+          v-if="isMatchingSingleChoice"
+          class="flex items-center gap-1.5 h-10 transition-opacity"
+          :class="canFilterMatching ? 'active:opacity-75' : 'opacity-40 pointer-events-none'"
+          role="switch"
+          :aria-checked="filterMatching"
+          :aria-disabled="!canFilterMatching"
+          @tap="canFilterMatching && toggleMatchingFilter()"
+        >
+          <text>只看未答</text>
+          <view class="flex items-center w-9 h-5 rounded-full p-0.5" :class="filterMatching ? 'bg-brand justify-end' : 'bg-line justify-start'">
+            <view class="w-4 h-4 rounded-full bg-white shadow-xs"></view>
+          </view>
+        </view>
       </view>
     </view>
 
@@ -288,7 +319,7 @@
                 <view class="flex items-center gap-1.5">
                   <text class="i-lucide-layers w-4 h-4 text-brand"></text>
                   <text class="text-xs font-semibold text-fg">
-                    备选选项池（共 {{ sharedSubOptions.length }} 项）
+                    {{ poolTitle }}（{{ sharedSubOptions.length }}）
                   </text>
                 </view>
                 <view class="flex items-center gap-1 text-xs text-brand">
@@ -305,21 +336,13 @@
                 style="max-height: 40vh;"
                 class="border-t border-line"
               >
-                <view class="px-3 pb-3 pt-2 space-y-2">
-                  <view
-                    v-for="opt in sharedSubOptions"
-                    :key="`pool-${opt.key}`"
-                    class="text-xs text-fg leading-relaxed break-words"
-                  >
-                    <text :user-select="true">{{ opt.label }}</text>
-                  </view>
-                </view>
+                <PassageList :passages="passages" />
               </scroll-view>
             </view>
 
             <!-- 小题进度导航栏 -->
             <view
-              v-if="currentQuestion.sub_questions.length > 1"
+              v-if="!hasSharedSubOptions && currentQuestion.sub_questions.length > 1"
               class="pt-0.5"
             >
               <scroll-view :scroll-x="true" class="w-full whitespace-nowrap">
@@ -340,9 +363,10 @@
             <!-- 子题渲染区（根据偏好：逐题专注模式 or 全部展开模式） -->
             <view class="space-y-5">
               <view
-                v-for="item in displayedSubQuestions"
+                v-for="(item, position) in displayedSubQuestions"
                 :id="`sub-q-${item.index}`"
                 :key="item.sub.id"
+                :class="fadingSubs.has(item.sub.id) ? 'matching-sub-leave' : ''"
               >
                 <view class="flex items-start gap-1.5">
                   <text class="text-xs font-semibold text-brand mt-1 shrink-0">({{ item.index + 1 }})</text>
@@ -358,7 +382,7 @@
                 <template v-if="hasSharedSubOptions">
                   <view class="mt-3 grid grid-cols-5 gap-2">
                     <view
-                      v-for="option in getOptions(item.sub)"
+                      v-for="option in sharedSubOptions"
                       :key="option.key"
                       class="h-10 rounded-xl border flex items-center justify-center gap-0.5 text-sm font-medium transition-colors"
                       :class="getOptionClass(item.sub, option.key, item.sub.id)"
@@ -370,27 +394,40 @@
                         :class="getOptionBadge(item.sub, option.key, item.sub.id).icon"
                         class="w-3.5 h-3.5"
                       ></text>
+                      <text
+                        v-else-if="isUsedElsewhere(item.sub, option.key)"
+                        class="i-lucide-check w-3.5 h-3.5 text-fg-muted"
+                      ></text>
                     </view>
                   </view>
 
-                  <!-- 选中项或正确答案原文速览，免翻滚对照 -->
+                  <!-- 判题前按需展开已选段落，判题后直接核对原文。 -->
                   <view
-                    v-if="getSubPreviewInfo(item.sub)"
-                    class="mt-2.5 p-2.5 rounded-xl bg-page text-xs leading-relaxed space-y-1"
+                    v-if="item.selection && !showMatchingAnswers && !pendingHide.has(item.sub.id)"
+                    class="flex items-center justify-between gap-2 mt-2 py-1 text-sm text-brand active:opacity-70"
+                    role="button"
+                    @tap="togglePreview(item.sub.id)"
+                  >
+                    <text>已选 {{ item.selection }} · {{ expandedPreviews.has(item.sub.id) ? '收起' : '查看对应' }}{{ isWordBank ? '词语' : '段落' }}</text>
+                    <text class="w-4 h-4" :class="expandedPreviews.has(item.sub.id) ? 'i-lucide-chevron-up' : 'i-lucide-chevron-down'"></text>
+                  </view>
+                  <view
+                    v-if="item.preview"
+                    class="mt-2 p-3 rounded-xl bg-page text-sm leading-relaxed space-y-1"
                   >
                     <view
-                      v-if="getSubPreviewInfo(item.sub).selectedLabel"
+                      v-if="item.preview.selectedLabel"
                       class="text-fg-muted break-words"
                     >
                       <text class="font-medium text-fg">已选：</text>
-                      <text>{{ getSubPreviewInfo(item.sub).selectedLabel }}</text>
+                      <text>{{ item.preview.selectedLabel }}</text>
                     </view>
                     <view
-                      v-if="getSubPreviewInfo(item.sub).correctLabel"
+                      v-if="item.preview.correctLabel"
                       class="text-success break-words"
                     >
                       <text class="font-medium">答案：</text>
-                      <text>{{ getSubPreviewInfo(item.sub).correctLabel }}</text>
+                      <text>{{ item.preview.correctLabel }}</text>
                     </view>
                   </view>
                 </template>
@@ -422,7 +459,7 @@
                 </view>
 
                 <view
-                  v-if="!settings.subSingleMode && item.index < currentQuestion.sub_questions.length - 1"
+                  v-if="position < displayedSubQuestions.length - 1"
                   class="mt-5 h-[1px] bg-line"
                 ></view>
               </view>
@@ -430,24 +467,24 @@
 
             <!-- 逐题模式下的小题翻页条 -->
             <view
-              v-if="settings.subSingleMode && currentQuestion.sub_questions.length > 1"
+              v-if="singleSubMode && visibleSubQuestions.length > 1"
               class="pt-1 flex items-center justify-between gap-3"
             >
               <view
                 class="px-3 py-1.5 rounded-full text-xs border flex items-center gap-1 whitespace-nowrap"
-                :class="activeSubIndex <= 0 ? 'border-line text-fg-subtle bg-surface-muted' : 'border-line text-fg bg-page active:bg-surface-muted'"
-                @tap="activeSubIndex > 0 && (activeSubIndex -= 1)"
+                :class="activePosition <= 0 ? 'border-line text-fg-subtle bg-surface-muted' : 'border-line text-fg bg-page active:bg-surface-muted'"
+                @tap="moveSubQuestion(-1)"
               >
                 <text class="i-lucide-chevron-left w-3.5 h-3.5"></text>
                 <text>上一小题</text>
               </view>
               <text class="text-xs text-fg-subtle">
-                小题 {{ activeSubIndex + 1 }} / {{ currentQuestion.sub_questions.length }}
+                小题 {{ displayedSubQuestions[0].index + 1 }} / {{ currentQuestion.sub_questions.length }}
               </text>
               <view
                 class="px-3 py-1.5 rounded-full text-xs border flex items-center gap-1 whitespace-nowrap"
-                :class="activeSubIndex >= currentQuestion.sub_questions.length - 1 ? 'border-line text-fg-subtle bg-surface-muted' : 'border-brand text-brand bg-brand-soft active:opacity-80'"
-                @tap="activeSubIndex < currentQuestion.sub_questions.length - 1 && (activeSubIndex += 1)"
+                :class="activePosition >= visibleSubQuestions.length - 1 ? 'border-line text-fg-subtle bg-surface-muted' : 'border-brand text-brand bg-brand-soft active:opacity-80'"
+                @tap="moveSubQuestion(1)"
               >
                 <text>下一小题</text>
                 <text class="i-lucide-chevron-right w-3.5 h-3.5"></text>
@@ -456,10 +493,7 @@
           </view>
 
           <!-- 填空 / 简答 / 翻译题（type === 2） -->
-          <view
-            v-else-if="currentQuestion.type === 2"
-            class="space-y-3"
-          >
+          <template v-else-if="currentQuestion.type === 2">
             <textarea
               v-if="mode === 'practice' && !hasSubmitted"
               class="box-border border-solid border-[1px] border-line rounded-xl min-h-[160rpx] w-full p-3 text-sm leading-relaxed bg-page"
@@ -484,7 +518,7 @@
             >
               <text class="text-sm text-fg-muted">查看参考答案</text>
             </view>
-          </view>
+          </template>
 
           <!-- 普通选择题 / 判断题 / 多选题 -->
           <view
@@ -543,11 +577,13 @@
           <!-- 简答题参考答案区 -->
           <view
             v-if="currentQuestion.type === 2 && ((mode === 'study' && showAnswer) || (mode === 'practice' && hasSubmitted))"
-            class="rounded-xl bg-page p-3.5 border border-line space-y-2"
+            class="border-t border-line pt-4 space-y-2"
           >
             <template v-if="hasCorrectText">
               <view class="flex items-center justify-between gap-2">
-                <view class="text-xs font-semibold text-brand">参考答案</view>
+                <view class="px-2 py-0.5 rounded-full text-xs font-medium bg-brand-soft text-brand whitespace-nowrap shrink-0">
+                  参考答案
+                </view>
                 <view
                   v-if="mode === 'practice' && hasSubmitted"
                   class="px-2.5 py-1 rounded-full bg-surface shadow-xs text-xs text-fg-muted font-medium flex items-center gap-1 whitespace-nowrap active:scale-95 transition-transform"
@@ -558,7 +594,7 @@
                 </view>
               </view>
               <text
-                class="block text-fg whitespace-pre-wrap leading-relaxed text-sm break-words"
+                class="block text-fg text-base leading-relaxed whitespace-pre-wrap break-words"
                 :user-select="true"
               >
                 {{ currentCorrectText }}
@@ -571,7 +607,7 @@
             <!-- 考试模式主观题自评闭环 -->
             <view
               v-if="mode === 'practice' && hasSubmitted"
-              class="pt-2.5 mt-1 border-t border-line flex gap-2.5"
+              class="pt-2.5 flex gap-2.5"
             >
               <view
                 class="flex-1 h-9 rounded-full border text-xs font-medium flex items-center justify-center gap-1 whitespace-nowrap active:scale-[0.98] transition-transform"
@@ -632,6 +668,42 @@
         </view>
       </view>
     </view>
+
+    <AppModal v-if="matchingPanel === 'passages'" :title="poolTitle" sheet @close="matchingPanel = ''">
+      <view class="grid grid-cols-5 gap-1.5 px-4 py-3 border-b border-line shrink-0">
+        <view
+          v-for="option in sharedSubOptions"
+          :key="option.key"
+          class="flex items-center justify-center h-9 rounded-lg text-sm font-medium active:bg-brand-soft"
+          :class="usedBy[option.key] ? 'bg-surface-muted text-fg-muted' : 'bg-brand-soft text-brand'"
+          @tap="jumpToPassage(option.key)"
+        >{{ option.key }}</view>
+      </view>
+      <scroll-view
+        class="matching-reader"
+        style="height: 48vh;"
+        :scroll-y="true"
+        :scroll-top="readerStart"
+        :scroll-into-view="passageAnchor"
+        @scroll="rememberReaderPosition"
+      >
+        <PassageList :passages="passages" anchor-prefix="matching-passage-" />
+      </scroll-view>
+    </AppModal>
+
+    <AppModal v-if="matchingPanel === 'questions'" title="小题导航" sheet @close="matchingPanel = ''">
+      <scroll-view :scroll-y="true" style="max-height: 55vh;">
+        <view class="grid grid-cols-5 gap-2 p-4">
+          <view
+            v-for="(sub, idx) in currentQuestion.sub_questions"
+            :key="sub.id"
+            class="flex items-center justify-center min-h-11 px-1 rounded-lg font-medium whitespace-nowrap active:opacity-70"
+            :class="[getSubNavClass(sub, idx), (answerState.subAnswers[sub.id] || '').length > 1 ? 'text-xs' : 'text-sm']"
+            @tap="handleSubNavTap(idx)"
+          >{{ idx + 1 }}{{ answerState.subAnswers[sub.id] ? '·' + answerState.subAnswers[sub.id] : '' }}</view>
+        </view>
+      </scroll-view>
+    </AppModal>
 
     <!-- 答题卡弹窗 -->
     <AnswerSheetModal
@@ -775,6 +847,7 @@ import { safeNavigateBack } from "../../../utils";
 import { isTelemetryEnabledByUser, trackEvent } from "../../../utils/telemetry";
 import { practiceOutcome, reviewSegment } from "../reviewTelemetry";
 import AppModal from "../../../components/AppModal.vue";
+import PassageList from "../components/PassageList.vue";
 import AnswerSheetModal from "../components/AnswerSheetModal.vue";
 import ScoreHistoryModal from "../components/ScoreHistoryModal.vue";
 import {
@@ -789,10 +862,10 @@ import {
   loadProjectProgressList,
   clearProjectProgress,
   getProgressStorageKey,
-  getProgressKeys,
   getProgressTypeLabel,
   serializeAnswerSnapshot,
   deserializeAnswerSnapshot,
+  firstUnansweredIndex,
   loadProjectScores,
   saveProjectScore,
   formatDuration,
@@ -987,13 +1060,22 @@ const showAnswer = ref(true);
 const sessionVersion = ref(projectVersion);
 
 // 父子题交互态：共用选项池折叠 & 当前激活小题索引
-const sharedPoolExpanded = ref(true);
+const sharedPoolExpanded = ref(false);
 const activeSubIndex = ref(0);
+const matchingPanel = ref("");
+const passageAnchor = ref("");
+const readerStart = ref(0);
+let readerPosition = 0;
+const expandedPreviews = reactive(new Set());
+const pendingHide = reactive(new Map());
+const fadingSubs = reactive(new Set());
+const revealedSubId = ref(null);
 
 // 本轮所有已作答/已浏览题目状态记忆（回看上一题不丢失，同时驱动答题卡与复盘统计）
 const sessionAnswerMap = reactive({});
 
 let saveProgressTimer = null;
+let migratingOldProgress = false;
 let autoNextTimer = null;
 let sessionId = 0;
 let questionRequestId = 0;
@@ -1171,21 +1253,75 @@ const sharedSubOptions = computed(() => {
   return getOptions(currentQuestion.value.sub_questions[0]);
 });
 
-const displayedSubQuestions = computed(() => {
-  const subs = currentQuestion.value?.sub_questions || [];
-  if (!subs.length) return [];
-  if (settings.subSingleMode) {
-    const safeIdx = Math.min(Math.max(activeSubIndex.value, 0), subs.length - 1);
-    return [{ sub: subs[safeIdx], index: safeIdx }];
-  }
-  return subs.map((sub, index) => ({ sub, index }));
+const showMatchingAnswers = computed(() => mode.value === "study" ? showAnswer.value : hasSubmitted.value);
+
+// 记录每个字母被哪些小题使用，允许多个小题选择同一段。
+const usedBy = computed(() => {
+  const usage = {};
+  if (!hasSharedSubOptions.value) return usage;
+  currentQuestion.value.sub_questions.forEach((sub, index) => {
+    for (const key of getSelectedKeys(answerState.subAnswers[sub.id])) {
+      if (!usage[key]) usage[key] = [];
+      usage[key].push(index + 1);
+    }
+  });
+  return usage;
 });
+
+const passages = computed(() => sharedSubOptions.value.map(({ key, label }) => {
+  const numbers = usedBy.value[key];
+  // 部分题库自带 A. / A) / (A) 编号。
+  const text = String(label).trim().replace(/^(?:([A-Z])[.、:：)）]|[（(]([A-Z])[)）])\s*/, (prefix, letter, enclosed) =>
+    (letter || enclosed) === key ? "" : prefix
+  );
+  return { key, text, usage: numbers ? `第 ${numbers.join("、")} 题已选` : "" };
+}));
+
+// 短词和短语使用词库文案，题型识别仍取决于小题是否共用选项。
+const isWordBank = computed(() => passages.value.every(({ text }) =>
+  text.length <= 30 && text.split(/\s+/).length <= 4 && !/[。！？.!?]/.test(text)
+));
+const poolTitle = computed(() => isWordBank.value ? '备选词库' : '备选段落');
+
+const isUsedElsewhere = (sub, key) => !showMatchingAnswers.value && Boolean(usedBy.value[key])
+  && !answerState.subAnswers[sub.id]?.includes(key);
 
 const subTotalCount = computed(() => currentQuestion.value?.sub_questions?.length || 0);
 const subAnsweredCount = computed(() => {
   if (!subTotalCount.value) return 0;
   return currentQuestion.value.sub_questions.filter((sub) => !!answerState.subAnswers[sub.id]).length;
 });
+// 多选题要等学生选完所有字母，不能点第一次就收起。
+const isMatchingSingleChoice = computed(() => hasSharedSubOptions.value && !showMatchingAnswers.value
+  && currentQuestion.value.sub_questions.every(sub => !isMultiChoice(sub)));
+const canFilterMatching = computed(() => isMatchingSingleChoice.value
+  && (subAnsweredCount.value < subTotalCount.value || pendingHide.size > 0));
+const filterMatching = computed(() => canFilterMatching.value && settings.hideAnsweredMatching);
+const singleSubMode = computed(() => settings.subSingleMode && !(hasSharedSubOptions.value
+  && mode.value === "practice" && subAnsweredCount.value === subTotalCount.value && !pendingHide.size));
+
+const visibleSubQuestions = computed(() => {
+  const subs = currentQuestion.value?.sub_questions || [];
+  return subs.map((sub, index) => ({ sub, index, selection: answerState.subAnswers[sub.id] }))
+    .filter(item => !filterMatching.value || !item.selection
+      || item.sub.id === revealedSubId.value || pendingHide.has(item.sub.id));
+});
+
+const activePosition = computed(() => {
+  const position = visibleSubQuestions.value.findIndex(item => item.index >= activeSubIndex.value);
+  return position < 0 ? 0 : position;
+});
+
+const displayedSubQuestions = computed(() => {
+  const rows = visibleSubQuestions.value;
+  const visible = singleSubMode.value ? rows.slice(activePosition.value, activePosition.value + 1) : rows;
+  if (!hasSharedSubOptions.value) return visible;
+  return visible.map(item => ({
+    ...item,
+    preview: showMatchingAnswers.value || expandedPreviews.has(item.sub.id) ? getSubPreviewInfo(item.sub) : null,
+  }));
+});
+
 const subCorrectCount = computed(() => {
   if (!subTotalCount.value) return 0;
   return currentQuestion.value.sub_questions.filter((sub) =>
@@ -1293,7 +1429,31 @@ const clearAnswerMap = () => {
   });
 };
 
+const clearPendingHide = () => {
+  pendingHide.forEach(timer => clearTimeout(timer));
+  pendingHide.clear();
+  fadingSubs.clear();
+};
+
+const scheduleSubHide = (subId) => {
+  clearTimeout(pendingHide.get(subId));
+  fadingSubs.delete(subId);
+  pendingHide.set(subId, setTimeout(() => {
+    // 全部答完后直接恢复列表，避免最后一题淡出又出现。
+    if (subAnsweredCount.value < subTotalCount.value) fadingSubs.add(subId);
+    pendingHide.set(subId, setTimeout(() => {
+      fadingSubs.delete(subId);
+      pendingHide.delete(subId);
+    }, 160));
+  }, 420));
+};
+
 const resetAnswers = () => {
+  clearPendingHide();
+  matchingPanel.value = "";
+  revealedSubId.value = null;
+  expandedPreviews.clear();
+  readerPosition = 0;
   hasSubmitted.value = false;
   resultStatus.value = null;
   lastAutoWrongAction.value = null;
@@ -1322,7 +1482,7 @@ const persistCurrentQuestionState = () => {
 const restoreOrResetQuestionState = (question) => {
   resetAnswers();
   activeSubIndex.value = 0;
-  sharedPoolExpanded.value = true;
+  sharedPoolExpanded.value = false;
 
   const saved = question ? sessionAnswerMap[question.id] : null;
   if (saved) {
@@ -1362,6 +1522,8 @@ const redoCurrentQuestion = () => {
 };
 
 const cancelQuestionLoad = () => {
+  clearPendingHide();
+  matchingPanel.value = "";
   questionRequestId++;
   clearTimeout(autoNextTimer);
   loadingQuestion.value = false;
@@ -1677,7 +1839,7 @@ const getCorrectText = (question) => {
 
 // 父子题小题导航条样式与跳转
 const getSubNavClass = (sub, idx) => {
-  const isActive = settings.subSingleMode && idx === activeSubIndex.value;
+  const isActive = singleSubMode.value && idx === visibleSubQuestions.value[activePosition.value]?.index;
   const ans = answerState.subAnswers[sub.id];
 
   if (mode.value === "practice" && hasSubmitted.value) {
@@ -1697,35 +1859,78 @@ const getSubNavClass = (sub, idx) => {
   return "bg-page text-fg-muted";
 };
 
-const handleSubNavTap = (idx) => {
+const openMatchingPanel = (panel) => {
+  if (loadingQuestion.value) return;
+  clearTimeout(autoNextTimer);
+  passageAnchor.value = "";
+  readerStart.value = readerPosition;
+  matchingPanel.value = panel;
+};
+
+const rememberReaderPosition = (event) => {
+  readerPosition = event.detail.scrollTop;
+};
+
+const jumpToPassage = async (key) => {
+  passageAnchor.value = "";
+  await nextTick();
+  passageAnchor.value = `matching-passage-${key}`;
+};
+
+const togglePreview = (id) => {
+  if (expandedPreviews.has(id)) expandedPreviews.delete(id);
+  else expandedPreviews.add(id);
+};
+
+const toggleMatchingFilter = () => {
+  clearPendingHide();
+  revealedSubId.value = null;
+  toggleSetting("hideAnsweredMatching");
+};
+
+const moveSubQuestion = (step) => {
+  const next = visibleSubQuestions.value[activePosition.value + step];
+  if (!next) return;
+  revealedSubId.value = null;
+  activeSubIndex.value = next.index;
+};
+
+const handleSubNavTap = async (idx) => {
+  const question = currentQuestion.value;
+  const sub = question?.sub_questions?.[idx];
+  if (!sub) return;
+  matchingPanel.value = "";
+  // 只临时显示这道已答题，改选后继续筛选，保留其他小题的隐藏状态。
+  clearPendingHide();
+  revealedSubId.value = filterMatching.value && answerState.subAnswers[sub.id] ? sub.id : null;
   activeSubIndex.value = idx;
-  if (!settings.subSingleMode) {
-    // 展开全部模式下点击编号直接滚动定位到对应小题
-    Taro.pageScrollTo({
-      selector: `#sub-q-${idx}`,
-      offsetTop: -96,
-      duration: 220,
-    }).catch(() => {});
-  }
+  if (singleSubMode.value && !hasSharedSubOptions.value) return;
+  await nextTick();
+  Taro.nextTick(() => {
+    if (question !== currentQuestion.value) return;
+    const query = Taro.createSelectorQuery();
+    query.select("#review-header").boundingClientRect();
+    query.select(`#sub-q-${idx}`).boundingClientRect();
+    query.selectViewport().scrollOffset();
+    query.exec(([header, target, viewport]) => {
+      if (!target || !viewport || question !== currentQuestion.value) return;
+      const top = viewport.scrollTop + target.top - (header?.height || 0) - 12;
+      Taro.pageScrollTo({ scrollTop: Math.max(0, top), duration: 220 }).catch(() => {});
+    });
+  });
 };
 
 // 共用选项池模式下，展示已选/正确项原文速览
 const getSubPreviewInfo = (sub) => {
-  const opts = getOptions(sub);
   const selectedKeys = getSelectedKeys(answerState.subAnswers[sub.id]);
-  const correctKeys = getCorrectKeys(sub);
   const findLabels = (keys) =>
-    opts
+    sharedSubOptions.value
       .filter((o) => keys.includes(o.key))
       .map((o) => o.label)
       .join("；");
 
-  const showCorrect =
-    (mode.value === "study" && showAnswer.value) ||
-    (mode.value === "practice" && hasSubmitted.value);
-
   const selectedLabel = selectedKeys.length ? findLabels(selectedKeys) : "";
-  const correctLabel = showCorrect ? findLabels(correctKeys) : "";
+  const correctLabel = showMatchingAnswers.value ? findLabels(getCorrectKeys(sub)) : "";
 
   if (!selectedLabel && !correctLabel) return null;
   if (selectedLabel && correctLabel && selectedLabel === correctLabel) {
@@ -1789,11 +1994,15 @@ const handleOptionTap = (optionKey, question, subId = null) => {
   }
 
   if (subId) {
-    answerState.subAnswers = {
-      ...answerState.subAnswers,
-      [subId]: optionKey,
-    };
+    // 写入最后一个答案前先保留该行，避免列表短暂变空或提前切回全部。
+    if (filterMatching.value) {
+      revealedSubId.value = null;
+      scheduleSubHide(subId);
+    }
+    answerState.subAnswers[subId] = optionKey;
+    expandedPreviews.delete(subId);
     persistCurrentQuestionState();
+    scheduleSaveProgress();
     return;
   }
 
@@ -1853,6 +2062,9 @@ const getOptionClass = (question, optionKey, subId = null) => {
     case "selected":
       return "border-brand bg-brand-soft text-brand";
     default:
+      if (subId && hasSharedSubOptions.value && isUsedElsewhere(question, optionKey)) {
+        return "border-line bg-surface-muted text-fg-muted";
+      }
       return "border-line bg-surface text-fg";
   }
 };
@@ -1912,6 +2124,7 @@ const handleSubmit = async () => {
     }
   }
 
+  clearPendingHide();
   hasSubmitted.value = true;
   void recordProgressOnce(question.id, "practice");
 
@@ -1983,6 +2196,7 @@ const finishCurrentSession = () => {
       mode: mode.value,
     });
     clearProjectProgress(projectId, slot);
+    finishProgressMigration();
   }
 };
 
@@ -2156,7 +2370,7 @@ const recordProgressOnce = async (questionId, targetMode) => {
       await questionsAPI.recordPractice(payload);
     }
   } catch (error) {
-    reportedQuestionIds.delete(dedupKey);
+    // 超时也可能已经入队，当前轮次仅由 API 使用原幂等键补报。
     console.error("record progress failed", error);
   }
 };
@@ -2226,6 +2440,13 @@ const scheduleSaveProgress = () => {
   }, 1500);
 };
 
+// 旧版进度使用独立的存储键，写入新记录或完成答题后才能删除。
+const finishProgressMigration = () => {
+  if (!migratingOldProgress) return;
+  clearProjectProgress(projectId, "old");
+  migratingOldProgress = false;
+};
+
 const saveProgress = () => {
   if (
     sessionFinished.value ||
@@ -2268,6 +2489,7 @@ const saveProgress = () => {
       version: sessionVersion.value,
     };
     Taro.setStorageSync(getProgressStorageKey(projectId, slot), progressData);
+    finishProgressMigration();
   } catch (error) {
     console.error("save progress failed", error);
   }
@@ -2287,12 +2509,6 @@ const restartCurrentMode = async () => {
     await loadQuestionIds(currentList);
     return;
   }
-  const slot = resolveProgressSlot({
-    useWrongBook: useWrongBook.value,
-    scopeType: scopeType.value,
-    mode: mode.value,
-  });
-  clearProjectProgress(projectId, slot);
   sessionVersion.value = projectVersion;
   await loadQuestionIds();
 };
@@ -2311,7 +2527,6 @@ const startSessionWrongReview = async () => {
 const startNextGroup = async () => {
   if (!nextGroupInfo.value) return;
   groupIndex.value = nextGroupInfo.value.index;
-  clearProjectProgress(projectId, "group");
   sessionVersion.value = projectVersion;
   await loadQuestionIds();
 };
@@ -2320,7 +2535,6 @@ const startWrongBookFromFinish = async () => {
   useWrongBook.value = true;
   scopeType.value = "all";
   mode.value = "practice";
-  clearProjectProgress(projectId, "wrongbook");
   sessionVersion.value = projectVersion;
   await loadQuestionIds();
 };
@@ -2353,6 +2567,7 @@ const initResumeSession = async () => {
     return;
   }
 
+  migratingOldProgress = Boolean(progress.isOldVersion);
   if (progress.version && projectVersion && String(progress.version) !== String(projectVersion)) {
     const modeText = getProgressTypeLabel(progress.type);
     const res = await Taro.showModal({
@@ -2364,7 +2579,6 @@ const initResumeSession = async () => {
     });
 
     if (res.confirm) {
-      clearProjectProgress(projectId, progress.isOldVersion ? "old" : progress.type);
       mode.value = progress.mode || (progress.type === "study" ? "study" : "practice");
       randomOrder.value = !!progress.randomOrder;
       useWrongBook.value = !!progress.useWrongBook;
@@ -2375,31 +2589,6 @@ const initResumeSession = async () => {
       sessionVersion.value = projectVersion;
       await loadQuestionIds();
       return;
-    }
-  }
-
-  if (progress.isOldVersion) {
-    try {
-      const migrated = {
-        projectId: progress.projectId,
-        projectName,
-        mode: progress.mode,
-        randomOrder: progress.randomOrder,
-        useWrongBook: progress.useWrongBook,
-        questionIds: progress.questionIds,
-        currentIndex: progress.currentIndex,
-        timestamp: progress.timestamp || Date.now(),
-        version: progress.version,
-      };
-      const targetType = progress.useWrongBook
-        ? "wrongbook"
-        : progress.mode === "study"
-          ? "study"
-          : "practice";
-      Taro.setStorageSync(getProgressStorageKey(projectId, targetType), migrated);
-      Taro.removeStorageSync(getProgressKeys(projectId).old);
-    } catch (error) {
-      console.error("migrate old progress failed", error);
     }
   }
 
@@ -2432,7 +2621,8 @@ const initResumeSession = async () => {
   questionIds.value = progress.questionIds;
   sessionFinished.value = false;
 
-  const resumeIndex = Math.min(progress.currentIndex ?? 0, progress.questionIds.length - 1);
+  const unanswered = router.params?.skipAnswered === "1" ? firstUnansweredIndex(progress) : -1;
+  const resumeIndex = unanswered >= 0 ? unanswered : Math.min(progress.currentIndex ?? 0, progress.questionIds.length - 1);
   if (resumeIndex < 0) {
     await loadQuestionIds();
     return;
@@ -2440,14 +2630,20 @@ const initResumeSession = async () => {
   await loadQuestionDetail(resumeIndex);
 };
 
-onMounted(async () => {
+let awaitingLogin = false;
+let leftForLogin = false;
+onMounted(() => {
   syncSettingsFromStorage();
   wrongBookIds.value = loadWrongBookIds(projectId);
   projectScores.value = loadProjectScores(projectId);
   if (projectName) {
     Taro.setNavigationBarTitle({ title: projectName }).catch(() => {});
   }
-  if (!authStore.requireAuth()) return;
+  awaitingLogin = !authStore.requireAuth();
+  if (!awaitingLogin) startSession();
+});
+
+const startSession = async () => {
   if (!projectId) {
     Taro.showToast({ title: "缺少项目ID", icon: "error" });
     return;
@@ -2459,15 +2655,23 @@ onMounted(async () => {
     sessionVersion.value = projectVersion;
     await loadQuestionIds();
   }
-});
+};
 
 Taro.useDidShow(() => {
+  if (awaitingLogin && leftForLogin) {
+    awaitingLogin = false;
+    if (authStore.isLoggedIn) startSession();
+    else goBackToProject();
+    return;
+  }
   if (!sessionFinished.value && questionIds.value.length > 0) {
     startDurationClock();
   }
 });
 
 Taro.useDidHide(() => {
+  if (awaitingLogin) leftForLogin = true;
+  clearPendingHide();
   clearTimeout(autoNextTimer);
   pauseDurationClock();
   flushSaveProgressOnLeave();
@@ -2502,4 +2706,10 @@ Taro.useShareTimeline(() => ({
 }));
 </script>
 
-<style scoped></style>
+<style>
+.matching-sub-leave {
+  opacity: 0;
+  transform: translateY(-6px);
+  transition: opacity 160ms ease-in, transform 160ms ease-in;
+}
+</style>

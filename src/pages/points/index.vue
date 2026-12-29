@@ -253,9 +253,11 @@
 <script setup>
 import AppModal from '../../components/AppModal.vue'
 import { useThemePage } from '../../composables/useThemePage'
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed } from 'vue'
+import Taro from '@tarojs/taro'
 import { pointsAPI } from '../../api/index'
 import { useAuthStore } from '../../stores/auth'
+import { safeNavigateBack } from '../../utils/index'
 import { formatDateTime } from '../../utils/time'
 
 const themeStore = useThemePage()
@@ -324,11 +326,22 @@ const totalEarned = computed(() => earnedList.value.reduce((sum, item) => sum + 
 const totalSpent = computed(() => spentList.value.reduce((sum, item) => sum + item.amount, 0))
 
 // 页面生命周期
-onMounted(async () => {
-  if (!authStore.requireAuth()) {
+let awaitingLogin = false
+let loadedSession = null
+Taro.useDidShow(() => {
+  if (!authStore.isLoggedIn) {
+    if (awaitingLogin) {
+      safeNavigateBack('/pages/profile/index', true)
+      return
+    }
+    awaitingLogin = true
+    authStore.requireAuth()
     return
   }
-  await initPage()
+  awaitingLogin = false
+  if (loadedSession === authStore.sessionVersion && !loadError.value) return
+  loadedSession = authStore.sessionVersion
+  initPage()
 })
 
 // 初始化页面数据

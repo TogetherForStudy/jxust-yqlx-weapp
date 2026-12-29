@@ -78,7 +78,7 @@
             <text class="text-xs font-medium text-brand">最近复习</text>
           </view>
           <text class="text-xs text-fg-subtle whitespace-nowrap">
-            {{ recentSession.modeLabel }} · {{ recentSession.current }}/{{ recentSession.total }}
+            {{ recentSession.progressLabel }}
           </text>
         </view>
         <view class="mt-2 flex items-center justify-between gap-3">
@@ -204,6 +204,7 @@ import {
   loadWrongBookIds,
   getProjectScoreSummary,
   getProgressPercent,
+  getProgressCount,
   getProgressShortLabel,
   buildQueryString,
 } from "./storage";
@@ -287,9 +288,10 @@ const readLocalProgressForProject = (projectId) => {
   }
 
   const total = latestProgress.questionIds.length;
-  const current = Math.min((latestProgress.currentIndex ?? 0) + 1, total);
+  const current = getProgressCount(latestProgress);
   const percent = getProgressPercent(latestProgress);
   const shortLabel = getProgressShortLabel(latestProgress.type);
+  const modeLabel = latestProgress.mode === "practice" ? `${shortLabel} · 已答` : shortLabel;
 
   return {
     hasAny: true,
@@ -297,11 +299,8 @@ const readLocalProgressForProject = (projectId) => {
     wrongCount,
     scoreCount: scoreSummary.count,
     bestAccuracy: scoreSummary.bestAccuracy,
-    current,
-    total,
     percent,
-    modeLabel: shortLabel,
-    progressLabel: `${shortLabel} ${current}/${total}`,
+    progressLabel: `${modeLabel} ${current}/${total}`,
   };
 };
 
@@ -339,9 +338,7 @@ const recentSession = computed(() => {
       best = {
         project,
         type: state.latestProgress.type,
-        modeLabel: state.modeLabel,
-        current: state.current,
-        total: state.total,
+        progressLabel: state.progressLabel,
         percent: state.percent,
         timestamp: ts,
       };

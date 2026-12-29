@@ -61,44 +61,56 @@
               <view
                 v-for="(day, dayIndex) in displayDays"
                 :key="dayIndex"
-                class="flex-1 p-[2px] border-r border-line grid-line flex justify-center items-center min-w-0 h-full"
-                :class="{ 'border-r-0': dayIndex === displayDays.length - 1 }"
+                class="flex-1 py-[2px] border-r border-line grid-line flex justify-center items-center min-w-0 h-full"
+                :class="[showWeekend ? 'px-px' : 'px-[2px]', { 'border-r-0': dayIndex === displayDays.length - 1 }]"
                 @tap="handleCourseClick(timeSlot.period, dayIndex)"
               >
                 <!-- 课程卡片：预计算缓存与 O(1) 字典查表 -->
                 <view
                   v-if="getCell(timeSlot.period, dayIndex)"
-                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 rounded-md shadow-sm overflow-hidden active:scale-95 transition-transform"
+                  class="relative h-full w-full min-w-0 flex flex-col shrink-0 text-xs rounded-md shadow-sm overflow-hidden active:scale-95 transition-transform"
                   :class="[
-                    showWeekend ? 'p-1' : 'p-1.5',
+                    showWeekend ? 'px-1 py-1 leading-[1.15]' : 'p-1.5 leading-tight',
                     getCell(timeSlot.period, dayIndex).colorConfig.backgroundColor,
                     getCell(timeSlot.period, dayIndex).colorConfig.textColor,
-                    revealActive ? 'schedule-tile-reveal' : ''
+                    getCell(timeSlot.period, dayIndex).focused ? 'schedule-tile-focused' : '',
+                    revealActive && !getCell(timeSlot.period, dayIndex).focused ? 'schedule-tile-reveal' : ''
                   ]"
                   :style="revealActive ? { animationDelay: `${(dayIndex + timeSlot.period - 1) * 24}ms` } : undefined"
                 >
-                  <view class="text-xs font-bold leading-tight mb-1 line-clamp-2" :class="{ 'break-all': showWeekend }">
+                  <view class="font-bold line-clamp-2" :class="showWeekend ? 'mb-0.5 break-all' : 'mb-1'">
                     {{ getCell(timeSlot.period, dayIndex).course }}
                   </view>
                   <view
-                    v-if="getCell(timeSlot.period, dayIndex).classroom"
-                    class="text-xs leading-snug line-clamp-2"
-                    :class="{ 'break-all': showWeekend }"
-                  >
-                    {{ '@' + getCell(timeSlot.period, dayIndex).classroom }}
-                  </view>
+                    v-if="getCell(timeSlot.period, dayIndex).room.building"
+                    class="shrink-0"
+                    :class="[
+                      getCell(timeSlot.period, dayIndex).room.number ? 'truncate' : 'line-clamp-2 break-all',
+                      showWeekend ? 'tracking-tight' : ''
+                    ]"
+                  >@{{ getCell(timeSlot.period, dayIndex).room.building }}</view>
                   <view
-                    v-if="getCell(timeSlot.period, dayIndex).displayTeacher"
-                    class="text-xs leading-snug line-clamp-1 opacity-90"
+                    v-if="getCell(timeSlot.period, dayIndex).room.number"
+                    class="flex flex-wrap shrink-0"
+                    :class="{ 'tracking-tight': showWeekend }"
                   >
-                    {{ getCell(timeSlot.period, dayIndex).displayTeacher }}
+                    <text v-if="!getCell(timeSlot.period, dayIndex).room.building">@</text>
+                    <text class="min-w-0 break-words">{{ getCell(timeSlot.period, dayIndex).room.number }}</text>
+                  </view>
+                  <view class="flex-1 min-h-0 overflow-hidden">
+                    <view
+                      v-if="getCell(timeSlot.period, dayIndex).displayTeacher"
+                      class="line-clamp-1 opacity-90"
+                      :class="showWeekend ? 'tracking-tight' : 'leading-snug'"
+                    >
+                      {{ getCell(timeSlot.period, dayIndex).displayTeacher }}
+                    </view>
                   </view>
                   <!-- 多课程指示器 -->
                   <view
                     v-show="getCell(timeSlot.period, dayIndex).hasMultipleCourses"
-                    class="absolute bottom-1 right-1 bg-surface shadow-xs text-xs px-1.5 py-0.5 rounded-full font-bold leading-none tabular-nums"
+                    class="self-end shrink-0 mt-0.5 bg-surface shadow-xs text-xs px-1.5 py-0.5 rounded-full font-bold leading-none tabular-nums"
                     :class="getCell(timeSlot.period, dayIndex).colorConfig.textColor"
-                    style="z-index: 20;"
                   >
                     +{{ getCell(timeSlot.period, dayIndex).totalCourses - 1 }}
                   </view>
@@ -126,10 +138,12 @@
 <script setup>
 import { computed, ref } from 'vue'
 import Taro from '@tarojs/taro'
+import { splitClassroom } from '../../../utils/classroom'
 import { useScheduleStore } from '../../../stores/schedule'
 import { WEEK_DAYS, TIME_SLOTS, COURSE_COLORS } from '../../../utils/constants'
 
 const props = defineProps({
+  focusedCourse: Object,
   showWeekend: {
     type: Boolean,
     default: false
@@ -265,6 +279,17 @@ const cellMapByWeek = computed(() => {
         }
 
         if (targetCourse) {
+          const focus = props.focusedCourse
+          const focused = focus && focus.dayIndex === dayIndex && focus.period === period && w === focus.week
+          if (focused) {
+            const index = currentWeekCourses.findIndex(item => item.course === focus.name
+              && item.classroom === focus.classroom && item.teacher === focus.teacher)
+            if (index > 0) {
+              targetCourse = currentWeekCourses[index]
+              currentWeekCourses.splice(index, 1)
+              currentWeekCourses.unshift(targetCourse)
+            }
+          }
           const allCoursesForModal = showNotCurrent
             ? [...currentWeekCourses, ...notCurrentWeekCourses]
             : currentWeekCourses
@@ -287,6 +312,8 @@ const cellMapByWeek = computed(() => {
 
           map[w][`${dayIndex}-${period}`] = {
             ...targetCourse,
+            focused,
+            room: splitClassroom(targetCourse.classroom),
             displayTeacher: cleanTeacher(targetCourse.teacher),
             hasMultipleCourses: allCoursesForModal.length > 1,
             allCourses: allCoursesForModal,
@@ -402,6 +429,17 @@ const handleTouchEnd = (e) => {
 </script>
 
 <style>
+.schedule-tile-focused {
+  box-shadow: inset 0 0 0 2px currentColor;
+  animation: schedule-focus-pulse 720ms ease-in-out 2;
+}
+
+@keyframes schedule-focus-pulse {
+  50% {
+    box-shadow: inset 0 0 0 3px currentColor;
+  }
+}
+
 /* 网格线颜色见全局 app.css 的 .grid-line —— Taro 运行时不给节点加 scoped
    的 data-v 属性，scoped 选择器无法匹配运行时创建的节点，故使用非 scoped 样式。 */
 @keyframes schedule-tile-enter {
@@ -420,6 +458,7 @@ const handleTouchEnd = (e) => {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .schedule-tile-focused,
   .schedule-tile-reveal {
     animation: none !important;
   }
